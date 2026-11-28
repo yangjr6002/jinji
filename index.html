@@ -6806,7 +6806,13 @@ window.startEditSuisuinianMessage = function(id){
 window.commitEditSuisuinianMessage = function(id, value){
   if(suisuinianEditingMessage!==id) return;
   var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
-  if(m && m.content!==value){ m.content = value; m.updatedAt = new Date().toISOString(); save(); }
+  if(m && m.content!==value){
+    var now = new Date().toISOString();
+    m.content = value;
+    m.contentEditedAt = now; // 真正编辑正文的时间，不能让置顶操作污染
+    m.updatedAt = now;       // 继续供原来的 Supabase 多设备合并使用
+    save();
+  }
   suisuinianEditingMessage = null;
   render();
 };
@@ -7257,7 +7263,8 @@ window.addSuisuinianMessage = function(topicId){
   if(!value && !suisuinianComposerImages.length) return;
   DATA.suisuinianEntries = DATA.suisuinianEntries || [];
   var id = uid();
-  var entry = {id:id, topic:topicId, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), title:title, content:value, images:suisuinianComposerImages.slice(), fields:[]};
+  var now = new Date().toISOString();
+  var entry = {id:id, topic:topicId, createdAt:now, updatedAt:now, contentEditedAt:now, title:title, content:value, images:suisuinianComposerImages.slice(), fields:[]};
   if(suisuinianTopicDisplayMode(topicId)==="axis"){
     var titledRoots = DATA.suisuinianEntries.filter(function(x){return x.topic===topicId && (x.title||"").trim() && !x.parent;});
     var chosen = document.getElementById("suisuinianComposerGroup");
@@ -7304,7 +7311,13 @@ function suisuinianAxisLabel(m){
 }
 window.commitSuisuinianMessageTitle = function(id, value){
   var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
-  if(m){ m.title = (value||"").trim(); m.updatedAt = new Date().toISOString(); save(); }
+  if(m && m.title!==(value||"").trim()){
+    var now = new Date().toISOString();
+    m.title = (value||"").trim();
+    m.titleEditedAt = now;
+    m.updatedAt = now;
+    save();
+  }
   suisuinianRenamingMessageTitle = null;
   render();
 };
@@ -7467,7 +7480,7 @@ window.addSuisuinianBranch = function(parentId){
   var id = uid();
   var now = new Date().toISOString();
   /* 只关联所属小标题，显示仍是同一主轴上的独立时间节点。 */
-  all.push({id:id, topic:parent.topic, parent:parent.id, createdAt:now, updatedAt:now, title:"", content:value, images:[], fields:[]});
+  all.push({id:id, topic:parent.topic, parent:parent.id, createdAt:now, updatedAt:now, contentEditedAt:now, title:"", content:value, images:[], fields:[]});
   suisuinianBranchOpen = null;
   suisuinianAxisExpanded[id] = true;
   save(); render();
@@ -7507,11 +7520,14 @@ window.deleteSuisuinianMessage = function(id){
     save(); render();
   });
 };
-/* 置顶仅调整所属小标题内部的讨论顺序，不算一次正文编辑，也不影响外层小标题排序。 */
+/* 置顶只影响本小标题内部。单独保留置顶时间来同步，不把它算成正文编辑。 */
 window.toggleSuisuinianPinned = function(id){
   var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
   if(!m) return;
+  var now = new Date().toISOString();
   m.pinned = !m.pinned;
+  m.pinChangedAt = now;
+  m.updatedAt = now; // 多设备合并仍然能识别本次置顶状态变化
   save(); render();
 };
 /* 时间轴：恢复旧版小标题（如“自由”），标题下的讨论平级显示，最新在上、置顶优先。 */
@@ -7602,18 +7618,25 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
       return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1;
     });
   }
-  /* 外层小标题按讨论最近一次实际编辑时间排序，不参考任何讨论的置顶状态。
-     置顶排序只在下方各自小标题的 messages.slice().sort(compare) 中生效。 */
-  function groupLastEditedAt(gid){
-    var root = subtitleById[gid];
-    var entries = (groups[gid]||[]).concat(root && !groups[gid].some(function(m){return m.id===gid;}) ? [root] : []);
-    return entries.reduce(function(last,m){
-      var time = (m.updatedAt||m.createdAt||"");
-      return time>last ? time : last;
-    }, "");
-  }
+  /* 外层小标题只按实际内容编辑时间排序；置顶仅作用于同标题内。
+     旧版本把置顶时间写进了 updatedAt，所以不能直接用它做外层排序。
+     老记录若仍处于置顶状态且没有独立正文编辑时间，保守退回创建时间；
+     一旦再次实际编辑，会写入 contentEditedAt 并准确参与排序。 */
+  var lastEditedByGroup = {};
+  allMsgs.forEach(function(m){
+    var gid = groupFor(m);
+    if(!gid) return;
+    var isEmptyHeading = !!subtitleById[m.id] && !(m.content||"").trim() && !(m.images||[]).length;
+    var lastEdited;
+    if(isEmptyHeading){
+      lastEdited = m.titleEditedAt || m.createdAt || "";
+    } else {
+      lastEdited = m.contentEditedAt || ((m.pinned || m.pinChangedAt) ? m.createdAt : (m.updatedAt || m.createdAt)) || "";
+    }
+    if(lastEdited > (lastEditedByGroup[gid]||"")) lastEditedByGroup[gid] = lastEdited;
+  });
   var groupIds = Object.keys(groups).sort(function(a,b){
-    var order = groupLastEditedAt(b).localeCompare(groupLastEditedAt(a));
+    var order = (lastEditedByGroup[b]||"").localeCompare(lastEditedByGroup[a]||"");
     return order || String(b).localeCompare(String(a));
   });
   var groupHtml = groupIds.map(function(gid){
@@ -8124,7 +8147,8 @@ window.uploadBookEntryImage = function(input, moduleId, id){
     var txt=document.getElementById("ssnBubbleEdit_"+id)||document.getElementById("ssnTagEdit_"+id);
     var rec=resolveBookRecord(moduleId,id);
     if(txt && rec && rec.content!==txt.value){
-      rec.content=txt.value; rec.updatedAt=new Date().toISOString(); save();
+      var now = new Date().toISOString();
+      rec.content=txt.value; rec.contentEditedAt=now; rec.updatedAt=now; save();
     }
   } else if(moduleId==="journalChapter"){
     var card=document.querySelector('.book-chapter.is-editing[data-chapter-id="'+id.split("::")[1]+'"]');
@@ -8137,6 +8161,10 @@ window.uploadBookEntryImage = function(input, moduleId, id){
     var item = resolveBookRecord(moduleId, id); if(!item) return;
     item.images = item.images || [];
     item.images.push(dataUrl);
+    if(moduleId==="suisuinian"){
+      var now = new Date().toISOString();
+      item.contentEditedAt = now; item.updatedAt = now;
+    }
     try{ save(); }catch(err){ toast("保存失败：浏览器本地存储空间不足"); item.images.pop(); return; }
     render();
   });
@@ -8145,6 +8173,10 @@ window.deleteBookEntryImage = function(moduleId, id, idx){
   var item = resolveBookRecord(moduleId, id); if(!item) return;
   item.images = item.images || [];
   item.images.splice(idx,1);
+  if(moduleId==="suisuinian"){
+    var now = new Date().toISOString();
+    item.contentEditedAt = now; item.updatedAt = now;
+  }
   save(); render();
 };
 window.viewBookImage = function(src){
