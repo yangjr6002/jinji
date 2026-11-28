@@ -954,7 +954,14 @@ th.col-resizable .mini-del{margin-top:6px;}
 .ssn-axis .ssn-axis-body{padding:0 0 12px;}
 .ssn-axis .ssn-axis-item:last-child > .ssn-axis-body{padding-bottom:0;}
 .ssn-axis-content-search{padding:0 1px 8px;}
-.ssn-axis-content-search .ssn-axis-search-input{width:min(260px,100%); padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2);}
+/* 话题目录与全文搜索并排放在时间轴大框内部；手机自动折行。 */
+.ssn-axis-navigator{display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:2px 1px 12px; margin-bottom:3px; border-bottom:1px solid var(--border-soft);}
+.ssn-axis-title-picker{flex:0 1 220px; min-width:140px; max-width:100%; padding:8px 28px 8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); color:var(--text); font-size:12px; font-family:inherit; cursor:pointer;}
+.ssn-axis-title-picker:focus{outline:none; border-color:var(--accent);}
+.ssn-axis-content-search{flex:1 1 190px; min-width:0; padding:0;}
+.ssn-axis-content-search .ssn-axis-search-input{width:100%; min-width:0; box-sizing:border-box; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); font-size:12px;}
+.ssn-axis .ssn-axis-group{scroll-margin-top:130px;}
+@media(max-width:520px){.ssn-axis-title-picker{flex:1 1 100%;}.ssn-axis-content-search{flex:1 1 100%;}}
 /* 时间轴：恢复原有小标题，每个小标题下面只用一条主时间轴，讨论本身不另加标题。 */
 .ssn-axis .ssn-axis-subtitle{position:relative; display:flex; align-items:center; gap:7px; min-height:27px; padding:5px 0 7px;}
 .ssn-axis .ssn-axis-subtitle > .ssn-axis-dot{top:12px;}
@@ -7267,6 +7274,16 @@ window.addSuisuinianMessage = function(topicId){
    点了才展开看完整内容/图片/编辑删除这些操作；顶部一个搜索框按标题（或者标题为空时按内容）过滤 */
 var suisuinianAxisExpanded = {};
 var suisuinianTitleSearch = "";
+/* 仅页面视图状态；不会写入云端数据，不会影响其他展示模式。 */
+var suisuinianAxisSelectedTitle = "";
+window.selectSuisuinianAxisTitle = function(value){
+  suisuinianAxisSelectedTitle = value || "";
+  suisuinianTitleSearch = ""; // 下拉目录与全文搜索是两种独立的定位方式
+  if(value && value!=="__ungrouped__") suisuinianAxisExpanded[value] = true;
+  render();
+  var target = document.getElementById(value==="__ungrouped__" ? "ssnAxisUngrouped" : "ssnAxisGroup_"+value);
+  if(target && target.scrollIntoView) target.scrollIntoView({behavior:"smooth",block:"start"});
+};
 window.toggleSuisuinianAxisExpand = function(id){
   /* 默认展开；首次点击应当收起，第二次再展开。 */
   suisuinianAxisExpanded[id] = (suisuinianAxisExpanded[id]===false);
@@ -7274,6 +7291,7 @@ window.toggleSuisuinianAxisExpand = function(id){
 };
 window.setSuisuinianTitleSearch = function(value){
   suisuinianTitleSearch = value||"";
+  if(suisuinianTitleSearch.trim()) suisuinianAxisSelectedTitle = ""; // 全文搜索不限当前目录
   render();
   var input = document.getElementById("suisuinianAxisSearch");
   if(input){ input.focus(); input.selectionStart = input.selectionEnd = input.value.length; }
@@ -7552,12 +7570,39 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
       '<div class="ssn-axis-dot expanded"></div>'+
       '<div class="ssn-axis-body">'+bubble+'</div></div>';
   }
-  var groups = {}, loose = [];
+  var groups = {}, loose = [], titleCounts = {};
+  /* 目录来自当前大话题的完整记录；即便在搜索，也能浏览全部小标题。 */
+  allMsgs.forEach(function(m){
+    var gid = groupFor(m);
+    if(gid && (m.id!==gid || (m.content||"").trim() || (m.images&&m.images.length))){
+      titleCounts[gid] = (titleCounts[gid]||0)+1;
+    }
+  });
   msgs.forEach(function(m){
     var gid = groupFor(m);
     if(gid) (groups[gid]=groups[gid]||[]).push(m);
     else loose.push(m);
   });
+  var chosen = suisuinianAxisSelectedTitle;
+  if(chosen && chosen!=="__ungrouped__" && !subtitleById[chosen]) chosen = "";
+  if(chosen==="__ungrouped__") groups = {};
+  else if(chosen) Object.keys(groups).forEach(function(gid){if(gid!==chosen) delete groups[gid];});
+  if(chosen && chosen!=="__ungrouped__") loose = [];
+  /* 搜小标题：保留这一组全部讨论；搜正文：只显示匹配的讨论及所属标题。 */
+  if(searchQ){
+    Object.keys(groups).forEach(function(gid){
+      var titleHit = (subtitleById[gid].title||"").toLowerCase().indexOf(searchQ)!==-1;
+      if(!titleHit){
+        groups[gid] = groups[gid].filter(function(m){
+          return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1;
+        });
+        if(!groups[gid].length) delete groups[gid];
+      }
+    });
+    loose = loose.filter(function(m){
+      return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1;
+    });
+  }
   var groupIds = Object.keys(groups).sort(function(a,b){
     var am = groups[a].slice().sort(compare)[0], bm = groups[b].slice().sort(compare)[0];
     return compare(am,bm);
@@ -7568,7 +7613,7 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
     var titleHtml = titleEditing
       ? '<input type="text" class="ssn-axis-title-input" value="'+esc(root.title||"")+'" autofocus onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\' && !event.isComposing)this.blur()" onblur="commitSuisuinianMessageTitle(\''+gid+'\', this.value)">'
       : '<span class="ssn-axis-title" ondblclick="event.stopPropagation();startRenameSuisuinianMessageTitle(\''+gid+'\')" title="双击改小标题">'+esc(root.title)+'</span>';
-    var expanded = suisuinianAxisExpanded[gid]!==false;
+    var expanded = !!searchQ || chosen===gid || suisuinianAxisExpanded[gid]!==false;
     var heading = '<div class="ssn-axis-subtitle">'+
       '<div class="ssn-axis-dot'+(expanded?' expanded':'')+'"></div>'+
       '<div class="ssn-axis-title-row" onclick="toggleSuisuinianAxisExpand(\''+gid+'\')">'+
@@ -7580,14 +7625,25 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
       return m.id!==gid || !!(m.content||"").trim() || !!(m.images&&m.images.length);
     }).map(itemHtml).join('');
     var composer = suisuinianBranchOpen===gid ? '<div class="ssn-axis-branch-addrow">'+suisuinianBranchComposerHtml(gid)+'</div>' : '';
-    return '<div class="ssn-axis-group">'+heading+(expanded?'<div class="ssn-axis-discussions">'+composer+bubbles+'</div>':'')+'</div>';
+    return '<div class="ssn-axis-group" id="ssnAxisGroup_'+esc(gid)+'">'+heading+(expanded?'<div class="ssn-axis-discussions">'+composer+bubbles+'</div>':'')+'</div>';
   }).join('');
   var looseHtml = loose.sort(compare).map(itemHtml).join('');
-  var empty = !groupHtml && !looseHtml ? '<div class="sub" style="padding:8px 2px">'+(searchQ?'没有找到匹配的讨论':'还没有讨论，点击上方的 + 写第一条吧')+'</div>' : '';
-  var searchBox = '<div class="ssn-axis-content-search">'+
-    '<input type="text" id="suisuinianAxisSearch" class="ssn-axis-search-input" placeholder="搜索小标题或讨论内容" value="'+esc(suisuinianTitleSearch)+'" oninput="setSuisuinianTitleSearch(this.value)">'+
+  if(looseHtml) looseHtml = '<div id="ssnAxisUngrouped">'+looseHtml+'</div>';
+  var empty = !groupHtml && !looseHtml ? '<div class="sub" style="padding:8px 2px">'+(searchQ?'没有找到匹配的讨论':'当前目录没有讨论')+'</div>' : '';
+  var titlesForMenu = subtitles.slice().sort(function(a,b){
+    return (a.title||"").localeCompare(b.title||"", "zh-CN");
+  });
+  var hasUngrouped = allMsgs.some(function(m){return !groupFor(m);});
+  var titleOptions = '<option value="">全部小标题（'+subtitles.length+'）</option>'+
+    titlesForMenu.map(function(m){
+      return '<option value="'+esc(m.id)+'"'+(chosen===m.id?' selected':'')+'>'+esc(m.title)+'（'+(titleCounts[m.id]||0)+'）</option>';
+    }).join('')+
+    (hasUngrouped?'<option value="__ungrouped__"'+(chosen==='__ungrouped__'?' selected':'')+'>未分类讨论</option>':'');
+  var toolbar = '<div class="ssn-axis-navigator">'+
+    '<select id="suisuinianAxisTitlePicker" class="ssn-axis-title-picker" aria-label="按小标题筛选定位" title="选择小标题，直接查看该话题" onchange="selectSuisuinianAxisTitle(this.value)">'+titleOptions+'</select>'+
+    '<div class="ssn-axis-content-search"><input type="search" id="suisuinianAxisSearch" class="ssn-axis-search-input" placeholder="搜索小标题或讨论内容" value="'+esc(suisuinianTitleSearch)+'" oninput="setSuisuinianTitleSearch(this.value)"></div>'+
   '</div>';
-  return searchBox+'<div class="card-panel ssn-axis">'+groupHtml+looseHtml+empty+'</div>';
+  return '<div class="card-panel ssn-axis">'+toolbar+groupHtml+looseHtml+empty+'</div>';
 }
 /* 标签版：写一长串内容，选一个标签，标签做成一颗颗可点的小泡泡，不用老式下拉框。
    标签本身按子主题各自管理（存在 DATA.moduleCategories["suisuinian_tag_"+topicId] 里），
@@ -7868,7 +7924,7 @@ function renderSuisuinianTopicBoard(topicId){
     return '<div class="module-head"><div><h2>没找到这个子主题</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
       '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
   }
-  if(suisuinianComposerTopicId !== topicId){ suisuinianComposerImages = []; suisuinianComposerTopicId = topicId; suisuinianComposerOpen = null; }
+  if(suisuinianComposerTopicId !== topicId){ suisuinianComposerImages = []; suisuinianComposerTopicId = topicId; suisuinianComposerOpen = null; suisuinianAxisSelectedTitle = ""; }
   DATA.settings.bookSortAsc = DATA.settings.bookSortAsc || {};
   var sortAsc = !!DATA.settings.bookSortAsc.suisuinian;
   var allMsgs = (DATA.suisuinianEntries||[]).filter(function(e){return e.topic===topicId;})
@@ -7879,8 +7935,8 @@ function renderSuisuinianTopicBoard(topicId){
   var msgs = allMsgs;
   if(suisuinianFilterHasImage) msgs = msgs.filter(function(m){ return m.images && m.images.length; });
   var searchQ = suisuinianTitleSearch.trim().toLowerCase();
-  if(searchQ) msgs = msgs.filter(function(m){ return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1; });
   var mode = suisuinianTopicDisplayMode(topicId);
+  if(searchQ && mode!=="axis") msgs = msgs.filter(function(m){ return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1; });
   var bodyHtml = mode==="bubble" ? renderSuisuinianBubbleList(msgs)
     : mode==="tag" ? renderSuisuinianTagView(topicId, msgs)
     : renderSuisuinianAxis(msgs, searchQ, allMsgs);
