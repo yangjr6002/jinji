@@ -921,6 +921,73 @@ th.col-resizable .mini-del{margin-top:6px;}
 @media (hover:none){
   .ssn-axis-title-row .add-circle-btn{opacity:.55;}
 }
+/* 碎碎念时间轴：所有记录平级按创建时间排列。置顶按钮在删除✕左侧，仅改变本话题的显示顺序。 */
+.ssn-axis .ssn-bubble-content{padding-right:66px;}
+.ssn-axis .ssn-pin-btn{
+  position:absolute; top:7px; right:32px; z-index:4; display:flex; align-items:center; justify-content:center;
+  width:20px; height:20px; padding:2px; border:0; border-radius:5px;
+  background:transparent; color:var(--text-faint); opacity:.65; cursor:pointer; transition:color .12s, opacity .12s, background .12s;
+}
+.ssn-axis .ssn-pin-btn:hover, .ssn-axis .ssn-pin-btn:focus-visible{color:var(--accent); background:var(--accent-soft); opacity:1;}
+/* 置顶状态轻量强调：浅鼠尾草绿底色、左侧细强调线、专属图钉标识；仅作用于时间轴已置顶的讨论。 */
+.ssn-axis .ssn-pin-btn.is-pinned{
+  color:var(--accent); opacity:1; background:rgba(47,93,80,.11);
+  border-radius:6px;
+}
+.ssn-axis .ssn-pin-btn svg{display:block; width:14px; height:14px;}
+.ssn-axis .ssn-bubble.is-pinned{
+  border-color:rgba(47,93,80,.34);
+  background:linear-gradient(115deg,rgba(233,243,237,.96) 0%,rgba(250,252,249,.96) 72%);
+  box-shadow:inset 3px 0 0 rgba(47,93,80,.65), 0 2px 12px rgba(47,93,80,.07);
+}
+.ssn-axis .ssn-bubble.is-pinned > .ssn-bubble-meta > span:last-child{
+  display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px;
+  border:1px solid rgba(47,93,80,.16); background:rgba(47,93,80,.08);
+  white-space:nowrap;
+}
+.ssn-axis .ssn-axis-item.is-pinned > .ssn-axis-dot{
+  background:var(--accent); box-shadow:0 0 0 3px rgba(47,93,80,.11);
+}
+@media(hover:none){.ssn-axis .ssn-pin-btn{opacity:.8;}}
+/* 时间轴同话题只用一条主轴、一个讨论卡片对应一个时间点；不再生成逐条小标题。 */
+.ssn-axis .ssn-axis-item > .ssn-axis-dot{top:16px;}
+.ssn-axis .ssn-axis-body{padding:0 0 12px;}
+.ssn-axis .ssn-axis-item:last-child > .ssn-axis-body{padding-bottom:0;}
+.ssn-axis-content-search{padding:0 1px 8px;}
+.ssn-axis-content-search .ssn-axis-search-input{width:min(260px,100%); padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2);}
+/* 时间轴：恢复原有小标题，每个小标题下面只用一条主时间轴，讨论本身不另加标题。 */
+.ssn-axis .ssn-axis-subtitle{position:relative; display:flex; align-items:center; gap:7px; min-height:27px; padding:5px 0 7px;}
+.ssn-axis .ssn-axis-subtitle > .ssn-axis-dot{top:12px;}
+.ssn-axis .ssn-axis-subtitle .ssn-axis-title{color:var(--text); font-size:12px; font-weight:600; max-width:min(65vw,380px);}
+.ssn-axis .ssn-axis-subtitle .ssn-axis-title-input{font-size:12px;}
+.ssn-axis .ssn-axis-subtitle .ssn-axis-count{font-size:10px; font-weight:400; color:var(--text-faint);}
+.ssn-axis .ssn-axis-subtitle .add-circle-btn{--add-btn-size:18px; font-size:12px;}
+/* 主轴只放讨论小标题；每个小标题下的讨论使用一条独立、略缩进的细时间轴。
+   只改变视觉位置，不改变讨论数据、分组、排序、置顶或编辑逻辑。 */
+.ssn-axis .ssn-axis-subtitle + .ssn-axis-discussions{
+  position:relative;
+  padding:4px 0 2px 24px;
+}
+.ssn-axis .ssn-axis-discussions::before{
+  content:""; position:absolute; left:9px; top:13px; bottom:22px;
+  width:1px; background:var(--border);
+}
+/* 一条细横线连起小标题主轴与其讨论子轴，卡片不会重新挂到主轴。 */
+.ssn-axis .ssn-axis-discussions::after{
+  content:""; position:absolute; left:-15px; top:13px;
+  width:24px; height:1px; background:var(--border);
+}
+.ssn-axis .ssn-axis-discussions .ssn-axis-item > .ssn-axis-dot{top:16px;}
+.ssn-axis .ssn-axis-group{margin-bottom:12px;}
+.ssn-axis .ssn-axis-group:last-child{margin-bottom:0;}
+.ssn-axis-newtitle-row{margin:0 0 8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;}
+.ssn-axis-newtitle-row .ssn-composer{margin:0;}
+@media(hover:hover){
+ .ssn-axis .ssn-axis-subtitle .add-circle-btn{opacity:0;}
+ .ssn-axis .ssn-axis-subtitle:hover .add-circle-btn,
+ .ssn-axis .ssn-axis-subtitle .add-circle-btn:focus-visible{opacity:1;}
+}
+@media(hover:none){.ssn-axis .ssn-axis-subtitle .add-circle-btn{opacity:.8;}}
 /* 留言/日志内容里的加图片：跟评论框那种小相机图标按钮同一个思路，缩略图一排，点开看大图，删除叉在角上 */
 .book-img-gallery{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
 .book-img-thumb{position:relative; width:64px; height:64px; border-radius:8px; overflow:hidden; border:1px solid var(--border-soft); flex:none;}
@@ -7147,8 +7214,14 @@ window.removeSuisuinianComposerImage = function(idx){
   var nd = document.getElementById("suisuinianComposer");
   if(nd) nd.value = v;
 };
-/* 时间轴模式顶部的写入框只写小标题：一行输入，回车或点"添加"创建一个新的小标题；
-   内容之后在这个标题的气泡里点一下再写，或者用标题旁边的"+"加分支（每次补的内容各带自己的时间） */
+/* 小标题属于讨论分组，不属于每一条消息。仅点击“新增小标题”才弹出输入。 */
+var suisuinianAxisAddingTitle = false;
+window.toggleSuisuinianAxisAddingTitle = function(){
+  suisuinianAxisAddingTitle = !suisuinianAxisAddingTitle;
+  render();
+  if(suisuinianAxisAddingTitle){ setTimeout(function(){ var t=document.getElementById("suisuinianAxisNewTitle"); if(t)t.focus(); },30); }
+};
+/* 时间轴顶部输入小标题；标题旁的 + 会追加一条平级讨论，记录各自的创建时间。 */
 function suisuinianAxisTitleComposerHtml(topicId){
   return '<div class="ssn-composer"><div class="ssn-composer-col">'+
     '<div class="ssn-composer-box" style="display:flex; align-items:center; gap:8px; padding-right:8px; width:20%; min-width:240px; max-width:100%;">'+
@@ -7166,8 +7239,8 @@ window.addSuisuinianAxisTitle = function(topicId){
   DATA.suisuinianEntries = DATA.suisuinianEntries || [];
   DATA.suisuinianEntries.push({id:id, topic:topicId, createdAt:now, updatedAt:now, title:title, content:"", images:[], fields:[]});
   suisuinianAxisExpanded[id] = true;
+  suisuinianAxisAddingTitle = false;
   save(); render();
-  setTimeout(function(){ var ni = document.getElementById("suisuinianAxisNewTitle"); if(ni) ni.focus(); }, 30); /* 方便接着连续写下一个标题 */
 };
 window.addSuisuinianMessage = function(topicId){
   var input = document.getElementById("suisuinianComposer");
@@ -7177,7 +7250,14 @@ window.addSuisuinianMessage = function(topicId){
   if(!value && !suisuinianComposerImages.length) return;
   DATA.suisuinianEntries = DATA.suisuinianEntries || [];
   var id = uid();
-  DATA.suisuinianEntries.push({id:id, topic:topicId, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), title:title, content:value, images:suisuinianComposerImages.slice(), fields:[]});
+  var entry = {id:id, topic:topicId, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), title:title, content:value, images:suisuinianComposerImages.slice(), fields:[]};
+  if(suisuinianTopicDisplayMode(topicId)==="axis"){
+    var titledRoots = DATA.suisuinianEntries.filter(function(x){return x.topic===topicId && (x.title||"").trim() && !x.parent;});
+    var chosen = document.getElementById("suisuinianComposerGroup");
+    var chosenId = chosen ? chosen.value : (titledRoots.length===1 ? titledRoots[0].id : "");
+    if(chosenId && titledRoots.some(function(x){return x.id===chosenId;})) entry.parent = chosenId;
+  }
+  DATA.suisuinianEntries.push(entry);
   suisuinianComposerImages = [];
   suisuinianComposerOpen = null; /* 发送后收回成"+" */
   suisuinianAxisExpanded[id] = true; /* 新写的这条默认展开，能立刻看到自己写的内容 */
@@ -7188,7 +7268,8 @@ window.addSuisuinianMessage = function(topicId){
 var suisuinianAxisExpanded = {};
 var suisuinianTitleSearch = "";
 window.toggleSuisuinianAxisExpand = function(id){
-  suisuinianAxisExpanded[id] = !suisuinianAxisExpanded[id];
+  /* 默认展开；首次点击应当收起，第二次再展开。 */
+  suisuinianAxisExpanded[id] = (suisuinianAxisExpanded[id]===false);
   render();
 };
 window.setSuisuinianTitleSearch = function(value){
@@ -7297,7 +7378,7 @@ function suisuinianModeSwitchHtml(topicId){
 }
 window.openSuisuinianDisplaySettings = function(topicId){
   var mode = suisuinianTopicDisplayMode(topicId);
-  var opts = [["bubble","简洁泡泡","没有标题，最简单的一条条留言"],["axis","时间轴","有小标题，点了才展开看内容"],["tag","标签","写一长串内容，选一个标签，可以按标签筛选只看某一类"]];
+  var opts = [["bubble","简洁泡泡","没有标题，最简单的一条条留言"],["axis","时间轴","同一话题下最新讨论在上、历史讨论在下，可置顶"],["tag","标签","写一长串内容，选一个标签，可以按标签筛选只看某一类"]];
   var root = document.getElementById("modalRoot");
   root.innerHTML = '<div class="modal-mask" id="mmask"><div class="modal" style="max-width:340px">'+
     '<h3>留言板展现形式（只影响这个子主题）</h3>'+
@@ -7335,12 +7416,7 @@ function renderSuisuinianBubbleList(msgs){
   }).join('') || '<div class="sub" style="padding:8px 2px">还没有留言，在下面写第一条吧</div>';
   return '<div class="card-panel ssn-feed">'+bubbles+'</div>';
 }
-/* ===== 时间轴的"分支" =====
-   一条留言（小标题）下面可以挂几条"分支"，分支就是归在这个小标题名下的补充内容，自己没有小标题，
-   也不能再往下接分支（全部都归最上层的那个标题）。存的时候只是多一个 parent 字段指向它所属的小标题的 id，
-   没有 parent 的就是原来的顶层小标题。显示：缩进在所属小标题的内容下面，自己带一条竖线，
-   跟着所属小标题一起展开/收起。搜索小标题、"只看有图"这两种筛选开着的时候，为了看得全，分支和顶层混在一起
-   平铺显示（分支前面带 ↳）。删除一个小标题会连它名下的分支一起删（弹窗会写明有几条）。 */
+/* ===== 时间轴续写入口（仅沿用旧函数名，保存的是平级记录而非分支） ===== */
 var suisuinianBranchOpen = null; /* 正在写分支的那个小标题 id，没有就是 null */
 window.openSuisuinianBranch = function(parentId){
   suisuinianBranchOpen = parentId;
@@ -7367,27 +7443,22 @@ window.addSuisuinianBranch = function(parentId){
   var all = DATA.suisuinianEntries||[];
   var parent = all.filter(function(x){return x.id===parentId;})[0];
   if(!parent) return;
-  /* 分支只挂在最上层的小标题名下：万一传进来的本身是个分支，往上找到它所属的那个小标题 */
-  for(var guard=0; parent.parent && guard<50; guard++){
-    var up = all.filter(function(x){return x.id===parent.parent;})[0];
-    if(!up) break;
-    parent = up;
-  }
   var textInput = document.getElementById("suisuinianBranchText");
   var value = textInput ? (textInput.value||"").trim() : "";
   if(!value) return;
   var id = uid();
   var now = new Date().toISOString();
+  /* 只关联所属小标题，显示仍是同一主轴上的独立时间节点。 */
   all.push({id:id, topic:parent.topic, parent:parent.id, createdAt:now, updatedAt:now, title:"", content:value, images:[], fields:[]});
   suisuinianBranchOpen = null;
-  suisuinianAxisExpanded[parent.id] = true;
+  suisuinianAxisExpanded[id] = true;
   save(); render();
 };
 function suisuinianBranchComposerHtml(parentId){
   return '<div class="ssn-composer ssn-axis-branch-composer">'+
     '<div class="ssn-composer-col"><div class="ssn-composer-box">'+
       '<div class="ssn-editbox">'+
-        '<textarea id="suisuinianBranchText" placeholder="写这个标题下的分支内容，Enter发送，Shift+Enter换行…" onblur="suisuinianBranchBlur()" onkeydown="if(event.key===\'Escape\'){closeSuisuinianBranch();}else{sendOnEnter(event,function(){addSuisuinianBranch(\''+parentId+'\');})}"></textarea>'+
+        '<textarea id="suisuinianBranchText" placeholder="追加一条讨论，按时间排列；Enter发送，Shift+Enter换行…" onblur="suisuinianBranchBlur()" onkeydown="if(event.key===\'Escape\'){closeSuisuinianBranch();}else{sendOnEnter(event,function(){addSuisuinianBranch(\''+parentId+'\');})}"></textarea>'+
         '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianBranch()">取消</button>'+
         '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addSuisuinianBranch(\''+parentId+'\')">发送</button>'+
       '</div>'+
@@ -7406,89 +7477,117 @@ function suisuinianDescendantIds(id){
   return out;
 }
 window.deleteSuisuinianMessage = function(id){
-  var kids = suisuinianDescendantIds(id);
-  confirmDelete("确定删除这条留言吗？"+(kids.length?("它名下的 "+kids.length+" 条分支会一起永久删除，不能撤销。"):""), function(){
-    var gone = [id].concat(kids);
-    DATA.suisuinianDeletedIds = (DATA.suisuinianDeletedIds||[]).concat(gone);
-    DATA.suisuinianEntries = (DATA.suisuinianEntries||[]).filter(function(x){return gone.indexOf(x.id)===-1;});
+  confirmDelete("确定删除这条留言吗？只会删除本条，其他讨论会保留。", function(){
+    var all = DATA.suisuinianEntries||[];
+    var now = new Date().toISOString();
+    /* 老版数据里的 parent 只用于历史层级；删除某条时，解除直属子条目的关联，绝不连带删除讨论。 */
+    all.forEach(function(x){
+      if(x.parent===id){ delete x.parent; x.updatedAt=now; }
+    });
+    DATA.suisuinianDeletedIds = (DATA.suisuinianDeletedIds||[]).concat([id]);
+    DATA.suisuinianEntries = all.filter(function(x){return x.id!==id;});
     save(); render();
   });
 };
-function renderSuisuinianAxis(msgs, searchQ, allMsgs, flat){
+/* 置顶只在当前话题的时间轴中生效；不会修改 createdAt 或另一个话题的排序。 */
+window.toggleSuisuinianPinned = function(id){
+  var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
+  if(!m) return;
+  m.pinned = !m.pinned;
+  m.updatedAt = new Date().toISOString();
+  save(); render();
+};
+/* 时间轴：恢复旧版小标题（如“自由”），标题下的讨论平级显示，最新在上、置顶优先。 */
+function renderSuisuinianAxis(msgs, searchQ, allMsgs){
   allMsgs = allMsgs || msgs;
-  var byId = {}, childrenOf = {};
+  var byId = {};
   allMsgs.forEach(function(m){ byId[m.id] = m; });
-  function topOf(m){ /* 分支所属的最上层小标题（老数据里如果有"分支的分支"，也一并归到最上层） */
-    for(var guard=0; m.parent && byId[m.parent] && guard<50; guard++){ m = byId[m.parent]; }
-    return m;
-  }
-  allMsgs.forEach(function(m){
-    if(m.parent && byId[m.parent]){
-      var t = topOf(m);
-      if(t.id!==m.id) (childrenOf[t.id] = childrenOf[t.id] || []).push(m);
+  /* 只把原有明确填写 title 的顶级节点视作小标题。没有 title 的讨论不自动生成一行标题。 */
+  var subtitles = allMsgs.filter(function(m){
+    return (m.title||"").trim() && (!m.parent || !byId[m.parent]);
+  });
+  var subtitleById = {};
+  subtitles.forEach(function(m){subtitleById[m.id]=m;});
+  function groupFor(m){
+    if(subtitleById[m.id]) return m.id;
+    var node = m, visited = {};
+    for(var n=0;node.parent && byId[node.parent] && n<50;n++){
+      if(visited[node.parent]) break;
+      visited[node.parent] = true;
+      node = byId[node.parent];
+      if(subtitleById[node.id]) return node.id;
     }
-  });
-  Object.keys(childrenOf).forEach(function(k){ /* 分支按时间从早到晚，往下读 */
-    childrenOf[k].sort(function(a,b){ return (a.createdAt||"").localeCompare(b.createdAt||""); });
-  });
-  /* 气泡：顶层小标题的内容和分支共用。时间显示在气泡左下角——一个小标题在不同阶段会陆续补内容，
-     每一条要各自带着自己的添加时间；删除✕放在气泡右上角，跟别的板块一致 */
-  function bubbleHtml(m){
-    var editingThisMsg = suisuinianEditingMessage===m.id;
-    var taId = "ssnBubbleEdit_"+m.id;
-    var contentHtml = editingThisMsg
-      ? '<div class="ssn-editbox entry-edit-surface">'+
-          '<textarea class="ssn-bubble-edit" id="'+taId+'" autofocus onkeydown="finishEditOnEnter(event,this)" onfocus="window.__ssnPicking=false" onblur="if(!window.__ssnPicking)commitEditSuisuinianMessage(\''+m.id+'\', this.value)">'+esc(m.content)+'</textarea>'+
-          '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="commitEditSuisuinianMessage(\''+m.id+'\',document.getElementById(\''+taId+'\').value)" title="发送">发送</button>'+
-          bookImageAddButtonHtml("suisuinian", m.id, "ssn-addimg-corner")+
-        '</div>'
-      : '<div class="ssn-bubble-content" onclick="startEditSuisuinianMessage(\''+m.id+'\')" title="点击编辑">'+(m.content ? esc(m.content) : '<span style="color:var(--text-faint)">点击写内容…</span>')+'</div>';
-    /* 查看时右上角只有删除；点击文字编辑后右上发送、左下相机。 */
-    return '<div class="ssn-bubble">'+
-      (editingThisMsg ? '' : '<button type="button" class="mini-del entry-del-top" onclick="deleteSuisuinianMessage(\''+m.id+'\')" title="删除">✕</button>')+
-      contentHtml+
-      '<div class="ssn-bubble-meta"><span class="ssn-bubble-meta-actions"><span>'+esc(suisuinianTimeLabel(m.createdAt))+'</span>'+bookPhotoBadgeHtml("suisuinian", m.id, m.images)+'</span></div>'+
-    '</div>';
+    /* 上一版产生的无关联讨论：只有一个旧小标题时，默认展示在这个小标题下面，旧数据不修改。 */
+    return subtitles.length===1 ? subtitles[0].id : "";
   }
-  /* 分支：只有内容气泡，没有小标题行、不能折叠（跟着所属小标题走） */
-  function branchItemHtml(m){
-    return '<div class="ssn-axis-item ssn-axis-branch-item"><div class="ssn-axis-dot"></div>'+
-      '<div class="ssn-axis-body">'+bubbleHtml(m)+'</div></div>';
+  function compare(a,b){
+    if(!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    var order = (b.createdAt||"").localeCompare(a.createdAt||"");
+    return order || String(b.id||"").localeCompare(String(a.id||""));
   }
   function itemHtml(m){
-    var kids = flat ? [] : (childrenOf[m.id]||[]);
-    var expanded = suisuinianAxisExpanded[m.id]!==false; /* 默认全部展开，点了才收起 */
-    var titleHtml = suisuinianRenamingMessageTitle===m.id
-      ? '<input type="text" class="ssn-axis-title-input" value="'+esc(m.title||"")+'" autofocus onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')this.blur();" onblur="commitSuisuinianMessageTitle(\''+m.id+'\', this.value)">'
-      : '<span class="ssn-axis-title" ondblclick="event.stopPropagation();startRenameSuisuinianMessageTitle(\''+m.id+'\')" title="双击改小标题">'+esc(suisuinianAxisLabel(m))+'</span>';
-    var head = '<div class="ssn-axis-dot'+(expanded?' expanded':'')+'"></div>'+
-      '<div class="ssn-axis-title-row" onclick="toggleSuisuinianAxisExpand(\''+m.id+'\')">'+
-        (flat && m.parent && byId[m.parent] ? '<span class="ssn-axis-imgmark" title="这是某个小标题名下的分支">↳</span>' : '')+
-        titleHtml+
-        (flat ? '' : '<button type="button" class="add-circle-btn" onclick="event.stopPropagation();openSuisuinianBranch(\''+m.id+'\')" title="在这个标题下面再补一段内容（分支）">+</button>')+
-        (flat ? '<span class="ssn-axis-time">'+esc(suisuinianTimeLabel(m.createdAt))+'</span>' : '')+
-        (kids.length ? '<span class="ssn-axis-time" title="名下有 '+kids.length+' 条分支">⑂ '+kids.length+'</span>' : '')+
-        (m.images&&m.images.length ? '<span class="ssn-axis-imgmark" title="有图">📷</span>' : '')+
-      '</div>';
-    var body = '';
-    if(expanded){
-      var branchHtml = '';
-      if(!flat){
-        branchHtml =
-          (suisuinianBranchOpen===m.id ? '<div class="ssn-axis-branch-addrow">'+suisuinianBranchComposerHtml(m.id)+'</div>' : '')+
-          (kids.length ? '<div class="ssn-axis-branch">'+kids.map(branchItemHtml).join('')+'</div>' : '');
-      }
-      body = '<div class="ssn-axis-body">'+bubbleHtml(m)+branchHtml+'</div>';
-    }
-    return '<div class="ssn-axis-item">'+head+body+'</div>';
+    var editing = suisuinianEditingMessage === m.id;
+    var taId = "ssnBubbleEdit_"+m.id;
+    var displayText = m.content || "";
+    var body = editing
+      ? '<div class="ssn-editbox entry-edit-surface">'+
+          '<textarea class="ssn-bubble-edit" id="'+taId+'" autofocus onkeydown="finishEditOnEnter(event,this)" onfocus="window.__ssnPicking=false" onblur="if(!window.__ssnPicking)commitEditSuisuinianMessage(\''+m.id+'\', this.value)">'+esc(displayText)+'</textarea>'+
+          '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="commitEditSuisuinianMessage(\''+m.id+'\',document.getElementById(\''+taId+'\').value)" title="发送">发送</button>'+
+          bookImageAddButtonHtml("suisuinian",m.id,"ssn-addimg-corner")+
+        '</div>'
+      : '<div class="ssn-bubble-content" onclick="startEditSuisuinianMessage(\''+m.id+'\')" title="点击编辑">'+
+          (displayText ? esc(displayText) : '<span style="color:var(--text-faint)">点击写内容…</span>')+'</div>';
+    var pinIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+      '<path d="M16 3l5 5-3 1-3 5v3l-2 2-8-8 2-2h3l5-3z"/><path d="M9 15l-5 6"/></svg>';
+    var bubble = '<div class="ssn-bubble'+(m.pinned?' is-pinned':'')+'">'+
+      (editing ? '' :
+        '<button type="button" class="ssn-pin-btn'+(m.pinned?' is-pinned':'')+'" onclick="event.stopPropagation();toggleSuisuinianPinned(\''+m.id+'\')" title="'+(m.pinned?'取消置顶':'置顶这条讨论')+'" aria-label="'+(m.pinned?'取消置顶':'置顶这条讨论')+'">'+pinIcon+'</button>'+
+        '<button type="button" class="mini-del entry-del-top" onclick="deleteSuisuinianMessage(\''+m.id+'\')" title="删除">✕</button>')+
+      body+
+      '<div class="ssn-bubble-meta"><span class="ssn-bubble-meta-actions"><span>'+esc(suisuinianTimeLabel(m.createdAt))+'</span>'+
+      bookPhotoBadgeHtml("suisuinian",m.id,m.images)+'</span>'+
+      (m.pinned?'<span style="color:var(--accent);font-size:10px">已置顶</span>':'')+'</div>'+
+    '</div>';
+    return '<div class="ssn-axis-item'+(m.pinned?' is-pinned':'')+'">'+
+      '<div class="ssn-axis-dot expanded"></div>'+
+      '<div class="ssn-axis-body">'+bubble+'</div></div>';
   }
-  var tops = flat ? msgs : msgs.filter(function(m){ return !m.parent || !byId[m.parent]; });
-  var axisItems = tops.map(itemHtml).join('') || '<div class="sub" style="padding:8px 2px">'+(searchQ?"没找到匹配的标题":"还没有留言，在下面写第一条吧")+'</div>';
-  var axisSearchHtml = '<div class="ssn-axis-item ssn-axis-search-item">'+
-    '<div class="ssn-axis-dot"></div>'+
-    '<input type="text" id="suisuinianAxisSearch" class="ssn-axis-search-input" placeholder="🔍 搜索小标题" value="'+esc(suisuinianTitleSearch)+'" oninput="setSuisuinianTitleSearch(this.value)">'+
+  var groups = {}, loose = [];
+  msgs.forEach(function(m){
+    var gid = groupFor(m);
+    if(gid) (groups[gid]=groups[gid]||[]).push(m);
+    else loose.push(m);
+  });
+  var groupIds = Object.keys(groups).sort(function(a,b){
+    var am = groups[a].slice().sort(compare)[0], bm = groups[b].slice().sort(compare)[0];
+    return compare(am,bm);
+  });
+  var groupHtml = groupIds.map(function(gid){
+    var root = subtitleById[gid], messages = groups[gid].slice().sort(compare);
+    var titleEditing = suisuinianRenamingMessageTitle===gid;
+    var titleHtml = titleEditing
+      ? '<input type="text" class="ssn-axis-title-input" value="'+esc(root.title||"")+'" autofocus onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\' && !event.isComposing)this.blur()" onblur="commitSuisuinianMessageTitle(\''+gid+'\', this.value)">'
+      : '<span class="ssn-axis-title" ondblclick="event.stopPropagation();startRenameSuisuinianMessageTitle(\''+gid+'\')" title="双击改小标题">'+esc(root.title)+'</span>';
+    var expanded = suisuinianAxisExpanded[gid]!==false;
+    var heading = '<div class="ssn-axis-subtitle">'+
+      '<div class="ssn-axis-dot'+(expanded?' expanded':'')+'"></div>'+
+      '<div class="ssn-axis-title-row" onclick="toggleSuisuinianAxisExpand(\''+gid+'\')">'+
+       titleHtml+'<span class="ssn-axis-count">'+messages.filter(function(m){return !!(m.content||"").trim()||(m.images&&m.images.length);}).length+' 条</span>'+
+       '<button type="button" class="add-circle-btn" onclick="event.stopPropagation();openSuisuinianBranch(\''+gid+'\')" title="在此小标题下追加讨论">+</button>'+
+      '</div></div>';
+    /* 空的原标题记录是小标题本身，不另生成内容空白的气泡。 */
+    var bubbles = messages.filter(function(m){
+      return m.id!==gid || !!(m.content||"").trim() || !!(m.images&&m.images.length);
+    }).map(itemHtml).join('');
+    var composer = suisuinianBranchOpen===gid ? '<div class="ssn-axis-branch-addrow">'+suisuinianBranchComposerHtml(gid)+'</div>' : '';
+    return '<div class="ssn-axis-group">'+heading+(expanded?'<div class="ssn-axis-discussions">'+composer+bubbles+'</div>':'')+'</div>';
+  }).join('');
+  var looseHtml = loose.sort(compare).map(itemHtml).join('');
+  var empty = !groupHtml && !looseHtml ? '<div class="sub" style="padding:8px 2px">'+(searchQ?'没有找到匹配的讨论':'还没有讨论，点击上方的 + 写第一条吧')+'</div>' : '';
+  var searchBox = '<div class="ssn-axis-content-search">'+
+    '<input type="text" id="suisuinianAxisSearch" class="ssn-axis-search-input" placeholder="搜索小标题或讨论内容" value="'+esc(suisuinianTitleSearch)+'" oninput="setSuisuinianTitleSearch(this.value)">'+
   '</div>';
-  return '<div class="card-panel ssn-axis">'+axisSearchHtml+axisItems+'</div>';
+  return searchBox+'<div class="card-panel ssn-axis">'+groupHtml+looseHtml+empty+'</div>';
 }
 /* 标签版：写一长串内容，选一个标签，标签做成一颗颗可点的小泡泡，不用老式下拉框。
    标签本身按子主题各自管理（存在 DATA.moduleCategories["suisuinian_tag_"+topicId] 里），
@@ -7780,25 +7879,28 @@ function renderSuisuinianTopicBoard(topicId){
   var msgs = allMsgs;
   if(suisuinianFilterHasImage) msgs = msgs.filter(function(m){ return m.images && m.images.length; });
   var searchQ = suisuinianTitleSearch.trim().toLowerCase();
-  if(searchQ) msgs = msgs.filter(function(m){ return suisuinianAxisLabel(m).toLowerCase().indexOf(searchQ)!==-1; });
+  if(searchQ) msgs = msgs.filter(function(m){ return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1; });
   var mode = suisuinianTopicDisplayMode(topicId);
   var bodyHtml = mode==="bubble" ? renderSuisuinianBubbleList(msgs)
     : mode==="tag" ? renderSuisuinianTagView(topicId, msgs)
-    : renderSuisuinianAxis(msgs, searchQ, allMsgs, !!(searchQ || suisuinianFilterHasImage));
+    : renderSuisuinianAxis(msgs, searchQ, allMsgs);
   var titleHtml = suisuinianRenamingTopic===topic.id
     ? '<input type="text" class="book-detail-title" style="font-size:20px" value="'+esc(topic.label)+'" autofocus onkeydown="if(event.key===\'Enter\')this.blur();" onblur="commitRenameSuisuinianTopic(\''+topic.id+'\', this.value)">'
     : '<h2 ondblclick="startRenameSuisuinianTopic(\''+topic.id+'\')" title="双击改名" style="cursor:pointer">'+esc(topic.label)+'</h2>';
   var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="closeItemTab(null,\'suisuinianTopic:'+topicId+'\')">‹ 返回</button></div>';
   return backBar+
     '<div class="module-head"><div>'+titleHtml+
-    '<div class="sub">留言板形式，按时间'+(sortAsc?"升序":"降序")+'排列。</div></div>'+
+    '<div class="sub">'+(mode==="axis"?'同一话题的讨论按时间从新到旧排列，置顶优先。':'留言板形式，按时间'+(sortAsc?"升序":"降序")+'排列。')+'</div></div>'+
     '<div class="row-actions">'+
     '<button class="btn small '+(suisuinianFilterHasImage?"solid":"ghost")+'" onclick="toggleSuisuinianImageFilter()">'+(suisuinianFilterHasImage?"✓ 只看有图":"筛选：只看有图")+'</button>'+
-    '<button class="btn ghost small" onclick="toggleBookSort(\'suisuinian\')">'+(sortAsc?"↑ 升序":"↓ 降序")+'</button>'+
+    (mode==="axis" ? '' : '<button class="btn ghost small" onclick="toggleBookSort(\'suisuinian\')">'+(sortAsc?"↑ 升序":"↓ 降序")+'</button>')+
     suisuinianModeSwitchHtml(topicId)+
     '</div></div>'+
-    (mode==="tag" ? '' : mode==="axis" ? suisuinianAxisTitleComposerHtml(topic.id) :
-    (mode==="bubble" && suisuinianComposerOpen!==topic.id)
+    (mode==="axis" ? '<div class="ssn-axis-newtitle-row">'+
+      '<button type="button" class="btn ghost small" onclick="toggleSuisuinianAxisAddingTitle()">'+(suisuinianAxisAddingTitle?'取消新增小标题':'＋ 新增小标题')+'</button>'+
+      (suisuinianAxisAddingTitle ? suisuinianAxisTitleComposerHtml(topic.id) : '')+
+    '</div>' : '')+
+    (mode==="tag" ? '' : ((mode==="bubble" || mode==="axis") && suisuinianComposerOpen!==topic.id)
       ? '<div style="margin:10px 0 14px; display:flex; justify-content:flex-end"><button type="button" class="ssn-tag-col-addbtn ssn-bubble-plus" style="background:var(--accent)" onclick="openSuisuinianComposer(\''+topic.id+'\')" title="新增一条留言">+</button></div>' :
     /* 发送、加照片这两个按钮以前一个在框左边、一个在框右边，跟编辑态的留言不是一个手感；
        现在统一嵌进编辑框内部的角上（.ssn-editbox），跟泡泡/标签编辑时的位置、样式一致 */
@@ -7806,11 +7908,15 @@ function renderSuisuinianTopicBoard(topicId){
       '<div class="ssn-composer-col">'+
         suisuinianComposerImageGalleryHtml()+
         '<div class="ssn-composer-box">'+
-          (mode==="axis" ? '<input type="text" id="suisuinianComposerTitle" class="ssn-composer-title" placeholder="小标题（可选，不填就用内容前几个字）" onkeydown="if(event.key===\'Enter\'){event.preventDefault();document.getElementById(\'suisuinianComposer\').focus();}">' : '')+
+          /* 每条讨论不另加小标题，多组标题时可选所属分组。 */
+          (mode==="axis" ? (function(){
+            var roots = (DATA.suisuinianEntries||[]).filter(function(x){return x.topic===topic.id && (x.title||"").trim() && !x.parent;});
+            return roots.length>1 ? '<select id="suisuinianComposerGroup" class="ssn-composer-title" aria-label="讨论所属小标题"><option value="">不归入小标题</option>'+roots.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>';}).join('')+'</select>' : '';
+          })() : '')+
           /* 发送框统一 Enter 发送、Shift+Enter 换行；支持点「发送」按钮。 */
           '<div class="ssn-editbox">'+
-            '<textarea id="suisuinianComposer"'+(mode==="bubble" ? ' onblur="ssnComposerBlur()" onfocus="window.__ssnPicking=false"' : '')+' placeholder="写点什么，Enter发送，Shift+Enter换行，或点右上角「发送」…" onkeydown="sendOnEnter(event,function(){addSuisuinianMessage(\''+topic.id+'\');})"></textarea>'+
-            (mode==="bubble" ? '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianComposer()">取消</button>' : '')+
+            '<textarea id="suisuinianComposer"'+((mode==="bubble" || mode==="axis") ? ' onblur="ssnComposerBlur()" onfocus="window.__ssnPicking=false"' : '')+' placeholder="写点什么，Enter发送，Shift+Enter换行，或点右上角「发送」…" onkeydown="sendOnEnter(event,function(){addSuisuinianMessage(\''+topic.id+'\');})"></textarea>'+
+            ((mode==="bubble" || mode==="axis") ? '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianComposer()">取消</button>' : '')+
             '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addSuisuinianMessage(\''+topic.id+'\')">发送</button>'+
             '<label class="book-img-add-icon ssn-addimg-corner" title="添加照片" onmousedown="window.__ssnPicking=true" ontouchstart="window.__ssnPicking=true">📷<input type="file" accept="image/*" onchange="uploadSuisuinianComposerImage(this)"></label>'+
           '</div>'+
