@@ -7507,12 +7507,11 @@ window.deleteSuisuinianMessage = function(id){
     save(); render();
   });
 };
-/* 置顶只在当前话题的时间轴中生效；不会修改 createdAt 或另一个话题的排序。 */
+/* 置顶仅调整所属小标题内部的讨论顺序，不算一次正文编辑，也不影响外层小标题排序。 */
 window.toggleSuisuinianPinned = function(id){
   var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
   if(!m) return;
   m.pinned = !m.pinned;
-  m.updatedAt = new Date().toISOString();
   save(); render();
 };
 /* 时间轴：恢复旧版小标题（如“自由”），标题下的讨论平级显示，最新在上、置顶优先。 */
@@ -7603,9 +7602,19 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
       return ((m.title||"")+" "+(m.content||"")).toLowerCase().indexOf(searchQ)!==-1;
     });
   }
+  /* 外层小标题按讨论最近一次实际编辑时间排序，不参考任何讨论的置顶状态。
+     置顶排序只在下方各自小标题的 messages.slice().sort(compare) 中生效。 */
+  function groupLastEditedAt(gid){
+    var root = subtitleById[gid];
+    var entries = (groups[gid]||[]).concat(root && !groups[gid].some(function(m){return m.id===gid;}) ? [root] : []);
+    return entries.reduce(function(last,m){
+      var time = (m.updatedAt||m.createdAt||"");
+      return time>last ? time : last;
+    }, "");
+  }
   var groupIds = Object.keys(groups).sort(function(a,b){
-    var am = groups[a].slice().sort(compare)[0], bm = groups[b].slice().sort(compare)[0];
-    return compare(am,bm);
+    var order = groupLastEditedAt(b).localeCompare(groupLastEditedAt(a));
+    return order || String(b).localeCompare(String(a));
   });
   var groupHtml = groupIds.map(function(gid){
     var root = subtitleById[gid], messages = groups[gid].slice().sort(compare);
