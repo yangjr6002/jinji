@@ -6998,6 +6998,9 @@ document.addEventListener("compositionend", function(e){
   }
 }, true);
 function sendOnEnter(e, onSend){
+  /* 手机/平板虚拟键盘的「换行」只能换行；发送请点可见的「发送」按钮。
+     桌面实体键盘仍保持 Enter 发送、Shift+Enter 换行。 */
+  if(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
   if(e.key!=="Enter" || e.shiftKey || e.isComposing || e.keyCode===229 ||
      (e.target && (e.target.__sendIMEActive ||
        (e.target.__sendIMEEndedAt && Date.now()-e.target.__sendIMEEndedAt<120)))) return;
@@ -7489,7 +7492,7 @@ function suisuinianBranchComposerHtml(parentId){
   return '<div class="ssn-composer ssn-axis-branch-composer">'+
     '<div class="ssn-composer-col"><div class="ssn-composer-box">'+
       '<div class="ssn-editbox">'+
-        '<textarea id="suisuinianBranchText" placeholder="追加一条讨论，按时间排列；Enter发送，Shift+Enter换行…" onblur="suisuinianBranchBlur()" onkeydown="if(event.key===\'Escape\'){closeSuisuinianBranch();}else{sendOnEnter(event,function(){addSuisuinianBranch(\''+parentId+'\');})}"></textarea>'+
+        '<textarea id="suisuinianBranchText" placeholder="追加一条讨论…手机换行键换行，点「发送」提交" onblur="suisuinianBranchBlur()" onkeydown="if(event.key===\'Escape\'){closeSuisuinianBranch();}else{sendOnEnter(event,function(){addSuisuinianBranch(\''+parentId+'\');})}"></textarea>'+
         '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianBranch()">取消</button>'+
         '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addSuisuinianBranch(\''+parentId+'\')">发送</button>'+
       '</div>'+
@@ -8003,7 +8006,7 @@ function renderSuisuinianTopicBoard(topicId){
           })() : '')+
           /* 发送框统一 Enter 发送、Shift+Enter 换行；支持点「发送」按钮。 */
           '<div class="ssn-editbox">'+
-            '<textarea id="suisuinianComposer"'+((mode==="bubble" || mode==="axis") ? ' onblur="ssnComposerBlur()" onfocus="window.__ssnPicking=false"' : '')+' placeholder="写点什么，Enter发送，Shift+Enter换行，或点右上角「发送」…" onkeydown="sendOnEnter(event,function(){addSuisuinianMessage(\''+topic.id+'\');})"></textarea>'+
+            '<textarea id="suisuinianComposer"'+((mode==="bubble" || mode==="axis") ? ' onblur="ssnComposerBlur()" onfocus="window.__ssnPicking=false"' : '')+' placeholder="写点什么…手机用换行键换行，点「发送」提交" onkeydown="sendOnEnter(event,function(){addSuisuinianMessage(\''+topic.id+'\');})"></textarea>'+
             ((mode==="bubble" || mode==="axis") ? '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianComposer()">取消</button>' : '')+
             '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addSuisuinianMessage(\''+topic.id+'\')">发送</button>'+
             '<label class="book-img-add-icon ssn-addimg-corner" title="添加照片" onmousedown="window.__ssnPicking=true" ontouchstart="window.__ssnPicking=true">📷<input type="file" accept="image/*" onchange="uploadSuisuinianComposerImage(this)"></label>'+
@@ -8295,7 +8298,7 @@ function journalComposerHtml(entryId){
       journalComposerGalleryHtml()+
       '<div class="ssn-composer-box">'+
         '<div class="ssn-editbox">'+
-          '<textarea id="journalComposer" placeholder="写这一段，Enter发送，Shift+Enter换行，或点右上角「发送」…" onblur="journalComposerBlur()" onfocus="window.__ssnPicking=false" onkeydown="sendOnEnter(event,function(){addJournalChapterFromComposer(\''+entryId+'\');})"></textarea>'+
+          '<textarea id="journalComposer" placeholder="写这一段…手机用换行键换行，点「发送」提交" onblur="journalComposerBlur()" onfocus="window.__ssnPicking=false" onkeydown="sendOnEnter(event,function(){addJournalChapterFromComposer(\''+entryId+'\');})"></textarea>'+
           '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeJournalComposer()">取消</button>'+
           '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addJournalChapterFromComposer(\''+entryId+'\')">发送</button>'+
           '<label class="book-img-add-icon ssn-addimg-corner" title="添加照片" onmousedown="window.__ssnPicking=true" ontouchstart="window.__ssnPicking=true">📷<input type="file" accept="image/*" onchange="uploadJournalComposerImage(this)"></label>'+
@@ -10045,6 +10048,44 @@ boot();
     if(choice.kind!=="travel") keepWithinScreen(box);
     return true;
   }
+  /* 手机上「轻点」保持原有的进入详情/编辑动作；「长按」查看悬浮预览。
+     纯提示标签（本身没有点击操作）仍然轻点预览。 */
+  function hasPrimaryTapAction(choice, clicked){
+    if(!choice) return false;
+    if(choice.kind==="travel" || choice.kind==="content") return true;
+    return !!(clicked && clicked.closest && clicked.closest("[onclick]"));
+  }
+  var holdTimer = null, holdStart = null, heldPreview = null;
+  function clearHold(){ if(holdTimer!==null){clearTimeout(holdTimer); holdTimer=null;} holdStart=null; }
+  document.addEventListener("touchstart", function(e){
+    if(!touchOnly() || e.touches.length!==1) return;
+    var choice = targetPreview(e.target);
+    if(!hasPrimaryTapAction(choice,e.target)) return;
+    clearHold();
+    var t=e.touches[0];
+    holdStart={x:t.clientX,y:t.clientY};
+    holdTimer=setTimeout(function(){
+      holdTimer=null;
+      if(!document.contains(choice.anchor)) return;
+      dismiss();
+      if(showPreview(choice)){
+        current=choice;
+        heldPreview={anchor:choice.anchor, at:Date.now()};
+      }
+    },550);
+  },{capture:true,passive:true});
+  document.addEventListener("touchmove",function(e){
+    if(!holdStart || !e.touches.length) return;
+    var t=e.touches[0];
+    if(Math.abs(t.clientX-holdStart.x)>12 || Math.abs(t.clientY-holdStart.y)>12) clearHold();
+  },{capture:true,passive:true});
+  document.addEventListener("touchend",clearHold,true);
+  document.addEventListener("touchcancel",clearHold,true);
+  document.addEventListener("contextmenu",function(e){
+    if(!touchOnly()) return;
+    var choice=targetPreview(e.target);
+    if(hasPrimaryTapAction(choice,e.target)) e.preventDefault();
+  },true);
   // 触屏点开以后不再被浏览器模拟的 mouseout/leave 误关；电脑维持原样。
   [
     ["scheduleTlTooltipHide","tip"], ["travelTagScheduleHide","travel"],
@@ -10075,7 +10116,20 @@ boot();
       return;
     }
     var choice=targetPreview(e.target);
+    if(heldPreview){
+      var suppress=Date.now()-heldPreview.at<1200 && heldPreview.anchor.contains(e.target);
+      heldPreview=null;
+      if(suppress){
+        // 长按已经打开预览；忽略抬手后浏览器生成的 click，避免误进入编辑。
+        e.preventDefault(); e.stopImmediatePropagation(); return;
+      }
+    }
     if(!choice){ dismiss(); return; }
+    if(hasPrimaryTapAction(choice,e.target)){
+      // 可编辑/可进入的内容：第一次轻点就执行现有 onclick。
+      dismiss();
+      return;
+    }
     if(current && current.kind===choice.kind && current.anchor===choice.anchor){
       // 第二次点击：执行之前原本的单击操作（进入详情、编辑等）。
       // 旅游悬浮窗只读：第二次点地点定位至下方记录卡片，绝不打开悬浮编辑框。
