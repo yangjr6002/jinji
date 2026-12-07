@@ -311,8 +311,9 @@ tr:hover .drag-handle-sm, .row-open-link:hover ~ .drag-handle-sm{opacity:1;}
 .asset-table td .row-actions{display:flex; gap:6px; justify-content:center;}
 /* 格子内容太多的话展示成2行，多的用省略号，悬浮看完整；点了才切成输入框编辑 */
 .asset-cell-view{position:relative; width:100%; box-sizing:border-box; padding:6px 22px 6px 8px; border-radius:5px; font-size:13px; color:var(--text); text-align:center; cursor:text;
-  white-space:normal; word-break:break-word; line-height:1.5;}
+  white-space:pre-wrap; word-break:break-word; line-height:1.5;}
 .asset-cell-view:hover{background:var(--surface-2);}
+textarea.asset-multiline{display:block; min-height:3.2em; resize:vertical; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere;} 
 .asset-cell-copy{position:absolute; top:2px; right:2px; border:none; background:none; color:var(--text-faint); font-size:13px; width:18px; height:18px; line-height:18px; text-align:center; border-radius:4px; cursor:pointer; opacity:0; transition:.12s; padding:0;}
 .asset-cell-view:hover .asset-cell-copy{opacity:1;}
 .asset-cell-copy:hover{background:var(--surface); color:var(--accent);}
@@ -9073,7 +9074,7 @@ window.startEditAssetCell = function(key){
 };
 function assetCellHtml(cellKey, value, placeholder, updateCall){
   if(assetCellEditing===cellKey){
-    return '<input type="text" id="assetCellEditInput" class="asset-inline-input" value="'+esc(value||"")+'" placeholder="'+esc(placeholder)+'" onkeydown="if(event.key===\'Enter\')this.blur();" onblur="'+updateCall+'">';
+    return '<textarea id="assetCellEditInput" class="asset-inline-input asset-multiline" rows="2" placeholder="'+esc(placeholder)+'" onblur="'+updateCall+'">\n'+esc(value||"")+'</textarea>';
   }
   var copyBtn = value ? '<button type="button" class="asset-cell-copy" data-copy="'+esc(value)+'" onclick="event.stopPropagation();copyTextToClipboard(this.getAttribute(\'data-copy\'))" title="复制">⧉</button>' : '';
   /* 空格子不再铺一个灰灰的"内容"占位字，看着一整片很乱；就是空的，点一下照样能进编辑，
@@ -9151,23 +9152,23 @@ function renderAssetDetailPage(id){
     var fEncrypted = f.label && encCols.indexOf(f.label)!==-1;
     var fValCell = (fEncrypted && !show)
       ? '<span class="pw-mask">••••••••••</span><button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">显示</button>'
-      : '<input type="text" class="asset-inline-input" value="'+esc(f.value||"")+'" onkeydown="if(event.key===\'Enter\')this.blur();" onchange="updateAssetFieldValue(\''+a.id+'\',\''+esc(f.label||"")+'\',this.value)">'+(fEncrypted?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':'');
+      : '<textarea class="asset-inline-input asset-multiline" rows="2" onchange="updateAssetFieldValue(\''+a.id+'\',\''+esc(f.label||"")+'\',this.value)">\n'+esc(f.value||"")+'</textarea>'+(fEncrypted?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':'');
     return '<tr><th>'+esc(f.label||"（未命名字段）")+'</th><td>'+fValCell+'</td></tr>';
   }).join('');
   var accountEncrypted = encCols.indexOf("account")!==-1;
   return '<div class="module-head"><div><h2>'+esc(a.title||"未命名")+'</h2><div class="sub">'+esc(locLabel)+' · '+esc(typeLabel)+'，直接改，失焦自动保存。</div></div>'+
     '<div class="row-actions"><button class="mini-del" onclick="deleteAsset(\''+a.id+'\')" title="删除">✕</button></div></div>'+
     '<div class="hz-detail"><table class="hz-detail-table">'+
-      '<tr><th>'+esc(DATA.settings.assetTitleColumnLabel)+'</th><td><input type="text" class="asset-inline-input" value="'+esc(a.title||"")+'" onkeydown="if(event.key===\'Enter\')this.blur();" onchange="updateAssetBasicField(\''+a.id+'\',\'title\',this.value)"></td></tr>'+
+      '<tr><th>'+esc(DATA.settings.assetTitleColumnLabel)+'</th><td><textarea class="asset-inline-input asset-multiline" rows="2" onchange="updateAssetBasicField(\''+a.id+'\',\'title\',this.value)">\n'+esc(a.title||"")+'</textarea></td></tr>'+
       '<tr><th>分类</th><td>'+esc(locLabel)+'</td></tr>'+
       (hiddenFixed.indexOf("type")===-1 ? ('<tr><th>'+esc(DATA.settings.assetTypeColumnLabel||"账户类型")+'</th><td>'+assetTypeSelectHtml(a)+'</td></tr>') : '') +
       (hiddenFixed.indexOf("account")===-1 ? ('<tr><th>'+esc(DATA.settings.assetAccountColumnLabel||"账号")+'</th><td>'+((accountEncrypted && !show)
         ? '<span class="pw-mask">••••••••••</span><button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">显示</button>'
-        : '<input type="text" class="asset-inline-input mono" value="'+esc(a.account||"")+'" onkeydown="if(event.key===\'Enter\')this.blur();" onchange="updateAssetBasicField(\''+a.id+'\',\'account\',this.value)">'+(accountEncrypted?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':''))+
+        : '<textarea class="asset-inline-input mono asset-multiline" rows="2" onchange="updateAssetBasicField(\''+a.id+'\',\'account\',this.value)">\n'+esc(a.account||"")+'</textarea>'+(accountEncrypted?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':''))+
         '</td></tr>') : '') +
       (hiddenFixed.indexOf("password")===-1 ? ('<tr><th>'+esc(DATA.settings.assetPasswordColumnLabel||"密码")+'</th><td>'+((encCols.indexOf("password")!==-1 && !show)
         ? '<span class="pw-mask">••••••••••</span><button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">显示</button>'
-        : '<input type="text" class="asset-inline-input mono" value="'+esc(a.password||"")+'" onchange="updateAssetBasicField(\''+a.id+'\',\'password\',this.value)">'+(encCols.indexOf("password")!==-1?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':''))+
+        : '<textarea class="asset-inline-input mono asset-multiline" rows="2" onchange="updateAssetBasicField(\''+a.id+'\',\'password\',this.value)">\n'+esc(a.password||"")+'</textarea>'+(encCols.indexOf("password")!==-1?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':''))+
         '</td></tr>') : '') +
       fieldRows+
     '</table></div>';
