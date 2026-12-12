@@ -1521,11 +1521,11 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .dm-scroll{overflow-x:auto;max-width:100%;scrollbar-width:thin;overscroll-behavior-x:contain;cursor:grab;}
 .dm-scroll.dm-grabbing,.dm-scroll.dm-grabbing *{cursor:grabbing!important;user-select:none;}
 .dm-track{display:flex;width:max-content;min-width:100%;position:relative;padding:0 0 4px;}
-.dm-track::before{content:'';position:absolute;top:51px;left:32px;right:0;height:2px;background:var(--border);border-radius:999px;pointer-events:none;}
+.dm-track::before{content:'';position:absolute;top:66px;left:32px;right:0;height:2px;background:var(--border);border-radius:999px;pointer-events:none;}
 .dm-month{display:flex;flex:0 0 auto;align-items:flex-start;}
 .dm-month-days{display:flex;flex:0 0 auto;}
 .dm-month-days[hidden]{display:none!important;}
-.dm-month-node{position:relative;flex:0 0 65px;width:65px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:38px;z-index:1;}
+.dm-month-node{position:relative;flex:0 0 65px;width:65px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:53px;z-index:1;}
 .dm-month-toggle{height:28px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 7px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text-dim);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer;}
 .dm-month-toggle:hover,.dm-month-toggle[aria-expanded="true"]{color:var(--accent);border-color:var(--accent);}
 .dm-month-arrow{font-size:9px;}
@@ -1534,8 +1534,8 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .dm-weekday.dm-sun{color:#b87979;}.dm-weekday.dm-sat{color:#718ba6;}
 .dm-day{position:relative;flex:0 0 65px;width:65px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px 5px;color:var(--text-faint);font-size:10px;z-index:1;}
 .dm-day::before{content:none;}
-.dm-state-pick{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:100%;height:35px;min-width:0;border:0;background:none;color:var(--text-faint);padding:0 0 2px;font:inherit;font-size:10px;}
-.dm-state-pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:13px;padding:0 3px;}
+.dm-state-pick{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:100%;height:50px;min-width:0;border:0;background:none;color:var(--text-faint);padding:0 0 2px;font:inherit;font-size:10px;}
+.dm-state-pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:13px;padding:0 2px;flex-shrink:0;}
 .dm-state-pick .dm-chip{color:var(--text-dim);background:var(--surface-2);border-radius:3px;}
 .dm-state-pick .dm-plus{font-size:13px;opacity:.7;}
 .dm-dot{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:var(--surface);font-size:20px;line-height:1;padding:0;}
@@ -2542,7 +2542,7 @@ function readImageFileAsDataUrl(file, callback, opts){
 var DEFAULT_LABELS = {
   passwords:"密码管理", assets:"资产信息", idphotos:"证件照管理", album:"相册管理", contacts:"人物关系",
   timeline:"时间经历", worldmap:"世界版图", memorial:"纪念事件", declutter:"断舍离", basicinfo:"基本信息", familytree:"家庭关系",
-  journal:"日志", suisuinian:"碎碎念"
+  journal:"日志", suisuinian:"碎碎念", dailyMood:"情绪记录"
 };
 function labelFor(key){
   return (DATA.labels && DATA.labels[key]) || DEFAULT_LABELS[key] || key;
@@ -3222,8 +3222,7 @@ function dmMoodOf(rec){if(!rec)return null;if(rec.mood&&rec.mood.face)return rec
 function dmDayHtml(date,rec,today){
   var mood=dmMoodOf(rec), states=rec&&Array.isArray(rec.states)?rec.states:[], future=date>today, disabled=future?' disabled':'';
   var p=date.split('-');var dateLabel=Number(p[1])+'/'+Number(p[2]);var dow=dmParseDate(date).getDay(),weekday=['日','月','火','水','木','金','土'][dow];
-  var stateHtml=states.length?states.slice(0,2).map(function(s){return '<span class="dm-chip">'+esc(s)+'</span>';}).join(''):'<span class="dm-plus">＋</span>';
-  if(states.length>2)stateHtml='<span class="dm-chip">'+esc(states[0])+'</span><span class="dm-chip">+'+(states.length-1)+'</span>';
+  var stateHtml=states.length?states.slice(0,3).map(function(s){return '<span class="dm-chip">'+esc(s)+'</span>';}).join(''):'<span class="dm-plus">＋</span>';
   return '<div class="dm-day'+(date===today?' dm-current':'')+(future?' dm-future':'')+'" data-date="'+date+'"><button type="button" class="dm-state-pick" data-date="'+date+'" title="'+esc(date+' · '+(states.length?states.join('、'):'添加状态'))+'" aria-label="'+esc(date+' 今日状态')+'" onclick="dmOpenPick(this,\'states\')"'+disabled+'>'+stateHtml+'</button><button type="button" class="dm-dot'+(mood?' dm-filled':'')+'" data-date="'+date+'" title="'+esc(date+' · '+(mood?mood.label:'选择情绪'))+'" aria-label="'+esc(date+' 整体情绪'+(mood?' '+mood.label:''))+'" onclick="dmOpenPick(this,\'moods\')"'+disabled+'>'+(mood?esc(mood.face):'')+'</button><span class="dm-date" title="'+date+'">'+dateLabel+'</span><span class="dm-weekday'+(dow===0?' dm-sun':dow===6?' dm-sat':'')+'">'+weekday+'</span></div>';
 }
 function renderDailyMood(){
@@ -3232,7 +3231,7 @@ function renderDailyMood(){
   if(today<start)start=today;
   var d=dmParseDate(start), end=new Date(d);end.setFullYear(end.getFullYear()+1);
   while(dmDateKey(end)<=today)end.setFullYear(end.getFullYear()+1);
-  var html='<section id="dailyMoodSection"><div class="module-head"><div class="title-row"><h2>情绪记录</h2></div><div class="dm-tools"><button type="button" class="dm-tool" onclick="dmClosePopup();dmScrollToDay()">今天</button><button type="button" class="dm-tool dm-gear" onclick="dmOpenSettings(this)" aria-label="情绪设置" title="情绪设置">⚙</button></div></div><div class="dm-card"><div class="dm-scroll" id="dmScroll"><div class="dm-track">';
+  var html='<section id="dailyMoodSection"><div class="module-head"><div class="title-row"><h2>'+esc(labelFor("dailyMood"))+'</h2><button type="button" class="title-edit-btn" onclick="editSectionLabel(\'dailyMood\')" title="重命名">✎</button></div><div class="dm-tools"><button type="button" class="dm-tool" onclick="dmClosePopup();dmScrollToDay()">今天</button><button type="button" class="dm-tool dm-gear" onclick="dmOpenSettings(this)" aria-label="情绪设置" title="情绪设置">⚙</button></div></div><div class="dm-card"><div class="dm-scroll" id="dmScroll"><div class="dm-track">';
   var lastMonth='';
   for(;d<end;d.setDate(d.getDate()+1)){
     var date=dmDateKey(d),month=date.slice(0,7);
