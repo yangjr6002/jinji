@@ -5459,34 +5459,31 @@ function travelPathForEntry(t){
     });
     return out;
   }
-  // 香港是独立的省级旅行分类；兼容旧的“其他省份 → 香港”路径与定位字段。
-  function hkName(v){return /^(香港(?:特别行政区|特別行政區|市|特区)?|hong kong(?: sar)?|hksar)$/i.test(String(v||"").trim());}
-  function hkPath(parts){
-    var p=compactPath(parts);
-    if(p[0]==="其他省份" && hkName(p[1]))p.shift();
-    if(hkName(p[0])){
-      p[0]="香港特别行政区";
-      while(hkName(p[1]))p.splice(1,1);
-      return {isDomestic:true,path:p};
-    }
-    return null;
+  // 直辖市、特别行政区统一识别；只修展示路径，不写回旧记录或坐标。
+  function regionPath(parts,kind){
+    var p=compactPath(parts), offset=p[0]==="其他省份"?1:0;
+    var region=travelCnSpecialRegion(p[offset]);
+    if(!region || (kind!=="domestic" && region!=="香港特别行政区" && region!=="澳门特别行政区"))return null;
+    p=p.slice(offset);p[0]=region;
+    while(travelCnSpecialRegion(p[1])===region)p.splice(1,1);
+    return {isDomestic:true,path:p};
   }
-  if(t.folderPath) return hkPath(t.folderPath)||{isDomestic:t.folderKind==="domestic",path:compactPath(t.folderPath)};
-  // 用户从国家/省份手动新增城市时，显式保留其所属层级；
-  // 地理编码成功与否只决定地图坐标，不再决定城市标签是否可见或跑去别的国家。
+  if(t.folderPath) return regionPath(t.folderPath,t.folderKind)||{isDomestic:t.folderKind==="domestic",path:compactPath(t.folderPath)};
+  // 保留明确手动选择的层级；仅归正旧的“其他省份 → 直辖市/特别行政区”。
   if(Array.isArray(t.travelManualPath) && t.travelManualPath.length>=2){
-    return hkPath(t.travelManualPath)||{isDomestic:t.travelManualKind==="domestic",path:compactPath(t.travelManualPath)};
+    return regionPath(t.travelManualPath,t.travelManualKind)||{isDomestic:t.travelManualKind==="domestic",path:compactPath(t.travelManualPath)};
   }
   if(!t.geo || !t.geo.countryCode) return null;
-  var isDomestic = t.geo.countryCode==="cn";
-  var path;
-  var g=t.geo, hkCode=String(g.countryCode||"").toLowerCase();
-  var hkAddress=String(g.name||"").split(/[,，]/).some(hkName);
-  if(hkCode==="hk" || (isDomestic && ([g.state,g.country,g.prefectureCity,g.city,g.town].some(hkName) || hkAddress || ((!g.state||g.state==="其他省份")&&hkName(t.keyword))))){
-    path=["香港特别行政区"];
-    // 香港本身不再重复作为下一级；区、具体地点仍沿用已有层级和记录。
-    if(!hkName(t.keyword)){
-      [g.prefectureCity,g.city,g.town].forEach(function(v){if(v&&!hkName(v)&&v!=="其他省份")path.push(v);});
+  var g=t.geo, code=String(g.countryCode||"").toLowerCase();
+  var isDomestic = code==="cn";
+  var path, region=travelCnRegionFromGeo(g,t.keyword);
+  if(region){
+    path=[region];
+    if(travelCnSpecialRegion(t.keyword)!==region){
+      [g.prefectureCity,g.city,g.town].forEach(function(v){if(v&&travelCnSpecialRegion(v)!==region&&v!=="其他省份")path.push(v);});
+      // 市级关键词明确时保留它，不让旧区县坐标冒充城市。
+      var requested=String(t.keyword||"").trim();
+      if(/市$/.test(requested) && !path.some(function(v){return travelSameRegionName(v,requested);}))path.push(requested);
     }
     return {isDomestic:true,path:compactPath(path)};
   }
@@ -6771,6 +6768,36 @@ window.deleteTimelineEntry = function(id){
 /* 地图本身用 Leaflet + OpenStreetMap 真实地图瓦片渲染，不再是手绘示意图 */
 var lastGeocodeError = "";
 var CN_MUNICIPALITY_BY_ISO = {"CN-BJ":"北京市","CN-SH":"上海市","CN-TJ":"天津市","CN-CQ":"重庆市","CN-HK":"香港特别行政区","CN-MO":"澳门特别行政区"};
+// 精确匹配行政区别名，避免把外省同名道路、景点当作直辖市。
+function travelCnSpecialRegion(v){
+  var name=String(v||"").trim().toLowerCase();
+  var aliases=[
+    [/^(北京(?:市)?|beijing|peking)$/,"北京市"],
+    [/^(上海(?:市)?|shanghai)$/,"上海市"],
+    [/^(天津(?:市)?|tianjin)$/,"天津市"],
+    [/^(重庆(?:市)?|重慶(?:市)?|chongqing)$/,"重庆市"],
+    [/^(香港(?:特别行政区|特別行政區|市|特区)?|hong kong(?: sar)?|hksar)$/,"香港特别行政区"],
+    [/^(澳门(?:特别行政区|市|特区)?|澳門(?:特別行政區|市|特區)?|macao(?: sar)?|macau(?: sar)?)$/,"澳门特别行政区"]
+  ];
+  for(var i=0;i<aliases.length;i++)if(aliases[i][0].test(name))return aliases[i][1];
+  return "";
+}
+function travelCnRegionFromGeo(g,keyword){
+  var code=String(g.countryCode||"").toLowerCase();
+  if(code==="hk")return "香港特别行政区";
+  if(code==="mo")return "澳门特别行政区";
+  if(code!=="cn")return "";
+  var state=String(g.state||"").trim(), region=travelCnSpecialRegion(state);
+  if(region)return region;
+  // 已有明确普通省份时不根据同名景点改归属。
+  if(state && state!=="其他省份")return "";
+  var candidates=[g.country,g.prefectureCity,g.city,g.town].concat(String(g.name||"").split(/[,，]/).reverse(),[keyword]);
+  for(var i=0;i<candidates.length;i++){
+    region=travelCnSpecialRegion(candidates[i]);if(region)return region;
+  }
+  return "";
+}
+
 /* OpenStreetMap 的结构化 address 字段里没有"地级市"这一层（比如查"杭州市西湖区"，address.city 给的是
    "西湖区"，压根不会单独给"杭州市"）。但这个词其实是藏在 display_name 那一长串"区,市,省,国家"的
    逗号分隔字符串里的——"西湖区, 杭州市, 浙江省, 中国"——地级市就是排在"省"前面那一段，
@@ -6842,6 +6869,8 @@ async function geocodeLocation(query){
       }
       var city = addr.city || addr.county || addr.municipality || addr.district || "";
       var town = addr.town || addr.township || addr.village || "";
+      // ISO 缺失时也能从结构化地址、完整地址中的精确行政区名称识别。
+      state=travelCnRegionFromGeo({countryCode:addr.country_code,state:state,country:addr.country,city:city,town:town,name:r.display_name},"")||state;
       var prefectureCity = (addr.country_code==="cn") ? extractPrefectureCity(r.display_name, state, city, town) : "";
       return {
         lat: parseFloat(r.lat), lon: parseFloat(r.lon), name: r.display_name,
