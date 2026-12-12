@@ -1227,15 +1227,16 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 /* 旅行悬浮窗随记录数量自适应宽度，全部记录同时展示，取消分页。 */
 #travelTagFloat{
   pointer-events:auto; box-sizing:border-box; white-space:normal;
-  width:min(560px,calc(100vw - 16px));
+  width:min(280px,calc(100vw - 16px));
   min-width:0; max-width:calc(100vw - 16px);
   max-height:min(75vh,670px); overflow-y:auto;
   overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
   border-radius:10px; padding:11px 13px;
 }
-#travelTagFloat.travel-preview-compact{width:min(330px,calc(100vw - 16px));}
-#travelTagFloat.travel-preview-medium{width:min(550px,calc(100vw - 16px));}
-#travelTagFloat.travel-preview-wide{width:min(980px,calc(100vw - 16px));}
+#travelTagFloat.travel-preview-empty-size{width:min(230px,calc(100vw - 16px));}
+#travelTagFloat.travel-preview-compact{width:min(280px,calc(100vw - 16px));}
+#travelTagFloat.travel-preview-medium{width:min(460px,calc(100vw - 16px));}
+#travelTagFloat.travel-preview-wide{width:min(660px,calc(100vw - 16px));}
 #travelTagFloat .travel-tip-title{margin-bottom:7px;}
 #travelTagFloat .travel-preview-list{
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr));
@@ -1246,9 +1247,10 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 #travelTagFloat .travel-tip-row{padding:2px 0;line-height:1.45;}
 @media(max-width:700px){
   #travelTagFloat.travel-mobile-preview{
-    width:min(340px,calc(100vw - 16px)); max-width:calc(100vw - 16px);
+    width:min(280px,calc(100vw - 16px)); max-width:calc(100vw - 16px);
     max-height:min(65vh,480px); min-width:0;
   }
+  #travelTagFloat.travel-mobile-preview.travel-preview-empty-size{width:min(230px,calc(100vw - 16px));}
   #travelTagFloat .travel-preview-list{grid-template-columns:1fr;}
 }
 
@@ -1473,12 +1475,13 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .ssn-remark-float{padding:11px 13px;line-height:1.7;}
 .ssn-remark-view.placeholder{color:#8B9890;}
 /* 旅游预览仍由原 JS 紧贴标签定位；宽度自适应、全量展示逻辑原样保留。 */
-#travelTagFloat{padding:13px 14px;}
+#travelTagFloat{padding:9px 10px;}
+#travelTagFloat .travel-preview-empty{font-size:11px;line-height:1.5;padding:0;}
 #travelTagFloat .travel-tip-title{
   color:#2F5D50;
   font-size:13px;
-  margin-bottom:9px;
-  padding:0 1px 9px;
+  margin-bottom:5px;
+  padding:0 1px 5px;
   border-bottom:1px solid rgba(63,94,77,.17);
 }
 #travelTagFloat .travel-preview-list{gap:7px 10px;}
@@ -1495,6 +1498,23 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   border-top:0;
   padding:3px 0;
 }
+/* 多城市预览：紧凑三列，空间不足自动换行，仍紧贴原标签。 */
+#travelTagFloat.travel-preview-city-dense{width:min(480px,calc(100vw - 16px));}
+#travelTagFloat.travel-preview-city-dense .travel-preview-list{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));
+  gap:5px;
+}
+#travelTagFloat.travel-preview-city-dense .travel-preview-trip{padding:5px 6px;border-radius:6px;}
+#travelTagFloat.travel-preview-city-dense .travel-preview-place{font-size:11.5px;margin-bottom:3px;}
+#travelTagFloat.travel-preview-city-dense .travel-tip-row{grid-template-columns:44px minmax(0,1fr);gap:4px;padding:1px 0;line-height:1.4;}
+#travelTagFloat.travel-preview-city-dense .travel-tip-key{font-size:10px;}
+#travelTagFloat.travel-preview-city-dense .travel-tip-value{font-size:11px;}
+@media(max-width:700px){
+  #travelTagFloat.travel-preview-city-dense.travel-mobile-preview{width:min(340px,calc(100vw - 16px));}
+  #travelTagFloat.travel-preview-city-dense .travel-preview-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr));}
+  #travelTagFloat.travel-preview-city-dense .travel-tip-row{grid-template-columns:minmax(0,1fr);gap:0;}
+}
+
 .travel-tip-title{color:#2F5D50;}
 .travel-tip-key{color:#7B8980;}
 .travel-tip-value{color:#293A31;}
@@ -5826,82 +5846,60 @@ function travelTagScheduleHide(){
     if(box) box.style.display = "none";
   }, 850);
 }
-/* 旅行预览：严格相对于当前标签定位，而非整个网格的右缘。
-   在当前标签的右/左/上/下寻找最近、且不遮住任何地点标签的位置。
-   预览不参与网格布局，因此标签永远不会因鼠标悬浮移动。 */
+/* 旅行预览只依附当前标签：右侧优先，空间不足才换边；不为避开其他标签而远移。 */
 function travelTagPositionNear(box, anchorEl){
-  var grid=anchorEl.closest(".travel-tag-grid");
-  if(!grid)return;
+  if(!anchorEl || !anchorEl.isConnected || !anchorEl.closest('.travel-tag-grid')){box.style.display='none';return;}
   if(box.parentElement!==document.body)document.body.appendChild(box);
-  var r=anchorEl.getBoundingClientRect();
-  var mobile=window.matchMedia && window.matchMedia("(max-width:700px)").matches;
-  var margin=8, gap=9;
-  box.classList.toggle("travel-mobile-preview",!!mobile);
-  box.style.position="fixed";
-  // 窄屏优先把预览放到标签上方的空白区域，不遮住正在点击的标签；
-  // 记录超过可用高度时允许手动滚动，但不再翻页。
-  box.style.maxHeight="";
-  if(window.innerWidth<=1024){
-    var spaceAbove=Math.max(0,r.top-gap-margin);
-    if(spaceAbove>=170){
-      var intendedMax=Math.min(window.innerHeight*0.75,mobile?480:670);
-      box.style.maxHeight=Math.floor(Math.min(intendedMax,spaceAbove))+"px";
-    }
-  }else if(window.innerWidth<=1400){
-    // 中等屏幕的网格通常占满整行，预览尽量利用最后一排下方的空间。
-    var freeBelow=Math.max(0,window.innerHeight-grid.getBoundingClientRect().bottom-gap-margin);
-    if(freeBelow>=170)box.style.maxHeight=Math.floor(Math.min(window.innerHeight*0.75,freeBelow))+"px";
+  var r=anchorEl.getBoundingClientRect(), vw=document.documentElement.clientWidth, vh=window.innerHeight;
+  var margin=8, gap=5, limitW=Math.max(1,vw-2*margin), limitH=Math.max(1,vh-2*margin);
+  if(r.bottom<=margin || r.top>=vh-margin || r.right<=margin || r.left>=vw-margin){box.style.display='none';return;}
+  var mobile=vw<=700;
+  box.classList.toggle('travel-mobile-preview',mobile);
+  box.style.position='fixed';
+  box.style.width='';box.style.maxHeight='';box.style.left='0px';box.style.top='0px';
+  var natural=Math.min(box.getBoundingClientRect().width,limitW);
+  var right=Math.max(0,vw-margin-r.right-gap), left=Math.max(0,r.left-margin-gap);
+  var above=Math.max(0,r.top-gap-margin), below=Math.max(0,vh-margin-r.bottom-gap);
+  var minSide=Math.min(natural,220), side;
+  if(right>=natural)side='right';
+  else if(left>=natural)side='left';
+  else if(right>=minSide || left>=minSide)side=right>=minSide?'right':'left';
+  else side='vertical';
+  var clamp=function(n,lo,hi){return Math.max(lo,Math.min(Math.max(lo,hi),n));};
+  var x,y,w,h;
+  if(side!=='vertical'){
+    box.style.width=Math.floor(Math.min(natural,side==='right'?right:left))+'px';
+    box.style.maxHeight=Math.floor(Math.min(limitH, vh*.72, 540))+'px';
+    w=box.getBoundingClientRect().width; h=box.getBoundingClientRect().height;
+    x=side==='right'?r.right+gap:r.left-gap-w;
+    y=clamp(r.top,margin,vh-margin-h);
+  }else{
+    box.style.width=Math.floor(natural)+'px';
+    h=box.getBoundingClientRect().height;
+    var useBelow=below>=h || (above<h && below>=above);
+    var room=useBelow?below:above;
+    // 极小视口内如果上下都无足够空间，关闭而不把窗口移到远处。
+    if(room<32){box.style.display='none';return;}
+    box.style.maxHeight=Math.floor(Math.min(room,limitH,vh*.72,540))+'px';
+    w=box.getBoundingClientRect().width;h=box.getBoundingClientRect().height;
+    x=clamp(r.left,margin,vw-margin-w);
+    y=useBelow?r.bottom+gap:r.top-gap-h;
   }
-  // 先清除旧位置，避免重新计算时被旧的屏幕边界影响。
-  box.style.left="0px";
-  box.style.top="0px";
-  var br=box.getBoundingClientRect();
-  var w=br.width,h=br.height;
-  var maxX=Math.max(margin,window.innerWidth-w-margin);
-  var maxY=Math.max(margin,window.innerHeight-h-margin);
-  var clamp=function(n,min,max){return Math.max(min,Math.min(max,n));};
-  var tags=Array.prototype.slice.call(document.querySelectorAll('.travel-tag-grid .travel-tag'));
-  var obstacles=tags.map(function(el){return el.getBoundingClientRect();});
-  var gr=grid.getBoundingClientRect();
-  var xs=[r.right+gap,r.left-w-gap,r.left,r.right-w,gr.right+gap];
-  var ys=[r.top,r.bottom+gap,r.top-h-gap,gr.top-h-gap,gr.bottom+gap];
-  var options=[];
-  function consider(x,y){
-    x=clamp(x,margin,maxX);y=clamp(y,margin,maxY);
-    if(options.some(function(q){return Math.abs(q.x-x)<1 && Math.abs(q.y-y)<1;}))return;
-    var a={left:x,right:x+w,top:y,bottom:y+h};
-    var collision=0;
-    for(var i=0;i<obstacles.length;i++){
-      var t=obstacles[i];
-      collision+=Math.max(0,Math.min(a.right,t.right)-Math.max(a.left,t.left))*
-                 Math.max(0,Math.min(a.bottom,t.bottom)-Math.max(a.top,t.top));
-    }
-    // 与真实悬浮标签之间的最短边界距离；不是与整个列表边缘的距离。
-    var dx=Math.max(0,a.left-r.right,r.left-a.right);
-    var dy=Math.max(0,a.top-r.bottom,r.top-a.bottom);
-    var distance=Math.hypot(dx,dy);
-    var overlapAnchor=Math.max(0,Math.min(a.right,r.right)-Math.max(a.left,r.left))*
-      Math.max(0,Math.min(a.bottom,r.bottom)-Math.max(a.top,r.top));
-    // 当前标签绝对不能被悬浮窗盖住；其他标签也尽量避开。
-    var sidePenalty=(a.right<=r.left ? 190 : (a.left>=r.right ? 0 : 45));
-    options.push({x:x,y:y,collision:collision,score:distance+sidePenalty+collision*50+overlapAnchor*1000});
-  }
-  xs.forEach(function(x){ys.forEach(function(y){consider(x,y);});});
-  // 沿着标签左右两侧探测：当右侧有兄弟标签时，优先上下错开，不直接盖住它们。
-  [r.right+gap,r.left-w-gap].forEach(function(x){
-    for(var y=margin;y<=maxY;y+=12)consider(x,y);
-    consider(x,maxY);
-  });
-  // 手机端优先保持第二次点击标签的空间，必要时才放到视口边缘。
-  if(mobile){
-    consider(r.left,r.bottom+gap);
-    consider(r.left,r.top-h-gap);
-  }
-  options.sort(function(a,b){return a.score-b.score || a.collision-b.collision;});
-  var best=options[0]||{x:clamp(r.right+gap,margin,maxX),y:clamp(r.top,margin,maxY)};
-  box.style.left=Math.round(best.x)+"px";
-  box.style.top=Math.round(best.y)+"px";
+  box.style.left=Math.round(x)+'px';box.style.top=Math.round(y)+'px';
 }
+/* 页面滚动或窗口变化时继续跟随原标签；标签离开视口则关闭。 */
+var travelTagRepositionFrame=0;
+function travelTagFollowAnchor(e){
+  var box=document.getElementById('travelTagFloat');
+  if(!box || box.style.display==='none' || !travelTagAnchorEl || (e&&e.target&&e.target.nodeType===1&&box.contains(e.target)))return;
+  if(travelTagRepositionFrame)return;
+  travelTagRepositionFrame=requestAnimationFrame(function(){
+    travelTagRepositionFrame=0;
+    if(box.style.display!=='none'&&travelTagAnchorEl)travelTagPositionNear(box,travelTagAnchorEl);
+  });
+}
+window.addEventListener('scroll',travelTagFollowAnchor,true);
+window.addEventListener('resize',travelTagFollowAnchor);
 /* 编辑框已经钉住之后，内容变化（比如加了一个字段变高）只在快超出屏幕边缘时轻微挪一下，
    不整体按锚点重新摆放，避免手正对着输入框、框却挪到别处去了 */
 function travelTagClampToViewport(box){
@@ -5979,9 +5977,10 @@ window.travelTagShow=function(id,anchorEl){
     return '<div class="travel-tip-row"><span class="travel-tip-key">'+label+'</span><span class="travel-tip-value'+(!value?' is-empty':'')+'">'+esc(value||"未填写")+'</span></div>';
   }
   // 只更新已有的独立悬浮窗。按内容量适度加宽，不分页也不修改标签位置。
-  var widthClass=rows.length<=2 ? "travel-preview-compact" : (rows.length<=5 ? "travel-preview-medium" : "travel-preview-wide");
-  box.classList.remove("travel-preview-compact","travel-preview-medium","travel-preview-wide");
+  var widthClass=!rows.length ? "travel-preview-empty-size" : (rows.length===1 ? "travel-preview-compact" : (rows.length<=5 ? "travel-preview-medium" : "travel-preview-wide"));
+  box.classList.remove("travel-preview-empty-size","travel-preview-compact","travel-preview-medium","travel-preview-wide");
   box.classList.add(widthClass);
+  box.classList.toggle("travel-preview-city-dense",!!topFolderPreview && rows.length>=3);
   box.innerHTML='<div class="travel-tip-title">'+esc(t.keyword||"未命名地点")+'</div>'+
     (rows.length ? '<div class="travel-preview-list">'+rows.map(function(r){return '<div class="travel-preview-trip">'+
       '<div class="travel-preview-place">'+esc(r.place)+'</div>'+valueRow('旅行时间',r.date)+valueRow('同行人',r.people)+
