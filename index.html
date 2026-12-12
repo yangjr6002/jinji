@@ -5976,17 +5976,31 @@ window.travelTagShow=function(id,anchorEl){
   function valueRow(label,value){
     return '<div class="travel-tip-row"><span class="travel-tip-key">'+label+'</span><span class="travel-tip-value'+(!value?' is-empty':'')+'">'+esc(value||"未填写")+'</span></div>';
   }
-  // 只更新已有的独立悬浮窗。按内容量适度加宽，不分页也不修改标签位置。
-  var widthClass=!rows.length ? "travel-preview-empty-size" : (rows.length===1 ? "travel-preview-compact" : (rows.length<=5 ? "travel-preview-medium" : "travel-preview-wide"));
+  // 第一层预览与地区网格使用相同的城市范围：即使未填写旅行资料，也显示城市名称。
+  // 自动生成的空白文件夹不计入城市；同一城市的多次旅行归在同一张卡片里。
+  var cities=null;
+  if(topFolderPreview){
+    var cityMap=new Map();
+    matches.forEach(function(x){
+      var xp=travelPathForEntry(x);
+      if(!xp || xp.path.length<2 || (x.folderPath && !travelHasExplicitRecord(x)))return;
+      if(!cityMap.has(xp.path[1]))cityMap.set(xp.path[1],{place:xp.path[1],visits:[]});
+    });
+    rows.forEach(function(r){if(cityMap.has(r.place) && (r.date || r.people))cityMap.get(r.place).visits.push(r);});
+    cities=Array.from(cityMap.values());
+    cities.sort(function(a,b){return a.place.localeCompare(b.place,'zh');});
+  }
+  var count=cities ? cities.length : rows.length;
+  var widthClass=!count ? "travel-preview-empty-size" : (count===1 ? "travel-preview-compact" : (count<=5 ? "travel-preview-medium" : "travel-preview-wide"));
   box.classList.remove("travel-preview-empty-size","travel-preview-compact","travel-preview-medium","travel-preview-wide");
   box.classList.add(widthClass);
-  box.classList.toggle("travel-preview-city-dense",!!topFolderPreview && rows.length>=3);
-  box.innerHTML='<div class="travel-tip-title">'+esc(t.keyword||"未命名地点")+'</div>'+
-    (rows.length ? '<div class="travel-preview-list">'+rows.map(function(r){return '<div class="travel-preview-trip">'+
-      '<div class="travel-preview-place">'+esc(r.place)+'</div>'+valueRow('旅行时间',r.date)+valueRow('同行人',r.people)+
-      '</div>';}).join('')+'</div>' : '<div class="travel-preview-empty">'+
-      (topFolderPreview ? '第二层城市还没有旅行时间或同行人的记录；可以进入具体地点填写。' : '还没有旅行记录。进入最里层，在旅行卡片里填写即可。')+
-      '</div>');
+  box.classList.toggle("travel-preview-city-dense",!!topFolderPreview && count>=3);
+  var cards=cities ? cities.map(function(c){return '<div class="travel-preview-trip">'+
+    '<div class="travel-preview-place">'+esc(c.place)+'</div>'+c.visits.map(function(r){return (r.date?valueRow('旅行时间',r.date):'')+(r.people?valueRow('同行人',r.people):'');}).join('')+'</div>';}).join('') : rows.map(function(r){return '<div class="travel-preview-trip">'+
+    '<div class="travel-preview-place">'+esc(r.place)+'</div>'+valueRow('旅行时间',r.date)+valueRow('同行人',r.people)+'</div>';}).join('');
+  box.innerHTML='<div class="travel-tip-title">'+esc(topFolderPreview?p.path[0]:(t.keyword||"未命名地点"))+'</div>'+
+    (count ? '<div class="travel-preview-list">'+cards+'</div>' : '<div class="travel-preview-empty">'+
+      (topFolderPreview ? '还没有添加城市。' : '还没有旅行记录。进入最里层，在旅行卡片里填写即可。')+'</div>');
   box.dataset.travelPreviewId=id;
   box.style.display="block";
   travelTagPositionNear(box,anchorEl);
