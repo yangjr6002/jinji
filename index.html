@@ -5443,6 +5443,27 @@ window.commitRenameTravelTag = function(id, value){
    不是一个能强行拼出来的东西，就按 OpenStreetMap 实际给的地址层级来，尽量往下钻。
    这些分类信息都是从每条经历定位时的 t.geo（state/city/town/country）现算的，不是另存一份分类数据；
    老数据没定位过的现在不再单独显示出来，双击改一下名字触发重新定位就会自动出现在分类里了。 */
+// 固定例外名单：仅这三个城市国家跳过城市层；普通国家仍保留原有国家/城市结构。
+function travelCityStateName(v){
+  var name=String(v||"").trim();
+  if(/^(新加坡(?:共和国|共和國|市)?|新嘉坡|Singapore(?: City)?|Republic of Singapore|Singapura)$/i.test(name))return "新加坡";
+  if(/^(摩[纳納]哥(?:公国|公國)?|Monaco|Principality of Monaco|Principauté de Monaco)$/i.test(name))return "摩纳哥";
+  if(/^(梵[蒂谛諦]冈(?:城国|城國)?|梵[蒂谛諦]岡(?:城国|城國)?|教廷|Vatican(?: City(?: State)?)?|Holy See(?: \(Vatican City State\))?|Città del Vaticano|Stato della Città del Vaticano|Santa Sede)$/i.test(name))return "梵蒂冈";
+  return "";
+}
+function travelCityStatePath(parts){
+  var root=parts&&travelCityStateName(parts[0]);if(!root)return null;
+  var rest=parts.slice(1);while(rest.length && travelCityStateName(rest[0])===root)rest.shift();
+  return {isDomestic:false,path:[root].concat(rest)};
+}
+// 香港、澳门仍属国内独立省级标签，只是内部直接使用具体地点入口。
+function travelDirectRoot(kind,name){
+  if(kind==="domestic"){
+    var region=travelCnSpecialRegion(name);
+    return region==="香港特别行政区" || region==="澳门特别行政区";
+  }
+  return !!travelCityStateName(name);
+}
 function travelPathForEntry(t){
   /* 文件夹标签本身（比如"宿迁市"文件夹）如果底下没有一条用户自己打的记录对应它，就没法悬浮编辑——
      所以每一级文件夹第一次被看到时会自动悄悄补一条"代表这一级本身"的记录，靠 folderPath 直接记住
@@ -5468,13 +5489,24 @@ function travelPathForEntry(t){
     while(travelCnSpecialRegion(p[1])===region)p.splice(1,1);
     return {isDomestic:true,path:p};
   }
-  if(t.folderPath) return regionPath(t.folderPath,t.folderKind)||{isDomestic:t.folderKind==="domestic",path:compactPath(t.folderPath)};
+  if(t.folderPath) return travelCityStatePath(compactPath(t.folderPath))||regionPath(t.folderPath,t.folderKind)||{isDomestic:t.folderKind==="domestic",path:compactPath(t.folderPath)};
   // 保留明确手动选择的层级；仅归正旧的“其他省份 → 直辖市/特别行政区”。
   if(Array.isArray(t.travelManualPath) && t.travelManualPath.length>=2){
-    return regionPath(t.travelManualPath,t.travelManualKind)||{isDomestic:t.travelManualKind==="domestic",path:compactPath(t.travelManualPath)};
+    return travelCityStatePath(compactPath(t.travelManualPath))||regionPath(t.travelManualPath,t.travelManualKind)||{isDomestic:t.travelManualKind==="domestic",path:compactPath(t.travelManualPath)};
   }
-  if(!t.geo || !t.geo.countryCode) return null;
+  if(!t.geo || !t.geo.countryCode){
+    var root=travelCityStateName(t.keyword), sar=travelCnSpecialRegion(t.keyword);
+    if(root)return {isDomestic:false,path:[root]};
+    if(sar==="香港特别行政区" || sar==="澳门特别行政区")return {isDomestic:true,path:[sar]};
+    return null;
+  }
   var g=t.geo, code=String(g.countryCode||"").toLowerCase();
+  // 城邦直接记录旅行；旧国家/城市同名路径归一，具体地点保留独立层级。
+  var cityState=({sg:"新加坡",mc:"摩纳哥",va:"梵蒂冈"})[code];
+  if(cityState){
+    var place=String(t.keyword||"").trim();
+    return {isDomestic:false,path:place&&travelCityStateName(place)!==cityState?[cityState,place]:[cityState]};
+  }
   var isDomestic = code==="cn";
   var path, region=travelCnRegionFromGeo(g,t.keyword);
   if(region){
@@ -5529,7 +5561,7 @@ window.commitAddTravelTag = function(value){
   var id = uid();
   var entry={id:id, date:new Date().toISOString().slice(0,7), keyword:value, category:"travel", fields:[], travelDate:"", travelCompanions:""};
   var currentPath=moduleCatView.travel_path||[];
-  if((addingMode==="city" || addingMode==="subplace") && currentPath.length>=1 && moduleCatView.travel_path_kind){
+  if((addingMode==="city" || addingMode==="subplace" || addingMode==="sgplace") && currentPath.length>=1 && moduleCatView.travel_path_kind){
     // 每一级都允许手动创建下一级；层级归属不依赖地图搜索是否成功。
     // 已有坐标、地名和旅行记录保持不变，新的子地点单独首次定位。
     entry.travelManualPath=currentPath.concat([value]);
@@ -5544,10 +5576,11 @@ window.commitAddTravelTag = function(value){
 function travelAddButtonHtml(kind){
   if(travelAddingKind===kind){
     return '<span class="travel-add-inline">'+
-      '<input type="text" id="travelAddInput" placeholder="'+(kind==="city"?'城市名称，例如「吉隆坡」':kind==="subplace"?'下级地点名称':'地点名称，比如「杭州西湖」')+'" onkeydown="if(event.key===\'Enter\'){this.blur();} if(event.key===\'Escape\'){cancelAddTravelTag();}" onblur="commitAddTravelTag(this.value)">'+
-      '<button type="button" class="btn small ghost" '+((kind==="city"||kind==="subplace")?'onpointerdown="event.preventDefault();cancelAddTravelTag()" ':'')+'onclick="cancelAddTravelTag()">取消</button>'+
+      '<input type="text" id="travelAddInput" placeholder="'+(kind==="city"?'城市名称，例如「吉隆坡」':kind==="sgplace"?'具体地点名称':kind==="subplace"?'下级地点名称':'地点名称，比如「杭州西湖」')+'" onkeydown="if(event.key===\'Enter\'){this.blur();} if(event.key===\'Escape\'){cancelAddTravelTag();}" onblur="commitAddTravelTag(this.value)">'+
+      '<button type="button" class="btn small ghost" '+((kind==="city"||kind==="subplace"||kind==="sgplace")?'onpointerdown="event.preventDefault();cancelAddTravelTag()" ':'')+'onclick="cancelAddTravelTag()">取消</button>'+
     '</span>';
   }
+  if(kind==="sgplace")return '<button type="button" class="travel-heading-link" onclick="startAddTravelTag(\'sgplace\')" title="在当前地区下添加具体地点">＋ 添加地点</button>';
   if(kind==="subplace")return '<button type="button" class="travel-heading-link" onclick="startAddTravelTag(\'subplace\')" title="在当前地点下增加下一层">＋ 添加下级地点</button>';
   if(kind==="city")return '<button type="button" class="travel-heading-link" onclick="startAddTravelTag(\'city\')" title="在当前国家或省份下增加城市">＋ 添加城市</button>';
   return '<button type="button" class="gear-btn" onclick="startAddTravelTag(\''+kind+'\')" title="添加地点">+</button>';
@@ -5573,7 +5606,7 @@ window.deleteTravelFolder = function(kind, segment, event){
 };
 function travelFolderTileHtml(segment, count, kind, navClick, selfId){
   return '<div class="travel-tag travel-tag-folder"'+(selfId?' data-travel-id="'+selfId+'"':'')+'>'+
-    '<span class="travel-tag-folder-label" onclick="'+navClick+'">'+esc(segment)+'<span class="book-meta muted">'+count+'</span></span>'+
+    '<span class="travel-tag-folder-label" onclick="'+navClick+'">'+esc(segment)+(count===null?'':'<span class="book-meta muted">'+count+'</span>')+'</span>'+
     '<button type="button" class="mini-del travel-tag-del" onclick="deleteTravelFolder(\''+kind+'\',\''+esc(segment).replace(/'/g,"\\'")+'\',event)" title="删除">✕</button>'+
   '</div>';
 }
@@ -5677,8 +5710,8 @@ function renderTravelSection(items){
   items.forEach(function(t){
     // 自动生成、尚无旅行内容的空白文件夹不当作真实旅行地点。
     // 修正“盐城市 → 亭湖区”后，旧的空白亭湖区文件夹不会留在列表中。
-    if(t.folderPath && !travelHasExplicitRecord(t))return;
     var p = travelPathForEntry(t);
+    if(t.folderPath && !travelHasExplicitRecord(t) && !(p && p.path.length===1 && travelDirectRoot(p.isDomestic?"domestic":"international",p.path[0])))return;
     if(!p) return; /* 没定位过的经历这里不显示，双击改名触发重新定位后会自动出现在分类里 */
     (p.isDomestic ? domesticItems : intlItems).push(t);
   });
@@ -5723,7 +5756,8 @@ function renderTravelSection(items){
       own.filter(travelHasExplicitRecord)[0] ||
       own.filter(function(t){return !t.folderPath;})[0] || own[0];
     var recordId=ownRecord ? ownRecord.id : ensureFolderSelfEntry(kind,path);
-    var addKind=path.length===1 ? "city" : "subplace";
+    var directRoot=path.length===1 && travelDirectRoot(kind,path[0]);
+    var addKind=directRoot ? "sgplace" : (path.length===1 ? "city" : "subplace");
     var recordBtn='<button type="button" class="travel-heading-link" onclick="openTravelRecord(\''+recordId+'\')" title="进入当前地点的旅行记录（最后一层）">记录旅行</button>';
     var bar='<div class="cat-back-bar travel-topregion-bar">'+
       '<button type="button" class="btn ghost small" onclick="exitTravelPathLevel()">‹ 返回</button>'+
@@ -5734,6 +5768,13 @@ function renderTravelSection(items){
     // 有无下级地点都不影响显示（例如泗洪县下仍有双沟镇）；纯空白节点不显示。
     // 首页国家/省份标签不出现卡片；进入地区后，如本地确实有记录，照样可查看。
     // 「记录旅行」始终是首次填写/独立查看入口，两处读取同一个 recordId。
+    if(directRoot){
+      // 直接显示旅行卡；保留旧同名真实记录与手动添加的空白记录，不合并、不删除。
+      var directRecords=[recordId];
+      own.forEach(function(t){if(t.id!==recordId && (!t.folderPath || travelHasExplicitRecord(t)))directRecords.push(t.id);});
+      return bar+(folderTiles.length?renderTravelMixedGrid(folderTiles,[],false):"")+
+        '<section class="travel-journal-zone">'+directRecords.map(function(id){return '<div class="travel-inline-journal" data-travel-record-id="'+esc(id)+'">'+renderTravelRecordCard(id)+'</div>';}).join("")+'</section>';
+    }
     var showInlineJournal = !!(travelRecordGet(recordId) && travelHasExplicitRecord(travelRecordGet(recordId)));
     var inlineJournal = showInlineJournal
       ? '<section class="travel-journal-zone travel-inline-journal" data-travel-record-id="'+esc(recordId)+'">'+renderTravelRecordCard(recordId)+'</section>'
@@ -5759,7 +5800,7 @@ function renderTravelSection(items){
         if(p.length>1) cityKeys[p[1]]=1;
       });
       var displayCount = Object.keys(cityKeys).length;
-      var html = travelFolderTileHtml(seg, displayCount, k, "enterTravelTopRegion('"+esc(seg).replace(/'/g,"\\'")+"','"+k+"')", selfId);
+      var html = travelFolderTileHtml(seg, travelDirectRoot(k,seg)?null:displayCount, k, "enterTravelTopRegion('"+esc(seg).replace(/'/g,"\\'")+"','"+k+"')", selfId);
       var orderKey = Math.max.apply(null, groups[seg].map(travelEntryOrderIndex));
       return {html:html, count:displayCount, orderKey:orderKey};
     });
@@ -5769,9 +5810,9 @@ function renderTravelSection(items){
   function travelSummaryText(pool, l1, l2){
     var s1={}, s2={};
     pool.forEach(function(t){
-      var p = travelPathForEntry(t).path;
+      var info = travelPathForEntry(t), p=info.path;
       s1[p[0]]=1;
-      if(p.length>1) s2[p[0]+"|"+p[1]]=1;
+      if(p.length>1 && !travelDirectRoot(info.isDomestic?"domestic":"international",p[0])) s2[p[0]+"|"+p[1]]=1;
     });
     return Object.keys(s1).length+l1+"·"+Object.keys(s2).length+l2;
   }
@@ -5963,13 +6004,14 @@ window.travelTagShow=function(id,anchorEl){
   }):[t];
   var rows=[];
   var topFolderPreview = isFolder && p && p.path.length===1;
+  var directPreview=topFolderPreview && travelDirectRoot(p.isDomestic?"domestic":"international",p.path[0]);
   matches.forEach(function(x){
     var xp=travelPathForEntry(x);
-    if(topFolderPreview && (!xp || xp.path.length<2)) return;
+    if(topFolderPreview && (!xp || (xp.path.length<2 && !directPreview))) return;
     travelActualVisits(x).forEach(function(v,idx){
       rows.push({
         // 第一层省/国家的预览始终归到第二层城市；区县/乡镇不单列。
-        place:topFolderPreview ? xp.path[1] : (x.keyword||"未命名地点"),
+        place:topFolderPreview ? (xp.path[1]||p.path[0]) : (x.keyword||"未命名地点"),
         date:v.travelDate||"",people:v.travelCompanions||"",
         order:DATA.lifeTimeline.indexOf(x),index:idx
       });
@@ -6002,8 +6044,9 @@ window.travelTagShow=function(id,anchorEl){
     var cityMap=new Map();
     matches.forEach(function(x){
       var xp=travelPathForEntry(x);
-      if(!xp || xp.path.length<2 || (x.folderPath && !travelHasExplicitRecord(x)))return;
-      if(!cityMap.has(xp.path[1]))cityMap.set(xp.path[1],{place:xp.path[1],visits:[]});
+      if(!xp || (xp.path.length<2 && !directPreview) || (x.folderPath && !travelHasExplicitRecord(x)))return;
+      var previewPlace=xp.path[1]||p.path[0];
+      if(!cityMap.has(previewPlace))cityMap.set(previewPlace,{place:previewPlace,visits:[]});
     });
     rows.forEach(function(r){if(cityMap.has(r.place) && (r.date || r.people))cityMap.get(r.place).visits.push(r);});
     cities=Array.from(cityMap.values());
@@ -6019,7 +6062,7 @@ window.travelTagShow=function(id,anchorEl){
     '<div class="travel-preview-place">'+esc(r.place)+'</div>'+valueRow('旅行时间',r.date)+valueRow('同行人',r.people)+'</div>';}).join('');
   box.innerHTML='<div class="travel-tip-title">'+esc(topFolderPreview?p.path[0]:(t.keyword||"未命名地点"))+'</div>'+
     (count ? '<div class="travel-preview-list">'+cards+'</div>' : '<div class="travel-preview-empty">'+
-      (topFolderPreview ? '还没有添加城市。' : '还没有旅行记录。进入最里层，在旅行卡片里填写即可。')+'</div>');
+      (directPreview ? '还没有旅行记录。点击当前标签即可填写。' : topFolderPreview ? '还没有添加城市。' : '还没有旅行记录。进入最里层，在旅行卡片里填写即可。')+'</div>');
   box.dataset.travelPreviewId=id;
   box.style.display="block";
   travelTagPositionNear(box,anchorEl);
