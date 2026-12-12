@@ -5459,15 +5459,37 @@ function travelPathForEntry(t){
     });
     return out;
   }
-  if(t.folderPath) return {isDomestic:t.folderKind==="domestic",path:compactPath(t.folderPath)};
+  // 香港是独立的省级旅行分类；兼容旧的“其他省份 → 香港”路径与定位字段。
+  function hkName(v){return /^(香港(?:特别行政区|特別行政區|市|特区)?|hong kong(?: sar)?|hksar)$/i.test(String(v||"").trim());}
+  function hkPath(parts){
+    var p=compactPath(parts);
+    if(p[0]==="其他省份" && hkName(p[1]))p.shift();
+    if(hkName(p[0])){
+      p[0]="香港特别行政区";
+      while(hkName(p[1]))p.splice(1,1);
+      return {isDomestic:true,path:p};
+    }
+    return null;
+  }
+  if(t.folderPath) return hkPath(t.folderPath)||{isDomestic:t.folderKind==="domestic",path:compactPath(t.folderPath)};
   // 用户从国家/省份手动新增城市时，显式保留其所属层级；
   // 地理编码成功与否只决定地图坐标，不再决定城市标签是否可见或跑去别的国家。
   if(Array.isArray(t.travelManualPath) && t.travelManualPath.length>=2){
-    return {isDomestic:t.travelManualKind==="domestic",path:compactPath(t.travelManualPath)};
+    return hkPath(t.travelManualPath)||{isDomestic:t.travelManualKind==="domestic",path:compactPath(t.travelManualPath)};
   }
   if(!t.geo || !t.geo.countryCode) return null;
   var isDomestic = t.geo.countryCode==="cn";
   var path;
+  var g=t.geo, hkCode=String(g.countryCode||"").toLowerCase();
+  var hkAddress=String(g.name||"").split(/[,，]/).some(hkName);
+  if(hkCode==="hk" || (isDomestic && ([g.state,g.country,g.prefectureCity,g.city,g.town].some(hkName) || hkAddress || ((!g.state||g.state==="其他省份")&&hkName(t.keyword))))){
+    path=["香港特别行政区"];
+    // 香港本身不再重复作为下一级；区、具体地点仍沿用已有层级和记录。
+    if(!hkName(t.keyword)){
+      [g.prefectureCity,g.city,g.town].forEach(function(v){if(v&&!hkName(v)&&v!=="其他省份")path.push(v);});
+    }
+    return {isDomestic:true,path:compactPath(path)};
+  }
   if(isDomestic){
     /* 只修展示层：当记录名称明确是“盐城市”这样的城市时，不让旧的区县定位
        把它归入“亭湖区”之下。保留原 t.geo 的经纬度及所有原始地址字段。 */
