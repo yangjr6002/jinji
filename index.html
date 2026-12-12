@@ -1508,6 +1508,67 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 }
 #travelTagFloat .travel-extra-fields{border-color:rgba(63,94,77,.17);}
 #travelTagFloat .travel-extra-fields summary{color:#536F61;}
+
+/* ---- 情绪时间轴（首页底部） ---- */
+#dailyMoodSection{min-width:0;max-width:100%;padding-left:22px;margin-top:2px;position:relative;}
+#dailyMoodSection .module-head{align-items:center;margin-bottom:6px;flex-wrap:nowrap;}
+#dailyMoodSection .module-head h2{margin:0;}
+.dm-tools{display:flex;align-items:center;gap:6px;}
+.dm-tool{border:0;background:none;color:var(--text-faint);font:inherit;font-size:11px;padding:4px 6px;border-radius:5px;white-space:nowrap;}
+.dm-tool:hover{color:var(--accent);background:var(--surface-2);}
+.dm-tool.dm-gear{font-size:17px;line-height:1;}
+.dm-card{min-width:0;max-width:100%;padding:0 0 5px;}
+.dm-scroll{overflow-x:auto;max-width:100%;scrollbar-width:thin;overscroll-behavior-x:contain;cursor:grab;}
+.dm-scroll.dm-grabbing,.dm-scroll.dm-grabbing *{cursor:grabbing!important;user-select:none;}
+.dm-track{display:flex;width:max-content;min-width:100%;position:relative;padding:0 0 4px;}
+.dm-track::before{content:'';position:absolute;top:51px;left:32px;right:0;height:2px;background:var(--border);border-radius:999px;pointer-events:none;}
+.dm-month{display:flex;flex:0 0 auto;align-items:flex-start;}
+.dm-month-days{display:flex;flex:0 0 auto;}
+.dm-month-days[hidden]{display:none!important;}
+.dm-month-node{position:relative;flex:0 0 65px;width:65px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:38px;z-index:1;}
+.dm-month-toggle{height:28px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 7px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text-dim);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer;}
+.dm-month-toggle:hover,.dm-month-toggle[aria-expanded="true"]{color:var(--accent);border-color:var(--accent);}
+.dm-month-arrow{font-size:9px;}
+.dm-month-year{font-size:9px;color:var(--text-faint);line-height:14px;}
+.dm-weekday{font-size:9px;line-height:12px;color:var(--text-faint);}
+.dm-weekday.dm-sun{color:#b87979;}.dm-weekday.dm-sat{color:#718ba6;}
+.dm-day{position:relative;flex:0 0 65px;width:65px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 2px 5px;color:var(--text-faint);font-size:10px;z-index:1;}
+.dm-day::before{content:none;}
+.dm-state-pick{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:100%;height:35px;min-width:0;border:0;background:none;color:var(--text-faint);padding:0 0 2px;font:inherit;font-size:10px;}
+.dm-state-pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:13px;padding:0 3px;}
+.dm-state-pick .dm-chip{color:var(--text-dim);background:var(--surface-2);border-radius:3px;}
+.dm-state-pick .dm-plus{font-size:13px;opacity:.7;}
+.dm-dot{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--border);border-radius:50%;background:var(--surface);font-size:20px;line-height:1;padding:0;}
+.dm-dot.dm-filled{border-color:transparent;}
+.dm-dot:hover:not(:disabled),.dm-state-pick:hover:not(:disabled){color:var(--accent);}
+.dm-dot:hover:not(:disabled){border-color:var(--accent);}
+.dm-current .dm-dot:not(.dm-filled){border-color:var(--accent);}.dm-current .dm-date{color:var(--accent);font-weight:600;}
+.dm-future{opacity:.42;}.dm-future button{cursor:default;}
+.dm-date{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.dm-pop{position:fixed;z-index:10050;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;box-shadow:0 5px 22px rgba(0,0,0,.12);padding:9px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;}
+.dm-pop[hidden]{display:none!important;}
+.dm-pick-moods{display:flex;flex-wrap:wrap;gap:3px;max-width:280px;}
+.dm-face-option{background:none;border:1px solid transparent;border-radius:5px;padding:4px;font-size:22px;line-height:1.1;}
+.dm-face-option[aria-pressed='true'],.dm-face-option:hover{background:var(--accent-soft);border-color:var(--accent);}
+.dm-clear{color:var(--text-faint);font-size:11px;align-self:center;}
+.dm-pick-states{display:flex;flex-wrap:wrap;gap:5px;width:235px;max-width:100%;}
+.dm-tag{border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text-dim);font:inherit;font-size:11px;padding:4px 7px;}
+.dm-tag[aria-pressed='true']{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
+.dm-settings{width:360px;padding:10px;}
+.dm-settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:11px;color:var(--text-dim);}
+.dm-settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;}
+.dm-settings-col{min-width:0;display:flex;flex-direction:column;gap:5px;}
+.dm-settings-label{font-size:11px;color:var(--text-dim);margin-bottom:2px;}
+.dm-config-row{display:flex;gap:3px;align-items:center;min-width:0;}
+.dm-config-row input{min-width:0;flex:1;width:100%;height:27px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:11px;border-radius:4px;padding:3px 4px;}
+.dm-config-row input.dm-emoji-input{flex:0 0 31px;width:31px;text-align:center;font-size:15px;padding:2px;}
+.dm-config-del{flex:0 0 17px;padding:0;border:0;background:none;color:var(--text-faint);font-size:13px;}
+.dm-config-add{border:0;background:none;color:var(--accent);font-size:11px;text-align:left;padding:3px;}
+.dm-settings-foot{display:flex;justify-content:flex-end;gap:5px;margin-top:9px;}
+.dm-config-save{border:1px solid var(--border);background:var(--surface-2);color:var(--accent);border-radius:4px;font-size:11px;padding:4px 10px;}
+#dailyMoodSection button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+@media(max-width:600px){#dailyMoodSection{padding-left:0;}.dm-day,.dm-month-node{flex-basis:59px;width:59px;}.dm-track::before{left:29px;}.dm-settings{width:340px;}}
+
 </style>
 </head>
 <body>
@@ -1657,6 +1718,8 @@ var DEFAULT_DATA = {
   customBoards:[],
   quickMemos:[],
   journalEntries:[],
+  dailyMoodEntries:[],
+  dailyMoodConfig:[],
   suisuinianEntries:[],
   suisuinianTopics:[],
   basicInfo:[
@@ -1719,6 +1782,8 @@ var DEFAULT_DATA = {
 var hasArtifactStorage = (typeof window!=="undefined" && window.storage && typeof window.storage.get==="function");
 var storageAvailable = true;
 function normalizeData(d){
+  if(!Array.isArray(d.dailyMoodEntries)) d.dailyMoodEntries=[];
+  if(!Array.isArray(d.dailyMoodConfig)) d.dailyMoodConfig=[];
   d.settings = d.settings || {};
   d.settings.moduleView = d.settings.moduleView || "list";
   d.settings.homeOrder = (d.settings.homeOrder && d.settings.homeOrder.length) ? d.settings.homeOrder : ["quickaccess","timeline","suisuinian","journal"];
@@ -2185,6 +2250,8 @@ var SYNC_MERGE_LIST_FIELDS = [
   {field:"customBoards", key:"id"},
   {field:"quickMemos", key:"id"},
   {field:"journalEntries", key:"id"},
+  {field:"dailyMoodEntries", key:"id"},
+  {field:"dailyMoodConfig", key:"id"},
   {field:"familyMembers", key:"id"},
   {field:"assets", key:"id"},
   {field:"passwords", key:"id"},
@@ -2835,7 +2902,7 @@ function render(){
   if(__lastRenderedView!==VIEW || __lastRenderedTabKey!==activeTabKey){ hideAllFloats(); suisuinianComposerOpen = null; suisuinianComposerImages = []; journalComposerOpen = null; journalComposerImages = []; suisuinianBranchOpen = null; inlineAddOpen = null; bookRenamingEntry = null; suisuinianAddingTopic = false; }
   var __scrollState = [];
   if(__sameView){
-    ["hzTimeline","tlMatrixScroll","assetTableScroll","ssnTagBoard"].forEach(function(id){
+    ["hzTimeline","tlMatrixScroll","assetTableScroll","ssnTagBoard","dmScroll"].forEach(function(id){
       var el = document.getElementById(id);
       if(el) __scrollState.push({id:id, left:el.scrollLeft, top:el.scrollTop});
     });
@@ -2844,7 +2911,7 @@ function render(){
   __lastRenderedView = VIEW;
   __lastRenderedTabKey = activeTabKey;
   document.getElementById("topTabs").innerHTML = renderTopTabsBar();
-  if(VIEW==="home"){ app.innerHTML = renderHome(); setupHzDrag(); setupDragScroll("tlMatrixScroll"); setupAvatarResize(); }
+  if(VIEW==="home"){ app.innerHTML = renderHome(); setupHzDrag(); setupDragScroll("tlMatrixScroll"); setupAvatarResize(); dmScrollToDay(); }
   else if(VIEW==="itemDetail"){
     app.innerHTML = renderItemDetailPage();
     var __tab = findTab(activeTabKey);
@@ -3137,6 +3204,127 @@ window.deleteProfileSelfTag=function(source,index){
   });
 };
 
+
+/* ---- 情绪记录：逐日直接点选，独立时间戳参与现有云端合并 ---- */
+var dmLabels=["很低落","低落","平静","不错","很好"];
+var dmFaces=["😞","🙁","😐","🙂","😄"];
+var dmStates=["情绪低落","易怒","想哭","自我否定","兴趣下降","过度沉浸","疲惫","平静","开心","精神充沛","充满期待"];
+var dmPopup=null, dmDraftConfig=null, dmDragCleanup=null, dmMonthOpen=Object.create(null);
+function dmDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function dmToday(){return dmDateKey(new Date());}
+function dmParseDate(s){var a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2],12);}
+function dmRecord(date){return (DATA.dailyMoodEntries||[]).find(function(r){return r.id===date&&!r.removed;});}
+function dmConfig(){
+  var r=(DATA.dailyMoodConfig||[]).find(function(x){return x.id==='options';});
+  return r||{id:'options',start:'2026-12-12',moods:dmLabels.map(function(label,i){return {id:'m'+(i+1),face:dmFaces[i],label:label};}),states:dmStates.slice()};
+}
+function dmMoodOf(rec){if(!rec)return null;if(rec.mood&&rec.mood.face)return rec.mood;return rec.score>=1&&rec.score<=5?{id:'m'+rec.score,face:dmFaces[rec.score-1],label:dmLabels[rec.score-1]}:null;}
+function dmDayHtml(date,rec,today){
+  var mood=dmMoodOf(rec), states=rec&&Array.isArray(rec.states)?rec.states:[], future=date>today, disabled=future?' disabled':'';
+  var p=date.split('-');var dateLabel=Number(p[1])+'/'+Number(p[2]);var dow=dmParseDate(date).getDay(),weekday=['日','月','火','水','木','金','土'][dow];
+  var stateHtml=states.length?states.slice(0,2).map(function(s){return '<span class="dm-chip">'+esc(s)+'</span>';}).join(''):'<span class="dm-plus">＋</span>';
+  if(states.length>2)stateHtml='<span class="dm-chip">'+esc(states[0])+'</span><span class="dm-chip">+'+(states.length-1)+'</span>';
+  return '<div class="dm-day'+(date===today?' dm-current':'')+(future?' dm-future':'')+'" data-date="'+date+'"><button type="button" class="dm-state-pick" data-date="'+date+'" title="'+esc(date+' · '+(states.length?states.join('、'):'添加状态'))+'" aria-label="'+esc(date+' 今日状态')+'" onclick="dmOpenPick(this,\'states\')"'+disabled+'>'+stateHtml+'</button><button type="button" class="dm-dot'+(mood?' dm-filled':'')+'" data-date="'+date+'" title="'+esc(date+' · '+(mood?mood.label:'选择情绪'))+'" aria-label="'+esc(date+' 整体情绪'+(mood?' '+mood.label:''))+'" onclick="dmOpenPick(this,\'moods\')"'+disabled+'>'+(mood?esc(mood.face):'')+'</button><span class="dm-date" title="'+date+'">'+dateLabel+'</span><span class="dm-weekday'+(dow===0?' dm-sun':dow===6?' dm-sat':'')+'">'+weekday+'</span></div>';
+}
+function renderDailyMood(){
+  var today=dmToday(), cfg=dmConfig(), start=cfg.start||'2026-12-12', records=new Map();
+  (DATA.dailyMoodEntries||[]).forEach(function(r){if(!r.removed&&/^\d{4}-\d{2}-\d{2}$/.test(r.id)){records.set(r.id,r);if(r.id<start)start=r.id;}});
+  if(today<start)start=today;
+  var d=dmParseDate(start), end=new Date(d);end.setFullYear(end.getFullYear()+1);
+  while(dmDateKey(end)<=today)end.setFullYear(end.getFullYear()+1);
+  var html='<section id="dailyMoodSection"><div class="module-head"><div class="title-row"><h2>情绪记录</h2></div><div class="dm-tools"><button type="button" class="dm-tool" onclick="dmClosePopup();dmScrollToDay()">今天</button><button type="button" class="dm-tool dm-gear" onclick="dmOpenSettings(this)" aria-label="情绪设置" title="情绪设置">⚙</button></div></div><div class="dm-card"><div class="dm-scroll" id="dmScroll"><div class="dm-track">';
+  var lastMonth='';
+  for(;d<end;d.setDate(d.getDate()+1)){
+    var date=dmDateKey(d),month=date.slice(0,7);
+    if(month!==lastMonth){
+      if(lastMonth)html+='</div></div>';
+      var open=Object.prototype.hasOwnProperty.call(dmMonthOpen,month)?dmMonthOpen[month]:month===today.slice(0,7);
+      html+='<div class="dm-month" data-month="'+month+'"><div class="dm-month-node"><button type="button" class="dm-month-toggle" aria-expanded="'+open+'" aria-controls="dm-month-'+month+'" aria-label="'+month+' 月份归档" onclick="dmToggleMonth(this)">'+Number(month.slice(5))+'月 <span class="dm-month-arrow">'+(open?'▾':'▸')+'</span></button><span class="dm-month-year">'+month.slice(0,4)+'</span></div><div id="dm-month-'+month+'" class="dm-month-days"'+(open?'':' hidden')+'>';
+      lastMonth=month;
+    }
+    html+=dmDayHtml(date,records.get(date),today);
+  }
+  if(lastMonth)html+='</div></div>';
+  return html+'</div></div></div><div id="dmPopup" class="dm-pop" hidden></div></section>';
+}
+function dmSetMonth(group,open){
+  if(!group)return;var btn=group.querySelector('.dm-month-toggle'),days=group.querySelector('.dm-month-days');
+  dmMonthOpen[group.dataset.month]=open;days.hidden=!open;btn.setAttribute('aria-expanded',String(open));btn.querySelector('.dm-month-arrow').textContent=open?'▾':'▸';
+}
+function dmToggleMonth(btn){
+  dmClosePopup();var group=btn.closest('.dm-month'),sc=document.getElementById('dmScroll');if(!group||!sc)return;
+  var left=btn.getBoundingClientRect().left;dmSetMonth(group,btn.getAttribute('aria-expanded')!=='true');
+  sc.scrollLeft+=btn.getBoundingClientRect().left-left;
+}
+function dmScrollToDay(){var sc=document.getElementById('dmScroll');if(!sc)return;dmPopup=null;dmDraftConfig=null;dmSetupDrag(sc);var target=sc.querySelector('.dm-current');if(target){dmSetMonth(target.closest('.dm-month'),true);var r=target.getBoundingClientRect(),sr=sc.getBoundingClientRect();sc.scrollLeft+=r.left-sr.left-(sc.clientWidth-r.width)/2;}}
+function dmSetupDrag(sc){
+  if(sc.dataset.dragReady)return;sc.dataset.dragReady='1';var down=false,moved=false,startX=0,left=0,pid=null;
+  sc.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'||e.button!==0)return;down=true;moved=false;startX=e.clientX;left=sc.scrollLeft;pid=e.pointerId;});
+  sc.addEventListener('pointermove',function(e){if(!down||e.pointerId!==pid)return;var dx=e.clientX-startX;if(Math.abs(dx)>5&&!moved){moved=true;dmClosePopup();sc.classList.add('dm-grabbing');try{sc.setPointerCapture(pid);}catch(_){} }if(moved){sc.scrollLeft=left-dx;e.preventDefault();}});
+  function finish(e){if(e.pointerId!==pid)return;down=false;sc.classList.remove('dm-grabbing');if(moved){setTimeout(function(){moved=false;},0);}}
+  sc.addEventListener('pointerup',finish);sc.addEventListener('pointercancel',finish);sc.addEventListener('pointerleave',function(e){if(!moved)finish(e);});
+  sc.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopImmediatePropagation();}},true);
+  sc.addEventListener('scroll',function(){if(dmPopup&&dmPopup.type!=='settings')dmClosePopup();},{passive:true});
+}
+function dmClosePopup(){var p=document.getElementById('dmPopup');if(p){p.hidden=true;p.innerHTML='';}dmPopup=null;dmDraftConfig=null;}
+function dmPlacePopup(anchor,html,settings){
+  var p=document.getElementById('dmPopup');if(!p||!anchor)return;p.className='dm-pop'+(settings?' dm-settings':'');p.innerHTML=html;p.hidden=false;p.style.left='0px';p.style.top='0px';
+  var r=anchor.getBoundingClientRect(), w=p.offsetWidth,h=p.offsetHeight, vw=window.innerWidth,vh=window.innerHeight;
+  var x=settings?r.right-w:r.left+(r.width-w)/2;x=Math.max(10,Math.min(x,vw-w-10));
+  var y=settings?r.bottom+5:r.top-h-5;if(y<10||y+h>vh-10)y=(r.bottom+h+5<=vh-10)?r.bottom+5:r.top-h-5;
+  y=Math.max(10,Math.min(y,vh-h-10));p.style.left=x+'px';p.style.top=y+'px';
+}
+function dmOpenPick(anchor,type){
+  var date=anchor.dataset.date;if(date>dmToday())return;
+  if(dmPopup&&dmPopup.date===date&&dmPopup.type===type){dmClosePopup();return;}
+  dmDraftConfig=null;dmPopup={date:date,type:type,anchor:anchor};dmRenderPicker();
+}
+function dmRenderPicker(){
+  if(!dmPopup)return;var date=dmPopup.date,rec=dmRecord(date),cfg=dmConfig(),mood=dmMoodOf(rec),selected=rec&&rec.states||[], html='';
+  if(dmPopup.type==='moods'){
+    html='<div class="dm-pick-moods">'+cfg.moods.map(function(m,i){return '<button type="button" class="dm-face-option" title="'+esc(m.label)+'" aria-label="'+esc(m.label)+'" aria-pressed="'+!!(mood&&mood.id===m.id)+'" onclick="dmPickMood('+i+')">'+esc(m.face)+'</button>';}).join('')+(mood?'<button type="button" class="dm-tool dm-clear" onclick="dmPickMood(-1)">清空</button>':'')+'</div>';
+  }else{
+    var choices=Array.from(new Set(cfg.states.concat(selected)));dmPopup.choices=choices;
+    html='<div class="dm-pick-states">'+choices.map(function(s,i){return '<button type="button" class="dm-tag" aria-pressed="'+selected.includes(s)+'" onclick="dmPickState('+i+')">'+esc(s)+'</button>';}).join('')+'</div>';
+  }
+  dmPlacePopup(dmPopup.anchor,html,false);
+}
+function dmWrite(record){
+  DATA.dailyMoodEntries=DATA.dailyMoodEntries||[];var idx=DATA.dailyMoodEntries.findIndex(function(r){return r.id===record.id;});
+  record.updatedAt=new Date().toISOString();if(!record.mood&&!(record.states||[]).length)record.removed=true;else delete record.removed;
+  if(idx<0)DATA.dailyMoodEntries.push(record);else DATA.dailyMoodEntries[idx]=record;save();
+  var day=document.querySelector('#dmScroll .dm-day[data-date="'+record.id+'"]');if(day)day.outerHTML=dmDayHtml(record.id,dmRecord(record.id),dmToday());
+}
+function dmPickMood(i){if(!dmPopup||dmPopup.type!=='moods')return;var date=dmPopup.date,rec=dmRecord(date),m=dmConfig().moods[i];if(i>=0&&!m)return;dmWrite({id:date,mood:m?Object.assign({},m):null,score:m&&/^m[1-5]$/.test(m.id)?Number(m.id.slice(1)):0,states:rec?(rec.states||[]).slice():[]});dmClosePopup();}
+function dmPickState(i){
+  if(!dmPopup||dmPopup.type!=='states')return;var date=dmPopup.date,tag=dmPopup.choices[i],rec=dmRecord(date),states=rec?(rec.states||[]).slice():[],mood=dmMoodOf(rec);if(!tag)return;
+  var n=states.indexOf(tag);if(n<0)states.push(tag);else states.splice(n,1);
+  dmWrite({id:date,mood:mood,score:rec&&rec.score||0,states:states});dmPopup.anchor=document.querySelector('#dmScroll .dm-state-pick[data-date="'+date+'"]');dmRenderPicker();
+}
+function dmOpenSettings(anchor){
+  if(dmPopup&&dmPopup.type==='settings'){dmClosePopup();return;}
+  dmPopup={type:'settings',anchor:anchor};dmDraftConfig=JSON.parse(JSON.stringify(dmConfig()));dmRenderSettings();
+}
+function dmRenderSettings(){
+  if(!dmDraftConfig||!dmPopup)return;
+  var cfg=dmDraftConfig;
+  var left=cfg.moods.map(function(m,i){return '<div class="dm-config-row"><input class="dm-emoji-input" aria-label="表情" maxlength="16" value="'+esc(m.face)+'" oninput="dmEditOption(\'face\','+i+',this.value)"><input aria-label="情绪名称" maxlength="24" value="'+esc(m.label)+'" oninput="dmEditOption(\'label\','+i+',this.value)"><button type="button" class="dm-config-del" title="删除选项" onclick="dmDeleteOption(\'moods\','+i+')">×</button></div>';}).join('');
+  var right=cfg.states.map(function(s,i){return '<div class="dm-config-row"><input aria-label="状态名称" maxlength="30" value="'+esc(s)+'" oninput="dmEditOption(\'states\','+i+',this.value)"><button type="button" class="dm-config-del" title="删除选项" onclick="dmDeleteOption(\'states\','+i+')">×</button></div>';}).join('');
+  var html='<div class="dm-settings-head"><span>自定义选项</span><button type="button" class="dm-config-del" onclick="dmClosePopup()" aria-label="关闭设置">×</button></div><div class="dm-settings-grid"><div class="dm-settings-col"><div class="dm-settings-label">整体情绪</div>'+left+'<button type="button" class="dm-config-add" onclick="dmAddOption(\'moods\')">＋ 添加</button></div><div class="dm-settings-col"><div class="dm-settings-label">今日状态</div>'+right+'<button type="button" class="dm-config-add" onclick="dmAddOption(\'states\')">＋ 添加</button></div></div><div class="dm-settings-foot"><button type="button" class="dm-config-save" onclick="dmSaveSettings()">保存</button></div>';
+  dmPlacePopup(dmPopup.anchor,html,true);
+}
+function dmEditOption(kind,i,value){if(!dmDraftConfig)return;if(kind==='states')dmDraftConfig.states[i]=value;else dmDraftConfig.moods[i][kind]=value;}
+function dmAddOption(kind){if(!dmDraftConfig)return;if(kind==='moods')dmDraftConfig.moods.push({id:'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),face:'🙂',label:''});else dmDraftConfig.states.push('');dmRenderSettings();var col=document.querySelectorAll('.dm-settings-col')[kind==='moods'?0:1];if(col){var inputs=col.querySelectorAll('input');if(inputs.length)inputs[inputs.length-1].focus();}}
+function dmDeleteOption(kind,i){if(!dmDraftConfig)return;dmDraftConfig[kind].splice(i,1);dmRenderSettings();}
+function dmSaveSettings(){
+  if(!dmDraftConfig)return;var cfg=dmDraftConfig;cfg.moods=cfg.moods.map(function(m){return {id:m.id,face:m.face.trim(),label:m.label.trim()};}).filter(function(m){return m.face&&m.label;});
+  if(!cfg.moods.length){alert('请至少保留一个情绪表情。');return;}
+  cfg.states=Array.from(new Set(cfg.states.map(function(s){return s.trim();}).filter(Boolean)));cfg.updatedAt=new Date().toISOString();DATA.dailyMoodConfig=[cfg];save();dmClosePopup();
+}
+document.addEventListener('click',function(e){if(!dmPopup)return;var p=document.getElementById('dmPopup');if(p&&p.contains(e.target))return;if(e.target.closest&&e.target.closest('#dailyMoodSection .dm-dot,#dailyMoodSection .dm-state-pick,#dailyMoodSection .dm-gear'))return;dmClosePopup();},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&dmPopup)dmClosePopup();});
+window.addEventListener('resize',function(){if(dmPopup)dmClosePopup();});
+
 /* ================= 首页 ================= */
 function renderHome(){
   var p=DATA.profile;
@@ -3170,7 +3358,7 @@ function renderHome(){
       sectionContent[key]+
     '</div>';
   });
-  return html;
+  return html + renderDailyMood();
 }
 
 /* ---- 基本信息：姓名/英文名/日文名/曾用名/生日等，左右两栏展示，字段完全自定义（作为常用功能里的一个模块） ---- */
