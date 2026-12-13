@@ -141,7 +141,31 @@ button{font-family:inherit;cursor:pointer}
 .id-block .sub-hint{display:none;}
 /* 首页头像旁的自我标签：只露一个低调入口，全部标签收进二级面板。 */
 .dossier-head .id-block{flex:1; min-width:0;}
-.profile-selftags{margin:7px 0 0;}
+.profile-selftags{margin:7px 0 0;min-width:0;display:flex;align-items:flex-start;gap:9px;}
+.profile-selftags>.profile-selftag-entry{flex:0 0 auto;max-width:38%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;}
+.profile-selftags>.profile-selftag-preview{flex:1;min-width:0;}
+.profile-selftag-preview{display:flex;flex-direction:column;gap:5px;margin-top:0;min-width:0;}
+.profile-selftag-preview-row{display:flex;align-items:center;gap:6px;min-width:0;}
+.profile-selftag-preview-label{flex:0 0 44px;max-width:44px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:none;padding:0;font-size:10px;color:var(--text-faint);}
+.profile-selftag-preview-list{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:1px 0;}
+.profile-selftag-preview-list::-webkit-scrollbar{display:none;}
+.profile-selftag-preview-chip{flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--border);border-radius:5px;padding:2px 5px;font:inherit;font-size:11px;line-height:1.4;color:var(--text-dim);background:var(--surface-2);}
+.profile-selftag-preview-chip.good{color:var(--accent);background:var(--accent-soft);border-color:transparent;}
+.profile-selftag-preview-chip.bad{color:#765A96;background:#F1EBF7;border-color:transparent;}
+.profile-selftag-preview-more{flex:none;background:none;border:0;padding:1px 3px;color:var(--text-faint);font-size:10px;white-space:nowrap;}
+.profile-todo-btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);padding:4px 8px;font:inherit;font-size:11px;line-height:1.4;}
+.profile-todo-btn:hover{color:var(--accent);border-color:var(--accent);}
+/* 独立 To Do 白板：单一文本区 */
+.modal.profile-whiteboard{width:min(760px,100%);max-width:760px;height:min(620px,82dvh);max-height:88vh;display:flex;flex-direction:column;gap:12px;overflow:hidden;}
+.profile-whiteboard h3{margin:0;}
+.profile-whiteboard .profile-todo-editor{flex:1;min-height:0;width:100%;box-sizing:border-box;resize:none;border:1px solid var(--border);border-radius:8px;padding:14px;color:var(--text);background:var(--surface);font:inherit;font-size:15px;line-height:1.7;outline:none;}
+.profile-whiteboard .profile-todo-editor:focus{border-color:var(--accent);}
+.profile-whiteboard .modal-actions{margin-top:0;flex:none;}
+@media(max-width:600px){.modal.profile-whiteboard{padding:16px; height:75dvh;}.profile-whiteboard .profile-todo-editor{font-size:16px;padding:10px;}}
+
+.name-row{flex-wrap:wrap;}
+.name-row h1{max-width:100%;overflow-wrap:anywhere;}
+@media(max-width:600px){.profile-selftags{gap:5px;}.profile-selftag-preview-label{flex-basis:34px;max-width:34px;}.profile-selftag-preview-chip{font-size:10px;padding:2px 4px;}.profile-todo-btn{padding:4px 6px;}}
 .profile-selftag-entry{
   display:inline-flex; align-items:center; gap:4px;
   padding:2px 0; border:0; border-radius:0; background:transparent;
@@ -174,6 +198,8 @@ button{font-family:inherit;cursor:pointer}
 .profile-tags-list{display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px;}
 .profile-tags-chip{border:1px solid var(--border); border-radius:7px; background:var(--surface-2); color:var(--text); padding:7px 11px; font-size:14px; font-weight:500; line-height:1.55; font-family:inherit; cursor:pointer; max-width:100%; overflow-wrap:anywhere; text-align:left;}
 .profile-tags-chip:hover{border-color:var(--text-faint); color:var(--text); background:var(--surface-2);}
+#profileTagGroup-bad .profile-tags-chip{color:#765A96;background:#F1EBF7;border-color:transparent;}
+#profileTagGroup-bad .profile-tags-chip:hover{color:#624580;background:#E8DDF2;border-color:#D6C5E6;}
 .profile-tags-empty{color:var(--text-faint); font-size:11px; line-height:1.8;}
 .profile-tags-legacy-note{color:var(--text-dim); font-size:11px; margin:0 0 10px; line-height:1.65;}
 @media(max-width:700px){
@@ -1737,6 +1763,7 @@ var DEFAULT_DATA = {
   ],
   customBoards:[],
   quickMemos:[],
+  profileTodoBoard:[],
   journalEntries:[],
   dailyMoodEntries:[],
   dailyMoodConfig:[],
@@ -1802,6 +1829,7 @@ var DEFAULT_DATA = {
 var hasArtifactStorage = (typeof window!=="undefined" && window.storage && typeof window.storage.get==="function");
 var storageAvailable = true;
 function normalizeData(d){
+  if(!Array.isArray(d.profileTodoBoard)) d.profileTodoBoard=[];
   if(!Array.isArray(d.dailyMoodEntries)) d.dailyMoodEntries=[];
   if(!Array.isArray(d.dailyMoodConfig)) d.dailyMoodConfig=[];
   d.settings = d.settings || {};
@@ -2269,6 +2297,7 @@ var SYNC_MERGE_LIST_FIELDS = [
   {field:"declutterItems", key:"id"},
   {field:"customBoards", key:"id"},
   {field:"quickMemos", key:"id"},
+  {field:"profileTodoBoard", key:"id"},
   {field:"journalEntries", key:"id"},
   {field:"dailyMoodEntries", key:"id"},
   {field:"dailyMoodConfig", key:"id"},
@@ -2601,6 +2630,27 @@ window.forceRefreshApp = function(){
     var url = location.pathname + "?_refresh=" + Date.now();
     location.replace(url);
   });
+};
+
+/* ---- 姓名旁独立 To Do 白板，不修改备忘录 ---- */
+function profileTodoText(){
+  var record=(DATA.profileTodoBoard||[]).find(function(r){return r.id==='board';});
+  return record && typeof record.content==='string' ? record.content : '';
+}
+function saveProfileTodo(value){
+  if(value===profileTodoText()) return;
+  DATA.profileTodoBoard=[{id:'board',content:value,updatedAt:new Date().toISOString()}];
+  save();
+}
+window.openProfileTodo=function(){
+  var root=document.getElementById('modalRoot');
+  root.innerHTML='<div class="modal-mask" id="mmask"><div class="modal profile-whiteboard" role="dialog" aria-label="To Do"><h3>To Do</h3><textarea id="profileTodoEditor" class="profile-todo-editor" aria-label="To Do" placeholder="" onblur="saveProfileTodo(this.value)">'+esc(profileTodoText())+'</textarea><div class="modal-actions"><button type="button" class="btn ghost" onclick="closeProfileTodo()">关闭</button></div></div></div>';
+  document.getElementById('mmask').addEventListener('click',function(e){if(e.target===this)closeProfileTodo();});
+};
+window.closeProfileTodo=function(){
+  var editor=document.getElementById('profileTodoEditor');
+  if(editor)saveProfileTodo(editor.value);
+  closeModal();
 };
 
 /* ---- 备忘录：首页右上角快速记点小事，跟 iOS 备忘录一样是个独立的小笔记本，
@@ -3048,12 +3098,18 @@ function profileSelfTagTitles(){
   function value(key,fallback){return typeof x[key]==='string'&&x[key].trim()?x[key].trim():fallback;}
   return {title:value('title','自我侧写'),good:value('good','闪光'),bad:value('bad','棱角'),legacy:value('legacy','未分类')};
 }
+function renderProfileSelfTagEntry(){
+  var labels=profileSelfTagTitles(),count=profileSelfTagState().total;
+  return '<button type="button" class="profile-selftag-entry" onclick="openProfileSelfTagsPanel()" title="整理个人标签" aria-label="'+esc(labels.title)+'，'+count+'个标签">'+esc(labels.title)+' <span class="profile-selftag-count">· '+count+'</span></button>';
+}
 function renderProfileSelfTags(){
-  var count=profileSelfTagState().total;
-  var label=profileSelfTagTitles().title;
-  return '<div class="profile-selftags">'+
-    '<button type="button" class="profile-selftag-entry" onclick="openProfileSelfTagsPanel()" title="整理个人标签" aria-label="'+esc(label)+'，'+count+'个标签">'+
-    esc(label)+' <span class="profile-selftag-count">· '+count+'</span></button></div>';
+  var state=profileSelfTagState(), labels=profileSelfTagTitles();
+  function preview(kind){
+    var items=state[kind], limit=8;
+    var chips=items.slice(0,limit).map(function(t){var text=profileSelfTagText(t);return '<button type="button" class="profile-selftag-preview-chip '+kind+'" title="'+esc(text)+'" onclick="openProfileSelfTagsPanel()">'+esc(text)+'</button>';}).join('');
+    return '<div class="profile-selftag-preview-row"><button type="button" class="profile-selftag-preview-label" title="'+esc(labels[kind])+'" onclick="openProfileSelfTagsPanel()">'+esc(labels[kind])+'</button><div class="profile-selftag-preview-list">'+chips+(items.length>limit?'<button type="button" class="profile-selftag-preview-more" onclick="openProfileSelfTagsPanel()">+'+(items.length-limit)+'</button>':'')+(!items.length?'<button type="button" class="profile-selftag-preview-more" onclick="openProfileSelfTagsPanel()">＋</button>':'')+'</div></div>';
+  }
+  return '<div class="profile-selftags">'+renderProfileSelfTagEntry()+'<div class="profile-selftag-preview">'+preview('good')+preview('bad')+'</div></div>';
 }
 function profileSelfTagTitleButton(kind,label){
   return '<button type="button" id="profileTagTitle-'+kind+'" class="profile-tags-rename" title="点击直接修改名称" onclick="editProfileSelfTagTitleInline(&quot;'+kind+'&quot;)">'+esc(label)+'<span class="profile-tags-pencil" aria-hidden="true">✎</span></button>';
@@ -3358,6 +3414,7 @@ function renderHome(){
       '<div class="name-row">'+
         '<h1 onclick="previewAvatar()" title="点击查看头像">'+esc(p.name)+'</h1>'+
         '<button class="name-edit-btn" onclick="editName()" title="编辑姓名">✎</button>'+
+        '<button type="button" class="profile-todo-btn" onclick="openProfileTodo()" title="打开 To Do 白板">To Do</button>'+
       '</div>'+
       renderProfileSelfTags()+
       renderQuickAccess()+
