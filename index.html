@@ -123,8 +123,8 @@ button{font-family:inherit;cursor:pointer}
 .wrap{max-width:1080px; margin:0 auto; padding:44px 28px 80px;}
 
 /* ---- home / dossier ---- */
-.dossier-head{margin-bottom:48px; padding-left:22px; display:flex; align-items:flex-start; gap:22px;}
-.home-avatar{width:88px; height:118px; min-width:44px; min-height:44px; max-width:260px; max-height:320px; border-radius:10px; overflow:hidden; flex:none; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; transition:border-color .15s; resize:both;}
+.dossier-head{margin-bottom:48px; padding-left:22px; display:flex; align-items:flex-start; gap:34px;}
+.home-avatar{width:105px; height:140px; min-width:105px; min-height:140px; max-width:260px; max-height:320px; border-radius:10px; overflow:hidden; flex:none; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; transition:border-color .15s; resize:both;}
 .home-avatar:hover{border-color:var(--accent);}
 .home-avatar img{width:100%; height:100%; object-fit:cover; display:block; pointer-events:none;}
 .home-avatar .avatar-placeholder-sm{font-family:'Fraunces',serif; font-size:34px; color:var(--text-faint); pointer-events:none;}
@@ -203,7 +203,7 @@ button{font-family:inherit;cursor:pointer}
 .profile-tags-empty{color:var(--text-faint); font-size:11px; line-height:1.8;}
 .profile-tags-legacy-note{color:var(--text-dim); font-size:11px; margin:0 0 10px; line-height:1.65;}
 @media(max-width:700px){
-  .dossier-head{gap:13px; padding-left:4px;}
+  .dossier-head{gap:20px; padding-left:4px;}
   .profile-selftags{margin-top:6px;}
   .profile-selftag-entry{font-size:10.5px; min-height:27px;}
   .profile-tags-modal{padding:22px 18px 18px;}
@@ -3107,7 +3107,7 @@ function renderProfileSelfTags(){
   function preview(kind){
     var items=state[kind], limit=8;
     var chips=items.slice(0,limit).map(function(t){var text=profileSelfTagText(t);return '<button type="button" class="profile-selftag-preview-chip '+kind+'" title="'+esc(text)+'" onclick="openProfileSelfTagsPanel()">'+esc(text)+'</button>';}).join('');
-    return '<div class="profile-selftag-preview-row"><button type="button" class="profile-selftag-preview-label" title="'+esc(labels[kind])+'" onclick="openProfileSelfTagsPanel()">'+esc(labels[kind])+'</button><div class="profile-selftag-preview-list">'+chips+(items.length>limit?'<button type="button" class="profile-selftag-preview-more" onclick="openProfileSelfTagsPanel()">+'+(items.length-limit)+'</button>':'')+(!items.length?'<button type="button" class="profile-selftag-preview-more" onclick="openProfileSelfTagsPanel()">＋</button>':'')+'</div></div>';
+    return '<div class="profile-selftag-preview-row"><button type="button" class="profile-selftag-preview-label" title="'+esc(labels[kind])+'" onclick="openProfileSelfTagsPanel()">'+esc(labels[kind])+'</button><div class="profile-selftag-preview-list">'+chips+(items.length>limit?'<button type="button" class="profile-selftag-preview-more" onclick="openProfileSelfTagsPanel()">+'+(items.length-limit)+'</button>':'')+'</div></div>';
   }
   return '<div class="profile-selftags">'+renderProfileSelfTagEntry()+'<div class="profile-selftag-preview">'+preview('good')+preview('bad')+'</div></div>';
 }
