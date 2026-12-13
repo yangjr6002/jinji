@@ -156,8 +156,8 @@ button{font-family:inherit;cursor:pointer}
 .profile-todo-btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);padding:4px 8px;font:inherit;font-size:11px;line-height:1.4;}
 .profile-todo-btn:hover{color:var(--accent);border-color:var(--accent);}
 /* To Do：紧贴姓名旁按钮的只读悬浮预览 */
-.profile-todo-float{position:fixed;z-index:190;box-sizing:border-box;width:max-content;min-width:min(180px,calc(100vw - 16px));max-width:min(360px,calc(100vw - 16px));max-height:min(280px,65vh);overflow:auto;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);box-shadow:0 7px 22px rgba(0,0,0,.12);font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
-.profile-todo-float.is-empty{color:var(--text-faint);}
+.profile-todo-float{box-sizing:border-box;width:max-content;min-width:min(180px,calc(100vw - 16px));overflow-wrap:anywhere;word-break:break-word;}
+.profile-todo-float .ssn-remark-view{cursor:default;white-space:pre-wrap;}
 
 /* 独立 To Do 白板：单一文本区 */
 .modal.profile-whiteboard{width:min(760px,100%);max-width:760px;height:min(620px,82dvh);max-height:88vh;display:flex;flex-direction:column;gap:12px;overflow:hidden;}
@@ -2657,11 +2657,9 @@ function positionProfileTodoFloat(){
   if(!f)return;if(!a||!a.isConnected){hideProfileTodoFloat();return;}
   var r=a.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,margin=8,gap=5;
   if(r.bottom<0||r.top>vh||r.right<0||r.left>vw){hideProfileTodoFloat();return;}
-  var below=vh-r.bottom-gap-margin,above=r.top-gap-margin;
-  f.style.maxHeight=Math.max(0,Math.min(280,vh*.65,Math.max(above,below)))+'px';
-  var b=f.getBoundingClientRect(),useBelow=below>=b.height||below>=above;
-  f.style.left=Math.max(margin,Math.min(r.left,vw-margin-b.width))+'px';
-  f.style.top=(useBelow?r.bottom+gap:r.top-gap-b.height)+'px';
+  var len=profileTodoText().length, maxW=len>400?640:(len>120?460:300);
+  f.style.maxWidth=Math.min(maxW,vw-16)+'px';
+  ssnTagContentPlace(f,a);
 }
 function showProfileTodoFloat(anchor,event){
   if(event&&event.pointerType==='touch')return;
@@ -2669,7 +2667,9 @@ function showProfileTodoFloat(anchor,event){
   clearTimeout(profileTodoFloatTimer);profileTodoFloatAnchor=anchor;
   var f=document.getElementById('profileTodoFloat');
   if(!f){f=document.createElement('div');f.id='profileTodoFloat';f.setAttribute('role','tooltip');f.addEventListener('pointerenter',function(){clearTimeout(profileTodoFloatTimer);});f.addEventListener('pointerleave',delayHideProfileTodoFloat);document.body.appendChild(f);}
-  var value=profileTodoText();f.className='profile-todo-float'+(value.trim()?'':' is-empty');f.textContent=value.trim()?value:'暂无待办';
+  var value=profileTodoText();f.className='ssn-remark-float profile-todo-float';
+  f.style.fontSize='12.5px';f.style.display='block';
+  var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.textContent=value.trim()?value:'暂无待办';f.replaceChildren(inner);
   positionProfileTodoFloat();
 }
 window.addEventListener('scroll',function(e){var f=document.getElementById('profileTodoFloat');if(f&&e.target!==f)positionProfileTodoFloat();},true);
@@ -10625,10 +10625,11 @@ boot();
   var current = null;
   var floatIds = {
     tip: "tlTooltip", travel: "travelTagFloat", remark: "ssnRemarkFloat",
-    content: "ssnTagContentFloat", photo: "bookPhotoFloat", map: "travelMapPreviewFloat"
+    content: "ssnTagContentFloat", photo: "bookPhotoFloat", map: "travelMapPreviewFloat", todo: "profileTodoFloat"
   };
   function getBox(kind){ return document.getElementById(floatIds[kind]); }
   function hideBox(kind){
+    if(kind==="todo"){hideProfileTodoFloat();return;}
     var box = getBox(kind);
     if(box) box.style.display = "none";
   }
@@ -10666,6 +10667,8 @@ boot();
     return true;
   }
   function targetPreview(el){
+    var todoButton=el.closest(".profile-todo-btn");
+    if(todoButton) return {kind:"todo",anchor:todoButton};
     // 不碰删除按钮、输入框、链接等已有功能；地图预览按钮是唯一例外。
     var mapButton = el.closest(".tl-map-cta button[onmouseenter]");
     if(el.closest("button,a,input,textarea,select,label,[contenteditable='true']") && !mapButton) return null;
@@ -10700,6 +10703,8 @@ boot();
       bookPhotoBadgeShow(a.getAttribute("data-module"),a.getAttribute("data-id"),a);
     } else if(choice.kind==="map"){
       travelMapPreviewShow(a);
+    } else if(choice.kind==="todo"){
+      showProfileTodoFloat(a);
     }
     var box=getBox(choice.kind);
     if(!box || box.style.display==="none") return false;
@@ -10749,7 +10754,7 @@ boot();
   [
     ["scheduleTlTooltipHide","tip"], ["travelTagScheduleHide","travel"],
     ["ssnRemarkScheduleHide","remark"], ["ssnTagContentScheduleHide","content"],
-    ["bookPhotoScheduleHide","photo"], ["travelMapPreviewScheduleHide","map"]
+    ["bookPhotoScheduleHide","photo"], ["travelMapPreviewScheduleHide","map"], ["delayHideProfileTodoFloat","todo"]
   ].forEach(function(pair){
     var name=pair[0], kind=pair[1], original=window[name];
     if(typeof original!=="function") return;
@@ -10767,7 +10772,7 @@ boot();
     if(!touchOnly()) return;
     if(current && !document.contains(current.anchor)) current=null;
     var insideFloat = e.target.closest && e.target.closest(
-      "#tlTooltip,#travelTagFloat,#ssnRemarkFloat,#ssnTagContentFloat,#bookPhotoFloat,#travelMapPreviewFloat"
+      "#tlTooltip,#travelTagFloat,#ssnRemarkFloat,#ssnTagContentFloat,#bookPhotoFloat,#travelMapPreviewFloat,#profileTodoFloat"
     );
     if(insideFloat){
       // 允许原悬浮框里直接点图、编辑、删除、滚动等，绝不拦截。
