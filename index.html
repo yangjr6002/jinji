@@ -155,6 +155,10 @@ button{font-family:inherit;cursor:pointer}
 .profile-selftag-preview-more{flex:none;background:none;border:0;padding:1px 3px;color:var(--text-faint);font-size:10px;white-space:nowrap;}
 .profile-todo-btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);padding:4px 8px;font:inherit;font-size:11px;line-height:1.4;}
 .profile-todo-btn:hover{color:var(--accent);border-color:var(--accent);}
+/* To Do：紧贴姓名旁按钮的只读悬浮预览 */
+.profile-todo-float{position:fixed;z-index:190;box-sizing:border-box;width:max-content;min-width:min(180px,calc(100vw - 16px));max-width:min(360px,calc(100vw - 16px));max-height:min(280px,65vh);overflow:auto;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);box-shadow:0 7px 22px rgba(0,0,0,.12);font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
+.profile-todo-float.is-empty{color:var(--text-faint);}
+
 /* 独立 To Do 白板：单一文本区 */
 .modal.profile-whiteboard{width:min(760px,100%);max-width:760px;height:min(620px,82dvh);max-height:88vh;display:flex;flex-direction:column;gap:12px;overflow:hidden;}
 .profile-whiteboard h3{margin:0;}
@@ -2642,7 +2646,36 @@ function saveProfileTodo(value){
   DATA.profileTodoBoard=[{id:'board',content:value,updatedAt:new Date().toISOString()}];
   save();
 }
+var profileTodoFloatAnchor=null,profileTodoFloatTimer=null;
+function hideProfileTodoFloat(){
+  clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=null;profileTodoFloatAnchor=null;
+  var f=document.getElementById('profileTodoFloat');if(f)f.remove();
+}
+function delayHideProfileTodoFloat(){clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=setTimeout(hideProfileTodoFloat,180);}
+function positionProfileTodoFloat(){
+  var f=document.getElementById('profileTodoFloat'),a=profileTodoFloatAnchor;
+  if(!f)return;if(!a||!a.isConnected){hideProfileTodoFloat();return;}
+  var r=a.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,margin=8,gap=5;
+  if(r.bottom<0||r.top>vh||r.right<0||r.left>vw){hideProfileTodoFloat();return;}
+  var below=vh-r.bottom-gap-margin,above=r.top-gap-margin;
+  f.style.maxHeight=Math.max(0,Math.min(280,vh*.65,Math.max(above,below)))+'px';
+  var b=f.getBoundingClientRect(),useBelow=below>=b.height||below>=above;
+  f.style.left=Math.max(margin,Math.min(r.left,vw-margin-b.width))+'px';
+  f.style.top=(useBelow?r.bottom+gap:r.top-gap-b.height)+'px';
+}
+function showProfileTodoFloat(anchor,event){
+  if(event&&event.pointerType==='touch')return;
+  if(event&&event.type==='focus'&&!anchor.matches(':focus-visible'))return;
+  clearTimeout(profileTodoFloatTimer);profileTodoFloatAnchor=anchor;
+  var f=document.getElementById('profileTodoFloat');
+  if(!f){f=document.createElement('div');f.id='profileTodoFloat';f.setAttribute('role','tooltip');f.addEventListener('pointerenter',function(){clearTimeout(profileTodoFloatTimer);});f.addEventListener('pointerleave',delayHideProfileTodoFloat);document.body.appendChild(f);}
+  var value=profileTodoText();f.className='profile-todo-float'+(value.trim()?'':' is-empty');f.textContent=value.trim()?value:'暂无待办';
+  positionProfileTodoFloat();
+}
+window.addEventListener('scroll',function(e){var f=document.getElementById('profileTodoFloat');if(f&&e.target!==f)positionProfileTodoFloat();},true);
+window.addEventListener('resize',positionProfileTodoFloat);
 window.openProfileTodo=function(){
+  hideProfileTodoFloat();
   var root=document.getElementById('modalRoot');
   root.innerHTML='<div class="modal-mask" id="mmask"><div class="modal profile-whiteboard" role="dialog" aria-label="To Do"><h3>To Do</h3><textarea id="profileTodoEditor" class="profile-todo-editor" aria-label="To Do" placeholder="" onblur="saveProfileTodo(this.value)">'+esc(profileTodoText())+'</textarea><div class="modal-actions"><button type="button" class="btn ghost" onclick="closeProfileTodo()">关闭</button></div></div></div>';
   document.getElementById('mmask').addEventListener('click',function(e){if(e.target===this)closeProfileTodo();});
@@ -2934,6 +2967,7 @@ function destinationById(id){
    mouseleave，收起的计时器也就永远不会触发——悬浮框会一直飘在空中出不去。所以只要检测到"真的换了地方"
    （VIEW 或当前标签页变了，不是原地刷新），就强制把所有悬浮框都收起来一次，兜底修掉这个问题。 */
 function hideAllFloats(){
+  hideProfileTodoFloat();
   ["ssnRemarkFloat","travelTagFloat","travelTagInlinePreview","bookPhotoFloat","tlTooltip","ssnTagContentFloat"].forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.style.display = "none";
@@ -3402,6 +3436,7 @@ window.addEventListener('resize',function(){if(dmPopup)dmClosePopup();});
 
 /* ================= 首页 ================= */
 function renderHome(){
+  hideProfileTodoFloat();
   var p=DATA.profile;
   var html = '';
   var avSize = DATA.settings.avatarSize;
@@ -3414,7 +3449,7 @@ function renderHome(){
       '<div class="name-row">'+
         '<h1 onclick="previewAvatar()" title="点击查看头像">'+esc(p.name)+'</h1>'+
         '<button class="name-edit-btn" onclick="editName()" title="编辑姓名">✎</button>'+
-        '<button type="button" class="profile-todo-btn" onclick="openProfileTodo()" title="打开 To Do 白板">To Do</button>'+
+        '<button type="button" class="profile-todo-btn" onpointerenter="showProfileTodoFloat(this,event)" onpointerleave="delayHideProfileTodoFloat()" onfocus="showProfileTodoFloat(this,event)" onblur="delayHideProfileTodoFloat()" onclick="openProfileTodo()" title="打开 To Do 白板">To Do</button>'+
       '</div>'+
       renderProfileSelfTags()+
       renderQuickAccess()+
