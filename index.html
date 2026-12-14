@@ -2121,78 +2121,8 @@ async function sbFetchCloudData(){
 /* 同步状态记成看得见的东西（不只是转瞬即逝的 toast），备份弹窗里随时能翻出来看，
    不用非得会开控制台才能帮着排查 */
 var lastCloudSync = {ok:null, time:null, error:null};
-/* 每次打开网页，开屏先拿本机缓存马上显示，"去云端核对、按 id 并集合并"这一步是在背后异步跑的
-   （syncCloudInBackground），网络慢的时候可能要一两秒才跑完。这期间如果手一快，随手改了点什么
-   （哪怕是完全不相关的模块），save() 照样会在 1.2 秒后把这份"还没来得及补上云端独有内容"的
-   旧快照直接推上云端——推送这一步是整份覆盖，不像拉取合并那样按 id 取并集，于是云端其它设备
-   独有、这台设备还没来得及拉下来的内容就被这次推送连人带影覆盖掉了，两边都看不出任何报错，
-   还都以为"同步成功"。这正是"明明写了，但其中一部分内容在别的设备上同步没了"的真正原因之一。
-   用这个开关把"推云端"这一步拦到"这次开屏的首次核对"真正跑完以后：没跑完之前照常马上存
-   本机（不影响看到自己刚写的内容），只是先不着急推云端；核对跑完、本机已经把云端独有的内容
-   补齐了，再把（已经补齐过的）最新内容推上去，这样就不会用一份不完整的旧快照覆盖掉云端。 */
-var __initialCloudSyncDone = false;
-var __pendingCloudPushAfterSync = false;
-function markInitialCloudSyncDone(){
-  if(__initialCloudSyncDone) return;
-  __initialCloudSyncDone = true;
-  if(__pendingCloudPushAfterSync){
-    __pendingCloudPushAfterSync = false;
-    sbPushDataDebounced(JSON.parse(JSON.stringify(DATA)));
-  }
-}
-/* 推送失败以前只是弹个 6 秒的 toast，没看到就等于没提示，很容易让人以为"反正会自动同步"，
-   其实这次改动一直卡在本机没推上去——如果后面刚好没再碰这个设备（比如出门前写了点什么就
-   锁屏了），下次真正推上去可能是很久以后，这期间万一别的设备又覆盖了一次云端，就可能把
-   这些"一直没推成功"的内容带丢。现在失败了会自动隔一段时间重试（5秒、10秒、20秒...，
-   封顶 60 秒，不会越等越久），网络一恢复（online 事件）也会立刻重试一次；顶栏常驻一个
-   小红点，只要还没成功就不消失（不像以前的 toast 过几秒就看不见了），点一下能打开
-   "备份与恢复"看具体失败原因，同步成功后红点自己消失 */
-var sbPushRetryTimer = null;
-var sbPushRetryDelayMs = 5000;
-var SB_PUSH_RETRY_MAX_MS = 60000;
-function updateSyncStatusIndicator(){
-  var el = document.getElementById("syncStatusDot");
-  if(!el) return;
-  el.style.display = (sbClient && sbSession && lastCloudSync.ok===false) ? "" : "none";
-}
-function scheduleSbPushRetry(){
-  if(sbPushRetryTimer) clearTimeout(sbPushRetryTimer);
-  sbPushRetryTimer = setTimeout(function(){
-    sbPushRetryTimer = null;
-    if(sbClient && sbSession) sbPushData(JSON.parse(JSON.stringify(DATA))); /* 用重试这一刻最新的本机数据推，不是用失败那一刻的旧快照 */
-  }, sbPushRetryDelayMs);
-  sbPushRetryDelayMs = Math.min(sbPushRetryDelayMs*2, SB_PUSH_RETRY_MAX_MS);
-}
-window.addEventListener("online", function(){
-  if(sbClient && sbSession && lastCloudSync.ok===false){
-    if(sbPushRetryTimer){ clearTimeout(sbPushRetryTimer); sbPushRetryTimer=null; }
-    sbPushRetryDelayMs = 5000;
-    sbPushData(JSON.parse(JSON.stringify(DATA)));
-  }
-});
-function sbPushData(dataObj){
-  if(!sbClient || !sbSession) return;
-  sbClient.from("app_data").upsert({user_id: sbSession.user.id, data: dataObj, updated_at: new Date().toISOString()}, {onConflict:"user_id"}).then(function(res){
-    if(res && res.error){
-      lastCloudSync = {ok:false, time:new Date().toISOString(), error:res.error.message||JSON.stringify(res.error)};
-      console.error("[云端同步失败]", res.error);
-      toast("云端同步失败："+(res.error.message||"未知错误")+"，这次改动暂时只存在本机，会自动重试", 6000);
-      scheduleSbPushRetry();
-    } else {
-      lastCloudSync = {ok:true, time:new Date().toISOString(), error:null};
-      toast("✓ 已同步到云端", 1500);
-      sbPushRetryDelayMs = 5000;
-      if(sbPushRetryTimer){ clearTimeout(sbPushRetryTimer); sbPushRetryTimer=null; }
-    }
-    updateSyncStatusIndicator();
-  }).catch(function(e){
-    lastCloudSync = {ok:false, time:new Date().toISOString(), error:(e&&e.message)||String(e)};
-    console.error("[云端同步失败]", e);
-    toast("云端同步失败（网络问题？），这次改动暂时只存在本机，会自动重试", 6000);
-    scheduleSbPushRetry();
-    updateSyncStatusIndicator();
-  });
-}
+var sbPushRetryTimer=null,sbPushRetryDelayMs=5000;
+function scheduleSbPushRetry(){if(sbPushRetryTimer)clearTimeout(sbPushRetryTimer);sbPushRetryTimer=setTimeout(function(){sbPushRetryTimer=null;syncCloudInBackground();},sbPushRetryDelayMs);sbPushRetryDelayMs=Math.min(sbPushRetryDelayMs*2,60000);}
 /* 只读本地缓存，不碰网络——开屏第一次渲染就靠这个，先把本机已经有的东西马上显示出来，
    不用干等云端那次请求（免费数据库偶尔会有点延迟，尤其是刚醒过来的时候），观感上快很多 */
 async function loadLocalDataOnly(){
@@ -2204,6 +2134,7 @@ async function loadLocalDataOnly(){
     }catch(e){ raw = null; }
   } else {
     try{ raw = await idbGet(STORE_KEY); }catch(e){ raw = null; }
+    try{if(localStorage.getItem(STORE_KEY+"_fallback_v2")==="1"){var fallback=localStorage.getItem(STORE_KEY);if(fallback)raw=fallback;}}catch(_){}
     if(!raw){
       try{
         var legacy = localStorage.getItem(STORE_KEY);
@@ -2219,80 +2150,6 @@ async function loadLocalDataOnly(){
 /* "推上云端成不成功"和"从云端拉下来成不成功"是两件不同的事，之前只记了推的状态，
    拉取这边一直没有任何可见的反馈——拉取失败的话本机会一直显示旧内容还看不出原因，这里补上 */
 var lastCloudFetch = {ok:null, time:null, error:null, gotNewer:null};
-/* 之前"谁的时间戳新就整份用谁的"看起来省事，实际上会把"新那份"里没有、但"旧那份"独有的
-   新增内容直接丢掉——比如手机和电脑分别在离线/还没来得及同步时各自往碎碎念加了新留言，
-   下次同步谁的时间戳新就整个覆盖掉另一份，另一份独有的那些留言就人间蒸发了，双方都看不到，
-   还都以为"同步成功"。这正是"手机加的电脑看不到、电脑加的手机看不到"的真正原因。
-   碎碎念的主题/留言现在按 id 做合并（并集），而不是整份取舍：两边各自新增的都保留，
-   只有真正点过"删除"、记进 xxxDeletedIds 墓碑名单里的才会被去掉。 */
-/* 判断"合并完的结果跟原来是不是真的不一样"不能直接用 JSON.stringify 比字符串——
-   同样的内容，如果对象的 key 顺序不一样（比如合并的时候重新拼过的字典），字符串就会不一样，
-   会被误判成"变了"，平白多触发一次几 MB 的整份重推云端。这里递归把每层对象的 key 都排序后
-   再转字符串，顺序不影响判断结果，只有内容真的不同才算变了。 */
-function stableStringify(obj){
-  return JSON.stringify(obj, function(key, value){
-    if(Array.isArray(value)){
-      /* 数组元素如果都是带 id/key 的对象（比如按 id 合并出来的留言、标签列表），
-         合并的时候顺序可能跟原来存的不一样，但只是顺序变了、内容没变，不该被当成"变了"，
-         这里按 id/key 排一下序再比较 */
-      if(value.length && value.every(function(x){ return x && typeof x==="object" && (x.id!=null || x.key!=null); })){
-        var idField = value[0].id!=null ? "id" : "key";
-        return value.slice().sort(function(a,b){
-          var av = String(a[idField]), bv = String(b[idField]);
-          return av<bv ? -1 : (av>bv ? 1 : 0);
-        });
-      }
-      return value;
-    }
-    if(value && typeof value==="object"){
-      var sorted = {};
-      Object.keys(value).sort().forEach(function(k){ sorted[k] = value[k]; });
-      return sorted;
-    }
-    return value;
-  });
-}
-function mergeIdSetUnion(a,b){
-  var seen = {}, out = [];
-  (a||[]).concat(b||[]).forEach(function(id){ if(id && !seen[id]){ seen[id]=true; out.push(id); } });
-  return out;
-}
-function mergeListsById(localList, cloudList, deletedIds, preferLocalOnConflict, key){
-  key = key || "id";
-  var localMap = {}, cloudMap = {};
-  (localList||[]).forEach(function(item){ if(item && item[key]!=null) localMap[item[key]]=item; });
-  (cloudList||[]).forEach(function(item){ if(item && item[key]!=null) cloudMap[item[key]]=item; });
-  var allIds = {};
-  Object.keys(localMap).forEach(function(id){ allIds[id]=true; });
-  Object.keys(cloudMap).forEach(function(id){ allIds[id]=true; });
-  var deletedSet = {}; (deletedIds||[]).forEach(function(id){ deletedSet[id]=true; });
-  var out = [];
-  Object.keys(allIds).forEach(function(id){
-    if(deletedSet[id]) return;
-    var l = localMap[id], c = cloudMap[id];
-    var pick;
-    if(l && c){
-      /* 两边都有这一条（可能各自独立改过）。只要有一边明确带着这条记录自己的 updatedAt
-         （说明它是真被这套新逻辑编辑过的），就该听它的——哪怕只有一边有，也不该退回去比
-         "整份数据"的总时间戳，不然会出现"手机压根没碰过这条，但手机整份数据保存时间更晚"，
-         结果手机那份没改过的旧内容反而把电脑刚编辑过的这条覆盖掉。两边都有 updatedAt 才比
-         谁更晚；两边都没有的老数据类型，才照旧退回去按整份数据的时间戳决定。 */
-      if(l.updatedAt && c.updatedAt){
-        pick = (new Date(l.updatedAt).getTime() >= new Date(c.updatedAt).getTime()) ? l : c;
-      } else if(l.updatedAt && !c.updatedAt){
-        pick = l;
-      } else if(!l.updatedAt && c.updatedAt){
-        pick = c;
-      } else {
-        pick = preferLocalOnConflict ? l : c;
-      }
-    } else {
-      pick = l || c;
-    }
-    out.push(pick);
-  });
-  return out;
-}
 /* 记一笔"这条真的被删除过"，同步合并的时候要靠这个名单把它从并集里排除掉，
    不然一边删掉的东西会被另一边还留着的旧缓存"合并"回来，越合并越删不掉 */
 function markRecordsDeleted(field, ids){
@@ -2318,6 +2175,7 @@ function markCategoryDeleted(moduleId, key){
 /* 除了碎碎念（单独处理，逻辑一样但字段名是老的），其余"一条条记录"型的数据也按同样的
    思路合并：本机新增的、云端新增的都保留，只有真被删除、记进 deletedIds 的才去掉 */
 var SYNC_MERGE_LIST_FIELDS = [
+  {field:"basicInfo", key:"id"},
   {field:"lifeTimeline", key:"id"},
   {field:"memorialEvents", key:"id"},
   {field:"declutterItems", key:"id"},
@@ -2340,152 +2198,222 @@ var SYNC_MERGE_LIST_FIELDS = [
   {field:"workTags", key:"key"},
   {field:"residenceTags", key:"key"}
 ];
-async function syncCloudInBackground(localData){
-  if(!sbClient || !sbSession){ markInitialCloudSyncDone(); return; }
-  var cloudRes = await sbFetchCloudData();
-  if(!cloudRes.ok){
-    lastCloudFetch = {ok:false, time:new Date().toISOString(), error:cloudRes.error||"查询云端失败", gotNewer:false};
-    markInitialCloudSyncDone();
-    return;
-  }
-  if(!cloudRes.data){
-    lastCloudFetch = {ok:true, time:new Date().toISOString(), error:null, gotNewer:false};
-    sbPushData(localData || DATA); /* 云端还没建过行，第一次登录，把本地推上去 */
-    markInitialCloudSyncDone();
-    return;
-  }
-  var cloudData = cloudRes.data;
-  /* 改完东西马上刷新/关页面，云端那次异步推送可能还没写完，这时候云端数据其实是"旧的"。
-     两边都带着各自最后一次改动的时间戳，谁的时间新，冲突的地方（同一个 id 两边都有改动）
-     就听谁的；但"只有一边有"的内容不算冲突，不看时间戳，两边都要保留。 */
-  var cloudTime = cloudData.__localUpdatedAt ? new Date(cloudData.__localUpdatedAt).getTime() : (cloudRes.updatedAt ? new Date(cloudRes.updatedAt).getTime() : 0);
-  var localTime = (localData && localData.__localUpdatedAt) ? new Date(localData.__localUpdatedAt).getTime() : -1;
-  var preferLocal = !!(localData && localTime > cloudTime);
-
-  var mergedTopicDeleted = mergeIdSetUnion(localData && localData.suisuinianTopicDeletedIds, cloudData.suisuinianTopicDeletedIds);
-  var mergedSsnDeleted = mergeIdSetUnion(localData && localData.suisuinianDeletedIds, cloudData.suisuinianDeletedIds);
-  var mergedTopics = mergeListsById(localData && localData.suisuinianTopics, cloudData.suisuinianTopics, mergedTopicDeleted, preferLocal);
-  var mergedEntries = mergeListsById(localData && localData.suisuinianEntries, cloudData.suisuinianEntries, mergedSsnDeleted, preferLocal);
-
-  var base = preferLocal ? (localData || DATA) : cloudData;
-  var merged = JSON.parse(JSON.stringify(base));
-  merged.suisuinianTopics = mergedTopics;
-  merged.suisuinianEntries = mergedEntries;
-  merged.suisuinianTopicDeletedIds = mergedTopicDeleted;
-  merged.suisuinianDeletedIds = mergedSsnDeleted;
-  merged.deletedIds = merged.deletedIds || {};
-  SYNC_MERGE_LIST_FIELDS.forEach(function(cfg){
-    var localDeleted = (localData && localData.deletedIds) ? localData.deletedIds[cfg.field] : null;
-    var cloudDeleted = cloudData.deletedIds ? cloudData.deletedIds[cfg.field] : null;
-    var mergedDeleted = mergeIdSetUnion(localDeleted, cloudDeleted);
-    merged[cfg.field] = mergeListsById(localData && localData[cfg.field], cloudData[cfg.field], mergedDeleted, preferLocal, cfg.key);
-    merged.deletedIds[cfg.field] = mergedDeleted;
-  });
-  /* moduleCategories（各模块的自定义分类、碎碎念子主题的标签列表）之前完全没参与合并，
-     整个跟着 base 走——这台设备新建的分类/标签，只要合并时选了另一台数据打底，就会
-     直接消失，这正是"标签在别的设备上不显示"的根因。现在跟其它记录列表一样，按每个
-     moduleId 分别取并集合并，删除的也排掉墓碑名单里记录过的，不会被对方的旧缓存复活。 */
-  merged.moduleCategories = merged.moduleCategories || {};
-  merged.deletedCategoryKeys = merged.deletedCategoryKeys || {};
-  var allCatModuleIds = {};
-  Object.keys((localData && localData.moduleCategories) || {}).forEach(function(k){ allCatModuleIds[k]=true; });
-  Object.keys(cloudData.moduleCategories || {}).forEach(function(k){ allCatModuleIds[k]=true; });
-  Object.keys(allCatModuleIds).forEach(function(moduleId){
-    var localCatDeleted = (localData && localData.deletedCategoryKeys) ? localData.deletedCategoryKeys[moduleId] : null;
-    var cloudCatDeleted = cloudData.deletedCategoryKeys ? cloudData.deletedCategoryKeys[moduleId] : null;
-    var mergedCatDeleted = mergeIdSetUnion(localCatDeleted, cloudCatDeleted);
-    var localCatList = (localData && localData.moduleCategories) ? localData.moduleCategories[moduleId] : null;
-    var cloudCatList = cloudData.moduleCategories ? cloudData.moduleCategories[moduleId] : null;
-    merged.moduleCategories[moduleId] = mergeListsById(localCatList, cloudCatList, mergedCatDeleted, preferLocal, "key");
-    merged.deletedCategoryKeys[moduleId] = mergedCatDeleted;
-  });
-  /* settings 里"每个子主题各自的展现形式"是个 {topicId: mode} 字典，之前直接跟着 settings
-     整个对象一起被"谁的时间戳新就用谁的"决定，导致一边刚设置的某个子主题展现形式，
-     只因为另一边整份数据保存时间更晚，就被那边没设置过这件事的旧字典整个覆盖掉。
-     这里单独按 key 取并集合并——两边各自设置过的子主题都保留，只有同一个子主题两边
-     都设过且不一样才需要争，这种真冲突才退回去看整份数据时间戳。 */
-  merged.settings = merged.settings || {};
-  var localModeMap = (localData && localData.settings && localData.settings.suisuinianDisplayModeByTopic) || {};
-  var cloudModeMap = (cloudData.settings && cloudData.settings.suisuinianDisplayModeByTopic) || {};
-  var mergedModeMap = {};
-  (preferLocal ? [cloudModeMap, localModeMap] : [localModeMap, cloudModeMap]).forEach(function(m){
-    Object.keys(m).forEach(function(k){ mergedModeMap[k] = m[k]; });
-  });
-  merged.settings.suisuinianDisplayModeByTopic = mergedModeMap;
-  merged = normalizeData(merged); /* 合并完了再统一跑一遍默认值补全，比如 workTags 合并完万一是空的，这里会正确地补回默认列表 */
-
-  var changedFromLocal = stableStringify(merged) !== stableStringify(localData);
-  var changedFromCloud = stableStringify(merged) !== stableStringify(cloudData);
-  lastCloudFetch = {ok:true, time:new Date().toISOString(), error:null, gotNewer:changedFromLocal};
-  if(changedFromLocal){
-    merged.__localUpdatedAt = new Date().toISOString();
-    DATA = merged;
-    __lastSnapshot = JSON.stringify(DATA);
-    idbSet(STORE_KEY, JSON.stringify(DATA)).catch(function(){});
-    render();
-  }
-  if(changedFromCloud){
-    sbPushData(DATA); /* 合并结果跟云端存的不一样（比如补回了云端缺的内容），推回去让云端也补齐，
-                          这样另一台设备下次同步就能拿到完整的合并结果 */
-  }
-  markInitialCloudSyncDone();
+/* JINJI Sync V2: per-field change clocks, legacy recovery, guarded cloud writes. */
+var syncMetaKey='__syncV2';
+var syncDeviceKeys=new Set(['memoModalSize','memoSidebarWidth','assetColumnWidths','passwordColumnWidths']);
+function syncObj(x){return x!==null&&typeof x==='object'&&!Array.isArray(x);}
+function syncCopy(x){return x===undefined?undefined:JSON.parse(JSON.stringify(x));}
+function syncPath(p){return JSON.stringify(p);}
+function syncKeys(a,b){return Array.from(new Set(Object.keys(a||{}).concat(Object.keys(b||{}))));}
+function syncEqual(a,b){
+  if(a===b)return true;
+  if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every(function(v,i){return syncEqual(v,b[i]);});
+  if(syncObj(a)&&syncObj(b)){var ks=Object.keys(a);return ks.length===Object.keys(b).length&&ks.every(function(k){return Object.prototype.hasOwnProperty.call(b,k)&&syncEqual(a[k],b[k]);});}
+  return false;
 }
-/* 撤销/重做：每次 save() 都跟上一次保存的快照比一下，不一样就把"上一次"的快照推进撤销栈，
-   当前这份变成新的"上一次"；撤销/重做本身移动这两个栈，但不再往栈里重复推入新记录 */
-var undoStack = [], redoStack = [];
-var __lastSnapshot = null;
-var UNDO_MAX = 50;
-function persistToStorage(payload){
-  if(hasArtifactStorage){
-    window.storage.set(STORE_KEY, payload, false).catch(function(){ warnStorageOnce(payload); });
-  } else {
-    idbSet(STORE_KEY, payload).then(function(){
-      storageAvailable = true; /* IndexedDB 写成功了，说明配额恢复了，之后再失败要能重新弹提示 */
-    }).catch(function(){
-      /* IndexedDB 也存不下的极端情况，退回 localStorage 试一次，聊胜于无 */
-      try{ localStorage.setItem(STORE_KEY, payload); }catch(e){ warnStorageOnce(payload); }
-    });
-  }
-  /* 云端为主：本地写完之后同时把整份数据推上云端，登录状态下每次 save() 都会同步一次。
-     以前是"改一下就整份推一次"，如果这份数据本身已经好几 MB（照片多了很常见），
-     连续快速操作（打字、拖拽、切换）会变成连续好几次几 MB 的整份上传，一密集
-     就容易撞上数据库那边的 statement timeout（写太久被强制取消）。
-     现在改成"消停一下再推"——短时间内的连续改动只在最后落定 1.2 秒后真正推一次，
-     不会又快又密地反复怼大文件上去，明显减轻数据库压力。哪怕消停前就关页面，
-     下次打开时本地时间戳更新，也会被 syncCloudInBackground 发现并补推上去，不会丢。 */
-  if(sbClient && sbSession){
-    try{ sbPushDataDebounced(JSON.parse(payload)); }catch(e){}
-  }
+function syncIsDevice(p){return p.length>=2&&p[0]==='settings'&&syncDeviceKeys.has(p[1]);}
+function syncSkip(p,k){return !p.length&&(k===syncMetaKey||k==='__localUpdatedAt');}
+function syncArrayType(a,b,p){
+  var all=(Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]);
+  if(p[0]==='deletedIds'||p[0]==='deletedCategoryKeys'||p[0]==='suisuinianDeletedIds'||p[0]==='suisuinianTopicDeletedIds'||(p[0]==='profile'&&(p[1]==='selfTagGroups'||p[1]==='tags')&&all.every(function(v){return typeof v==='string';})))return 'set';
+  if(all.length&&all.every(function(v){return syncObj(v)&&typeof v.id==='string';}))return 'id';
+  if(all.length&&all.every(function(v){return syncObj(v)&&typeof v.key==='string';}))return 'key';
+  return null;
 }
-var sbPushDebounceTimer = null;
-var sbPushPendingData = null;
-function sbPushDataDebounced(dataObj, delayMs){
-  if(!__initialCloudSyncDone){
-    /* 这次开屏的首次云端核对还没跑完，先别急着推，记一笔"核对完了要补推"，等核对跑完
-       （markInitialCloudSyncDone 里）会用那时候最新的本机数据自动补推一次 */
-    __pendingCloudPushAfterSync = true;
-    return;
+function syncArrayMap(a,type){var m=new Map();(Array.isArray(a)?a:[]).forEach(function(v){m.set(String(type==='set'?v:v[type]),v);});return m;}
+function syncMemberPath(p,id){return p.concat(['@'+id]);}
+function syncOrderPath(p){return p.concat(['#order']);}
+function syncStampChanges(old,cur,p,clocks,t){
+  if(syncIsDevice(p)||syncEqual(old,cur))return;
+  if(syncObj(cur)&&(syncObj(old)||old===undefined)){
+    if(old===undefined)clocks[syncPath(p)]=t;
+    syncKeys(old,cur).forEach(function(k){if(!syncSkip(p,k))syncStampChanges(old&&old[k],cur[k],p.concat(k),clocks,t);});return;
   }
-  sbPushPendingData = dataObj;
-  if(sbPushDebounceTimer) clearTimeout(sbPushDebounceTimer);
-  sbPushDebounceTimer = setTimeout(function(){
-    sbPushDebounceTimer = null;
-    var d = sbPushPendingData; sbPushPendingData = null;
-    if(d) sbPushData(d);
-  }, delayMs||1200);
+  if(Array.isArray(cur)&&(Array.isArray(old)||old===undefined)){
+    var type=syncArrayType(old,cur,p);
+    if(type){
+      var a=syncArrayMap(old,type),b=syncArrayMap(cur,type);
+      if(!syncEqual(Array.from(a.keys()),Array.from(b.keys())))clocks[syncPath(syncOrderPath(p))]=t;
+      new Set(Array.from(a.keys()).concat(Array.from(b.keys()))).forEach(function(id){
+        var q=syncMemberPath(p,id);
+        if(!a.has(id)||!b.has(id))clocks[syncPath(q)]=t;
+        if(b.has(id)&&type!=='set')syncStampChanges(a.get(id),b.get(id),q,clocks,t);
+      });return;
+    }
+  }
+  clocks[syncPath(p)]=t;
 }
-/* 页面要被隐藏/关闭之前，如果还有一次"消停后再推"没触发，赶紧立刻推一次，
-   尽量别因为防抖延迟而白白错过这次上传（就算没推完也没关系，下次打开会自动补） */
-document.addEventListener("visibilitychange", function(){
-  if(document.visibilityState==="hidden" && sbPushDebounceTimer){
-    clearTimeout(sbPushDebounceTimer);
-    sbPushDebounceTimer = null;
-    var d = sbPushPendingData; sbPushPendingData = null;
-    if(d) sbPushData(d);
+function syncClockMax(clocks){return Object.values(clocks||{}).reduce(function(m,v){return Math.max(m,Number(v)||0);},0);}
+function syncRecordChanges(previous){
+  var old=previous||{}, clocks=Object.assign({},old[syncMetaKey]||{},DATA[syncMetaKey]||{});
+  var t=Math.max(Date.now(),syncClockMax(clocks)+1);
+  syncStampChanges(old,DATA,[],clocks,t);DATA[syncMetaKey]=clocks;
+  DATA.__localUpdatedAt=new Date().toISOString();
+}
+function syncMerge(local,cloud){
+  local=local||{};cloud=cloud||{};
+  var lc=local[syncMetaKey]||{},cc=cloud[syncMetaKey]||{},clocks={};
+  syncKeys(lc,cc).forEach(function(k){clocks[k]=Math.max(Number(lc[k])||0,Number(cc[k])||0);});
+  var preferLocal=(Date.parse(local.__localUpdatedAt)||0)>(Date.parse(cloud.__localUpdatedAt)||0);
+  function tick(m,p){return Number(m[syncPath(p)])||0;}
+  function subtree(m,p){var exact=syncPath(p),prefix=exact.slice(0,-1)+',';return Object.keys(m).reduce(function(n,k){return k===exact||k.startsWith(prefix)?Math.max(n,Number(m[k])||0):n;},0);}
+  function empty(x){return x===undefined||x===null||x===''||(Array.isArray(x)&&!x.length);}
+  function merge(a,b,p,legacyA,legacyB){
+    if(syncEqual(a,b))return syncCopy(a);
+    var at=tick(lc,p),bt=tick(cc,p);
+    if(a===undefined||b===undefined){
+      // A recorded deletion is different from a missing legacy field.
+      var aa=a===undefined?at:subtree(lc,p),bb=b===undefined?bt:subtree(cc,p);
+      if(a===undefined&&at&&aa>=bb)return undefined;
+      if(b===undefined&&bt&&bb>=aa)return undefined;
+      return syncCopy(a===undefined?b:a);
+    }
+    if(syncObj(a)&&syncObj(b)){
+      var la=Date.parse(a.updatedAt)||legacyA||0,lb=Date.parse(b.updatedAt)||legacyB||0,out={};
+      syncKeys(a,b).forEach(function(k){if(syncSkip(p,k))return;var v=merge(a[k],b[k],p.concat(k),la,lb);if(v!==undefined)out[k]=v;});return out;
+    }
+    if(Array.isArray(a)&&Array.isArray(b)){
+      var type=syncArrayType(a,b,p);
+      if(type){
+        var am=syncArrayMap(a,type),bm=syncArrayMap(b,type),outMap=new Map();
+        new Set(Array.from(am.keys()).concat(Array.from(bm.keys()))).forEach(function(id){var v=merge(am.get(id),bm.get(id),syncMemberPath(p,id),legacyA,legacyB);if(v!==undefined)outMap.set(id,v);});
+        var op=syncOrderPath(p),oa=tick(lc,op),ob=tick(cc,op),first=oa!==ob?(oa>ob?am:bm):preferLocal?am:bm;
+        var order=Array.from(first.keys()).concat(Array.from(outMap.keys()));return Array.from(new Set(order)).filter(function(id){return outMap.has(id);}).map(function(id){return outMap.get(id);});
+      }
+    }
+    if(at!==bt)return syncCopy(at>bt?a:b);
+    if(legacyA!==legacyB&&(legacyA||legacyB))return syncCopy(legacyA>legacyB?a:b);
+    // Legacy snapshots cannot distinguish a blank from a cleared value: recover nonempty data.
+    if(!at&&!bt&&empty(a)!==empty(b))return syncCopy(empty(a)?b:a);
+    return syncCopy(preferLocal?a:b);
   }
-});
+  var result=merge(local,cloud,[],0,0);
+  result[syncMetaKey]=clocks;
+  result.__localUpdatedAt=preferLocal?local.__localUpdatedAt:cloud.__localUpdatedAt;
+  // Existing deletion markers remain authoritative, unless an explicit newer restoration exists.
+  function prune(list,deleted,p,dp,key){
+    var ids=new Set(deleted||[]),restored=new Set();
+    var kept=(list||[]).filter(function(item){var id=String(item[key]);if(!ids.has(id))return true;
+      var ip=syncMemberPath(p,id),mp=syncMemberPath(dp,id),present=tick(clocks,ip),gone=tick(clocks,mp);
+      if(present&&present>gone){restored.add(id);return true;}return false;});
+    return [kept,(deleted||[]).filter(function(id){return !restored.has(String(id));})];
+  }
+  result.deletedIds=result.deletedIds||{};result.deletedCategoryKeys=result.deletedCategoryKeys||{};
+  SYNC_MERGE_LIST_FIELDS.forEach(function(cfg){var f=cfg.field;if(!Array.isArray(result[f]))return;var z=prune(result[f],result.deletedIds[f],[f],['deletedIds',f],cfg.key);result[f]=z[0];result.deletedIds[f]=z[1];});
+  [['suisuinianTopics','suisuinianTopicDeletedIds'],['suisuinianEntries','suisuinianDeletedIds']].forEach(function(x){var z=prune(result[x[0]],result[x[1]],[x[0]],[x[1]],'id');result[x[0]]=z[0];result[x[1]]=z[1];});
+  Object.keys(result.moduleCategories||{}).forEach(function(k){var z=prune(result.moduleCategories[k],result.deletedCategoryKeys[k],['moduleCategories',k],['deletedCategoryKeys',k],'key');result.moduleCategories[k]=z[0];result.deletedCategoryKeys[k]=z[1];});
+  return result;
+}
+function syncDeviceOverlay(result,source){
+  result.settings=result.settings||{};syncDeviceKeys.forEach(function(k){if(source&&source.settings&&Object.prototype.hasOwnProperty.call(source.settings,k))result.settings[k]=syncCopy(source.settings[k]);else delete result.settings[k];});return result;
+}
+function syncCloudComparable(d){var x=syncDeviceOverlay(syncCopy(d),null);delete x.__localUpdatedAt;return x;}
+
+var undoStack=[],redoStack=[],__lastSnapshot=null,UNDO_MAX=50;
+var syncRunning=false,syncAgain=false,syncRevision=null,syncCloudCache=null,syncOwner=null,syncLocalTail=Promise.resolve(),syncReady=false,syncPending=false,syncLocalOk=null,syncRenderPending=false,syncLastCheck=0;
+function updateSyncStatusIndicator(){
+  var el=document.getElementById('syncStatusDot');if(!el)return;
+  var failed=lastCloudSync.ok===false||lastCloudFetch.ok===false||syncLocalOk===false;
+  el.style.display=sbSession&&(failed||syncPending||syncRunning)?'':'none';
+  el.style.background=failed?'var(--danger)':'#B89A64';el.style.boxShadow=failed?'':'0 0 0 3px #B89A6422';
+  el.title=failed?'保存或同步失败，点击查看详情':syncLocalOk===true?'本机已保存，正在核对云端':'正在保存／同步';
+}
+function syncWriteLocal(payload){
+  syncLocalOk=null;updateSyncStatusIndicator();
+  var task=syncLocalTail.catch(function(){}).then(async function(){
+    try{if(hasArtifactStorage)await window.storage.set(STORE_KEY,payload,false);else {await idbSet(STORE_KEY,payload);try{localStorage.removeItem(STORE_KEY+"_fallback_v2");}catch(_){}}storageAvailable=true;return true;}
+    catch(e){if(!hasArtifactStorage){try{localStorage.setItem(STORE_KEY,payload);localStorage.setItem(STORE_KEY+"_fallback_v2","1");return true;}catch(_){} }warnStorageOnce(payload);return false;}
+  });
+  syncLocalTail=task;task.then(function(ok){if(syncLocalTail===task){syncLocalOk=ok;updateSyncStatusIndicator();}});return task;
+}
+function syncUiBusy(){
+  var el=document.activeElement,root=document.getElementById('modalRoot');
+  return !!((root&&root.children.length)||(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable))||
+    (typeof dmPopup!=='undefined'&&dmPopup)||(typeof suisuinianComposerOpen!=='undefined'&&suisuinianComposerOpen)||(typeof journalComposerOpen!=='undefined'&&journalComposerOpen)||(typeof inlineAddOpen!=='undefined'&&inlineAddOpen));
+}
+function syncMaybeRender(){if(syncRenderPending&&!syncUiBusy()){syncRenderPending=false;render();applyBackgroundImage();}}
+function syncResetRetry(){sbPushRetryDelayMs=5000;if(sbPushRetryTimer){clearTimeout(sbPushRetryTimer);sbPushRetryTimer=null;}}
+function syncError(e,kind){var msg=e&&e.message||String(e);if(kind==='fetch')lastCloudFetch={ok:false,time:new Date().toISOString(),error:msg,gotNewer:false};else lastCloudSync={ok:false,time:new Date().toISOString(),error:msg};syncPending=true;scheduleSbPushRetry();updateSyncStatusIndicator();}
+async function syncGetCloud(force){
+  // Check only the small revision field during routine polling; fetch payload when necessary.
+  if(!force&&syncCloudCache&&syncRevision!==null){
+    var rev=await sbClient.from('app_data').select('updated_at').eq('user_id',syncOwner).maybeSingle();
+    if(rev.error)throw rev.error;
+    if(rev.data&&rev.data.updated_at===syncRevision)return {ok:true,data:syncCloudCache,updatedAt:syncRevision};
+  }
+  var res=await sbFetchCloudData();if(!res.ok)throw new Error(res.error||'云端读取失败');
+  syncRevision=res.updatedAt;syncCloudCache=res.data;return res;
+}
+async function syncGuardedWrite(payload,rev,exists){
+  var now=new Date(Math.max(Date.now(),(Date.parse(rev)||0)+1)).toISOString(),res;
+  if(exists){
+    var q=sbClient.from('app_data').update({data:payload,updated_at:now}).eq('user_id',syncOwner);
+    q=rev===null?q.is('updated_at',null):q.eq('updated_at',rev);
+    res=await q.select('updated_at');
+    if(res.error)throw res.error;
+    if(!res.data||res.data.length!==1)return false;
+  }else{
+    res=await sbClient.from('app_data').insert({user_id:syncOwner,data:payload,updated_at:now}).select('updated_at');
+    if(res.error){if(res.error.code==='23505')return false;throw res.error;}
+    if(!res.data||res.data.length!==1)return false;
+  }
+  syncRevision=res.data[0].updated_at;syncCloudCache=payload;return true;
+}
+async function syncCloudInBackground(){
+  if(!sbClient||!sbSession||!syncReady)return;
+  if(syncRunning){syncAgain=true;return;}
+  syncRunning=true;syncAgain=false;syncOwner=sbSession.user.id;updateSyncStatusIndicator();
+  var kind='fetch',deferred=false,success=false,hadPending=syncPending;
+  try{
+    for(var attempt=0;attempt<4;attempt++){
+      kind='fetch';var res=await syncGetCloud(attempt>0);
+      if(!sbSession||sbSession.user.id!==syncOwner)return;
+      // Use the live state, not the snapshot from before the network request.
+      var current=DATA,cloud=res.data,merged=cloud?normalizeData(syncMerge(current,cloud)):syncCopy(current);
+      merged=syncDeviceOverlay(merged,current);
+      var changed=!syncEqual(merged,current);
+      var meaningful=changed&&!syncEqual(syncCloudComparable(merged),syncCloudComparable(current));
+      if(meaningful&&syncUiBusy()){
+        // Never replace live editor DOM or data while a form is open. Retry after closing it.
+        deferred=true;syncPending=true;break;
+      }
+      if(changed){DATA=merged;__lastSnapshot=JSON.stringify(DATA);await syncWriteLocal(__lastSnapshot);
+        if(meaningful){undoStack=[];redoStack=[];syncRenderPending=true;syncMaybeRender();}}
+      lastCloudFetch={ok:true,time:new Date().toISOString(),error:null,gotNewer:meaningful};
+      // Local changes may have arrived while saving the merged cache. Re-evaluate before sending.
+      if(DATA!==merged&&changed){syncAgain=true;continue;}
+      if(!syncEqual(DATA,merged)&&!syncEqual(syncCloudComparable(DATA),syncCloudComparable(merged))){syncAgain=true;continue;}
+      var upload=syncDeviceOverlay(syncCopy(DATA),cloud||DATA);
+      if(!cloud||!syncEqual(syncCloudComparable(upload),syncCloudComparable(cloud))){
+        kind='push';var wrote=await syncGuardedWrite(upload,res.updatedAt,!!cloud);
+        if(!wrote){syncCloudCache=null;syncRevision=null;continue;}
+        lastCloudSync={ok:true,time:new Date().toISOString(),error:null};
+        if(syncEqual(syncCloudComparable(DATA),syncCloudComparable(upload))&&hadPending)toast('✓ 已同步到云端',1500);
+      }else if(hadPending||lastCloudSync.ok===false){lastCloudSync={ok:true,time:new Date().toISOString(),error:null};}
+      syncPending=!syncEqual(syncCloudComparable(DATA),syncCloudComparable(syncCloudCache||upload));
+      success=true;syncLastCheck=Date.now();syncResetRetry();break;
+    }
+    if(!success&&!deferred)throw new Error('另一设备正在写入，已保留本机改动，稍后重新核对');
+  }catch(e){syncError(e,kind);}
+  finally{syncRunning=false;updateSyncStatusIndicator();syncMaybeRender();if(deferred){setTimeout(function(){if(!syncUiBusy())syncCloudInBackground();},1800);}else if(success&&(syncAgain||syncPending)){setTimeout(syncCloudInBackground,250);}}
+}
+function sbPushData(){syncPending=true;return syncCloudInBackground();}
+var sbPushDebounceTimer=null;
+function sbPushDataDebounced(dataObj,delayMs){
+  syncPending=true;updateSyncStatusIndicator();if(sbPushDebounceTimer)clearTimeout(sbPushDebounceTimer);
+  sbPushDebounceTimer=setTimeout(function(){sbPushDebounceTimer=null;syncCloudInBackground();},delayMs||1200);
+}
+function persistToStorage(payload){syncWriteLocal(payload);if(sbClient&&sbSession)sbPushDataDebounced();}
+function syncOnReturn(){if(syncReady&&sbSession&&document.visibilityState!=='hidden')syncCloudInBackground();}
+window.addEventListener('focus',syncOnReturn);
+window.addEventListener('online',syncOnReturn);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){if(sbPushDebounceTimer){clearTimeout(sbPushDebounceTimer);sbPushDebounceTimer=null;}if(syncPending)syncCloudInBackground();}else syncOnReturn();});
+setInterval(function(){if(document.visibilityState!=='hidden'&&!syncUiBusy())syncOnReturn();},20000);
+window.syncNow=function(){syncCloudCache=null;syncRevision=null;closeModal();syncCloudInBackground();};
 function save(){
-  DATA.__localUpdatedAt = new Date().toISOString(); /* 每次真正保存都盖个时间戳，云端/本地谁的数据新靠这个判断，不是无脑"云端优先" */
+  var before=__lastSnapshot?JSON.parse(__lastSnapshot):{};
+  if(__lastSnapshot!==null&&syncEqual(before,DATA))return;
+  syncRecordChanges(before);
   var payload = JSON.stringify(DATA);
   if(__lastSnapshot!==null && payload!==__lastSnapshot){
     undoStack.push(__lastSnapshot);
@@ -2499,9 +2427,8 @@ window.undoAction = function(){
   if(!undoStack.length){ toast("没有可撤销的操作了"); return; }
   var prev = undoStack.pop();
   redoStack.push(__lastSnapshot);
-  __lastSnapshot = prev;
-  DATA = JSON.parse(prev);
-  persistToStorage(prev);
+  var before=DATA; DATA=JSON.parse(prev); syncRecordChanges(before);
+  __lastSnapshot=JSON.stringify(DATA); persistToStorage(__lastSnapshot);
   render();
   toast("已撤销");
 };
@@ -2509,9 +2436,8 @@ window.redoAction = function(){
   if(!redoStack.length){ toast("没有可重做的操作了"); return; }
   var next = redoStack.pop();
   undoStack.push(__lastSnapshot);
-  __lastSnapshot = next;
-  DATA = JSON.parse(next);
-  persistToStorage(next);
+  var before=DATA; DATA=JSON.parse(next); syncRecordChanges(before);
+  __lastSnapshot=JSON.stringify(DATA); persistToStorage(__lastSnapshot);
   render();
   toast("已重做");
 };
@@ -2628,7 +2554,7 @@ window.editSectionLabel = function(key){
     function(data){
       DATA.labels = DATA.labels || {};
       DATA.labels[key] = data.label;
-      save(); render(); toast("已更新");
+      save(); render(); toast(sbSession?"已修改，等待云端同步":"已修改");
     });
 };
 function toast(msg, duration){
@@ -2919,13 +2845,14 @@ window.openBackupModal = function(){
     }
     /* 推上云端 跟 从云端拉下来 是两件事，各自的状态分开显示，不然只看得到一半 */
     if(lastCloudFetch.ok===true){
-      syncStatusHtml += '<div class="sub" style="margin-bottom:10px;color:var(--accent)">✓ 上次从云端拉取成功（'+esc(memoDateLabel(lastCloudFetch.time))+'）'+(lastCloudFetch.gotNewer?"，拉到了比本机新的内容":"，云端跟本机内容一致")+'</div>';
+      syncStatusHtml += '<div class="sub" style="margin-bottom:10px;color:var(--accent)">✓ 上次从云端拉取成功（'+esc(memoDateLabel(lastCloudFetch.time))+'）'+(lastCloudFetch.gotNewer?"，拉到了比本机新的内容":"，未发现需要拉取的新内容")+'</div>';
     } else if(lastCloudFetch.ok===false){
       syncStatusHtml += '<div class="sub" style="margin-bottom:10px;color:var(--danger)">✕ 上次从云端拉取失败（'+esc(memoDateLabel(lastCloudFetch.time))+'）：'+esc(lastCloudFetch.error||"")+'</div>';
     } else {
       syncStatusHtml += '<div class="sub" style="margin-bottom:10px">这次打开还没触发过"拉取"</div>';
     }
   }
+  if(sbSession){syncStatusHtml='<div class="sub" style="margin-bottom:6px">当前：'+esc(syncLocalOk===false?"本机保存失败":syncPending||syncRunning?"待同步／核对中":lastCloudFetch.ok===true?"本机与云端已核对":"尚未完成云端核对")+'</div><button type="button" class="btn ghost" style="width:100%;margin-bottom:10px" onclick="syncNow()">立即核对云端</button>'+syncStatusHtml;}
   var cloudNote = sbSession
     ? '<div class="sub" style="margin-bottom:8px">数据存在云端（Supabase），当前登录：'+esc(sbSession.user.email||"")+'。本机浏览器只留一份缓存，换设备登录同一账号就能看到全部数据。建议还是不定期导出一份 JSON 存别处，多一层保险。</div>'+syncStatusHtml
     : '<div class="sub" style="margin-bottom:16px">所有数据只存在本机浏览器里：换设备、换浏览器、清缓存、或者改动这个文件的路径/文件名，数据都可能对不上。建议不定期导出一份 JSON 文件保存到别处。</div>';
@@ -4442,7 +4369,7 @@ window.uploadAvatar = function(input){
 window.editName = function(){
   openModal("编辑姓名",
     field("name","姓名","text",DATA.profile.name,true),
-    function(data){ DATA.profile.name = data.name; save(); render(); toast("已更新"); });
+    function(data){ DATA.profile.name = data.name; save(); render(); toast(sbSession?"已修改，等待云端同步":"已修改"); });
 };
 
 /* ---- 常用功能：内容可自定义增删，展示方式可切换 列表/列图 ---- */
@@ -9134,7 +9061,7 @@ function openModal(title, fieldsHtml, onSave){
     closeModal();
   };
 }
-window.closeModal = function(){ document.getElementById("modalRoot").innerHTML=""; };
+window.closeModal = function(){ document.getElementById("modalRoot").innerHTML=""; if(syncPending&&syncReady)setTimeout(syncOnReturn,350); };
 
 /* ================= 密码管理 ================= */
 var revealed = {};
@@ -10284,7 +10211,7 @@ window.editPhoto = function(dataKey, id, captionField, albumField){
   openModal("编辑信息",
     field(captionField, captionField==="label"?"名称":"说明", "text", item[captionField], true)+
     (albumField ? field(albumField,"所属相册","text",item[albumField],false) : ""),
-    function(data){ Object.assign(item,data); save(); render(); toast("已更新"); });
+    function(data){ Object.assign(item,data); save(); render(); toast(sbSession?"已修改，等待云端同步":"已修改"); });
 };
 window.deletePhoto = function(dataKey, id){
   confirmDelete("确定删除这张照片吗？", function(){
@@ -10462,37 +10389,17 @@ function fieldSelect(name,label,options,value){
 }
 
 async function bootAfterAuth(){
-  var logoutBtn = document.getElementById("logoutTopBtn");
-  if(logoutBtn) logoutBtn.style.display = sbSession ? "" : "none";
-  updateSyncStatusIndicator();
-  var localData = await loadLocalDataOnly();
-  if(localData){
-    /* 本机已经有缓存：先拿这份马上显示出来，不用干等云端那次网络请求，云端核对放后台去跑，
-       跑完发现有更新的数据才悄悄刷新一次画面 */
-    DATA = localData;
-    __lastSnapshot = JSON.stringify(DATA);
-    render();
-    applyBackgroundImage();
-    syncCloudInBackground(localData);
-    return;
+  var logoutBtn=document.getElementById('logoutTopBtn');if(logoutBtn)logoutBtn.style.display=sbSession?'':'none';
+  var localData=await loadLocalDataOnly();
+  if(localData){DATA=localData;syncLocalOk=true;}
+  else if(sbClient&&sbSession){
+    var cloudRes=await sbFetchCloudData();
+    if(!cloudRes.ok){lastCloudFetch={ok:false,time:new Date().toISOString(),error:cloudRes.error,gotNewer:false};updateSyncStatusIndicator();toast('暂时无法读取云端，未写入默认数据，请恢复网络后刷新',6000);return;}
+    if(cloudRes.data){DATA=normalizeData(syncCopy(cloudRes.data));syncCloudCache=cloudRes.data;syncRevision=cloudRes.updatedAt;}
   }
-  /* 这台设备完全没有本地缓存（第一次用这台设备，或者刚清过缓存），没东西能先垫着显示，
-     这一次没法省，还是得等云端查完 */
-  if(sbClient && sbSession){
-    var cloudRes = await sbFetchCloudData();
-    if(cloudRes.ok && cloudRes.data){
-      DATA = normalizeData(cloudRes.data);
-      idbSet(STORE_KEY, JSON.stringify(DATA)).catch(function(){});
-    } else {
-      save(); /* 云端也没有：用默认数据，顺便把云端底也建起来 */
-    }
-  } else {
-    save();
-  }
-  markInitialCloudSyncDone();
-  __lastSnapshot = JSON.stringify(DATA);
-  render();
-  applyBackgroundImage();
+  __lastSnapshot=JSON.stringify(DATA);syncReady=true;render();applyBackgroundImage();
+  if(!localData)syncWriteLocal(__lastSnapshot);
+  if(sbSession)syncCloudInBackground();
 }
 window.authSubmit = async function(mode){
   var errEl = document.getElementById("authErr");
