@@ -7815,59 +7815,61 @@ function ssnTagContentHideNow(){
   var box = document.getElementById("ssnTagContentFloat");
   if(box) box.style.display = "none";
 }
-/* 标签悬浮框：要全部显示出来。
-   1) 宽度跟着文字长度走：短的窄一点，长的最宽到 640px（手机上不超过屏幕宽度）；
-   2) 高度最多用满整个可视区域（不再是只有半屏 50vh），先试着放到卡片下方/上方，
-      都放不下就在屏幕里上下居中贴紧，整段话尽量一次看全；
-   3) 真的超过一整屏的超长内容，框里会出现滚动条，这时才让框接收鼠标，
-      可以移进去滚动；鼠标离开框就收起。内容没超出时仍然保持"穿透"，不会挡住鼠标。 */
+/* 碎碎念正文预览：不遮挡来源卡片；桌面鼠标穿透，触屏可滚动。 */
 function ssnTagContentPlace(box, anchorEl){
-  var M = 8; /* 离屏幕边缘的最小间距 */
-  var inner = box.firstChild;
-  var vw = window.innerWidth, vh = window.innerHeight;
-  var r = anchorEl.getBoundingClientRect();
-  /* 先放到左上角，让浏览器按"不被旧坐标挤窄"的状态量出真实尺寸 */
-  box.style.left = "0px"; box.style.top = "0px";
-  inner.style.maxHeight = "none";
-  var maxH = vh - M*2 - 20; /* 20 = 框自己的上下 padding + 边框 */
-  var scrollable = false;
-  if(inner.scrollHeight > maxH){ inner.style.maxHeight = maxH + "px"; inner.style.overflowY = "auto"; scrollable = true; }
-  else { inner.style.overflowY = "visible"; }
-  var bw = box.offsetWidth, bh = box.offsetHeight;
-  var left = Math.min(Math.max(r.left, M), vw - bw - M);
-  if(left < M) left = M;
-  var spaceBelow = vh - r.bottom - M - 6, spaceAbove = r.top - M - 6;
-  var top;
-  if(bh <= spaceBelow) top = r.bottom + 6;
-  else if(bh <= spaceAbove) top = r.top - bh - 6;
-  else top = Math.min(Math.max(r.top, M), vh - bh - M); /* 上下都放不下：在屏幕内尽量完整地露出来 */
-  if(top < M) top = M;
-  box.style.left = left + "px";
-  box.style.top = top + "px";
-  return scrollable;
+  var M=8, G=6, vw=window.innerWidth, vh=window.innerHeight;
+  var card=anchorEl.closest('.ssn-tag-item')||anchorEl, r=card.getBoundingClientRect();
+  var inner=box.firstChild, hint=box.lastChild;
+  var touch=!!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  var maxW=Math.min(parseFloat(box.style.maxWidth)||640,vw-2*M);
+  var below=Math.max(0,vh-M-r.bottom-G), above=Math.max(0,r.top-M-G);
+  var right=Math.max(0,vw-M-r.right-G), leftSpace=Math.max(0,r.left-M-G);
+  var side='', availableH=Math.min(Math.floor(vh*.45),vh-2*M), cap=availableH;
+  // 有足够侧边空间时优先贴在卡片旁边，否则在上下方选可用空间较大的一侧。
+  if(right>=Math.min(maxW,240)||leftSpace>=Math.min(maxW,240)){
+    side=right>=Math.min(maxW,240)?'right':'left';
+    maxW=Math.min(maxW,side==='right'?right:leftSpace);
+  }else{
+    side=below>=above?'below':'above';
+    cap=Math.min(cap,side==='below'?below:above);
+  }
+  if(cap<52 || maxW<100){box.style.display='none';return false;}
+  box.style.left='0px';box.style.top='0px';box.style.maxWidth=maxW+'px';
+  box.style.minWidth=Math.min(180,maxW)+'px';box.style.maxHeight=cap+'px';
+  box.style.overflow='hidden';box.style.boxSizing='border-box';
+  inner.style.maxHeight='none';inner.style.overflow='hidden';hint.style.display='none';
+  // 读取实际边框和内边距。
+  var cs=getComputedStyle(box);
+  var overhead=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce(function(sum,k){return sum+(parseFloat(cs[k])||0);},0);
+  var limit=Math.max(16,cap-overhead), truncated=inner.scrollHeight>limit+1;
+  if(truncated&&!touch){hint.style.display='block';limit=Math.max(16,limit-hint.offsetHeight);}
+  inner.style.maxHeight=limit+'px';inner.style.overflowY=touch?'auto':'hidden';
+  var bw=box.offsetWidth,bh=box.offsetHeight,x,y;
+  if(side==='right'||side==='left'){
+    x=side==='right'?r.right+G:r.left-bw-G;
+    y=Math.max(M,Math.min(r.top,vh-M-bh));
+  }else{
+    x=Math.max(M,Math.min(r.left,vw-M-bw));
+    y=side==='below'?r.bottom+G:r.top-bh-G;
+  }
+  box.style.left=x+'px';box.style.top=y+'px';
+  return true;
 }
 window.ssnTagContentShow = function(id, anchorEl){
   ssnTagContentClearHide();
   if(!anchorEl || anchorEl.scrollHeight <= anchorEl.clientHeight + 1) return;
-  var box = document.getElementById("ssnTagContentFloat");
-  var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
-  if(!box || !m) return;
-  var text = m.content || "";
-  var maxW = text.length > 400 ? 640 : (text.length > 120 ? 460 : 300);
-  box.style.maxWidth = Math.min(maxW, window.innerWidth - 16) + "px";
-  box.style.fontSize = "12.5px";
-  box.innerHTML = '<div class="ssn-remark-view" style="cursor:default">'+esc(text)+'</div>';
-  box.style.pointerEvents = "none";
-  box.style.display = "block";
-  var scrollable = ssnTagContentPlace(box, anchorEl);
-  if(scrollable){
-    box.style.pointerEvents = "auto";
-    box.onmouseenter = ssnTagContentClearHide;
-    box.onmouseleave = function(){ ssnTagContentScheduleHide(); };
-  } else {
-    box.onmouseenter = null;
-    box.onmouseleave = null;
-  }
+  var box=document.getElementById('ssnTagContentFloat');
+  var m=(DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
+  if(!box||!m)return;
+  var text=m.content||'', maxW=text.length>400?640:(text.length>120?460:300);
+  box.style.maxWidth=Math.min(maxW,window.innerWidth-16)+'px';
+  box.style.fontSize='12.5px';
+  box.innerHTML='<div class="ssn-remark-view" style="cursor:default">'+esc(text)+'</div><div style="display:none;font-size:10px;color:#8B9890;white-space:normal;line-height:18px">… 点击原卡片查看全文／编辑</div>';
+  var touch=!!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+  box.style.pointerEvents=touch?'auto':'none';
+  box.onmouseenter=null;box.onmouseleave=null;
+  box.style.display='block';
+  ssnTagContentPlace(box,anchorEl);
 };
 document.addEventListener("mouseover", function(e){
   var el = e.target.closest ? e.target.closest(".ssn-tag-clamp") : null;
@@ -10736,7 +10738,7 @@ boot();
     var box=getBox(choice.kind);
     if(!box || box.style.display==="none") return false;
     // 旅游预览由专用定位器负责，始终以正在点击的地点标签为锚点。
-    if(choice.kind!=="travel") keepWithinScreen(box);
+    if(choice.kind!=="travel" && choice.kind!=="content") keepWithinScreen(box);
     return true;
   }
   /* 手机上「轻点」保持原有的进入详情/编辑动作；「长按」查看悬浮预览。
