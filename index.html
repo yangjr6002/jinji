@@ -155,12 +155,8 @@ button{font-family:inherit;cursor:pointer}
 .name-row{display:flex; align-items:center; gap:10px;}
 .id-block h1{font-size:40px; margin:0; font-weight:600; letter-spacing:.005em; line-height:1.1; cursor:pointer; transition:opacity .12s;}
 .id-block h1:hover{opacity:.7;}
-.name-edit-btn{
-  border:1px solid var(--border); background:var(--surface); color:var(--text-dim);
-  width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-  font-size:13px; flex:none; transition:.15s;
-}
-.name-edit-btn:hover{border-color:var(--accent); color:var(--accent);}
+.profile-name-btn{font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;max-width:100%;overflow-wrap:anywhere;}
+.profile-name-btn:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px;}
 .id-block .sub-hint{display:none;}
 /* 首页头像旁的自我标签：只露一个低调入口，全部标签收进二级面板。 */
 .dossier-head .id-block{flex:1; min-width:0;}
@@ -204,6 +200,10 @@ button{font-family:inherit;cursor:pointer}
 .profile-tags-modal{max-width:530px;}
 .profile-tags-head{display:flex; justify-content:space-between; align-items:center; gap:12px;}
 .profile-tags-head h3{margin:0;}
+.profile-name-field{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--border);}
+.profile-name-field label{flex:none;font-size:11px;color:var(--text-dim);}
+.profile-name-field input{flex:1;min-width:0;width:100%;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;padding:7px 9px;}
+.profile-name-field input:focus{outline:none;border-color:var(--accent);}
 .profile-tags-close{width:28px; height:28px; flex:none; display:flex; align-items:center; justify-content:center; border:0; background:transparent; color:var(--text-dim); font-size:19px; cursor:pointer;}
 .profile-tags-group{padding:0 0 17px;}
 .profile-tags-group+.profile-tags-group{padding-top:18px; border-top:1px solid var(--border);}
@@ -3127,10 +3127,6 @@ function profileSelfTagTitles(){
   function value(key,fallback){return typeof x[key]==='string'&&x[key].trim()?x[key].trim():fallback;}
   return {title:value('title','自我侧写'),good:value('good','闪光'),bad:value('bad','棱角'),legacy:value('legacy','未分类')};
 }
-function renderProfileSelfTagEntry(){
-  var labels=profileSelfTagTitles(),count=profileSelfTagState().total;
-  return '<button type="button" class="profile-selftag-entry" onclick="openProfileSelfTagsPanel()" title="整理个人标签" aria-label="'+esc(labels.title)+'，'+count+'个标签">'+esc(labels.title)+'</button>';
-}
 function renderProfileSelfTags(){
   var state=profileSelfTagState();
   function preview(kind){
@@ -3139,7 +3135,8 @@ function renderProfileSelfTags(){
     var chips=items.slice(0,limit).map(function(t){var text=profileSelfTagText(t);return '<button type="button" class="profile-selftag-preview-chip '+kind+'" title="'+esc(text)+'" onclick="openProfileSelfTagsPanel()">'+esc(text)+'</button>';}).join('');
     return '<div class="profile-selftag-preview-row"><div class="profile-selftag-preview-list">'+chips+'</div></div>';
   }
-  return '<div class="profile-selftags">'+renderProfileSelfTagEntry()+'<div class="profile-selftag-preview">'+preview('good')+preview('bad')+'</div></div>';
+  var rows=preview('good')+preview('bad');
+  return rows?'<div class="profile-selftags"><div class="profile-selftag-preview">'+rows+'</div></div>':'';
 }
 function profileSelfTagTitleButton(kind,label){
   return '<button type="button" id="profileTagTitle-'+kind+'" class="profile-tags-rename" title="点击直接修改名称" onclick="editProfileSelfTagTitleInline(&quot;'+kind+'&quot;)">'+esc(label)+'<span class="profile-tags-pencil" aria-hidden="true">✎</span></button>';
@@ -3169,11 +3166,20 @@ window.openProfileSelfTagsPanel=function(){
   root.innerHTML='<div class="modal-mask" id="profileTagMask"><div class="modal profile-tags-modal">'+
     '<div class="profile-tags-head"><h3>'+profileSelfTagTitleButton('title',labels.title)+' <span style="font-size:10px;color:var(--text-faint);font-weight:400">'+state.total+'</span></h3>'+
     '<button class="profile-tags-close" type="button" onclick="closeModal()" aria-label="关闭标签">×</button></div>'+
+    '<div class="profile-name-field"><label for="profileNameInput">姓名</label><input type="text" id="profileNameInput" value="'+esc((DATA.profile||{}).name||'')+'" autocomplete="off" enterkeyhint="done" onchange="saveProfileNameInline(this)" onkeydown="if(event.key===&quot;Enter&quot;&&!event.isComposing&&event.keyCode!==229){event.preventDefault();this.blur();}"><button type="button" class="profile-tags-inline-action save" onclick="saveProfileNameInline(document.getElementById(&quot;profileNameInput&quot;))">保存</button></div>'+
     profileSelfTagGroupHtml(labels.good,'good',state.good)+
     profileSelfTagGroupHtml(labels.bad,'bad',state.bad)+oldSection+'</div></div>';
   var panel=root.querySelector('.profile-tags-modal');
   if(panel)panel.scrollTop=scrollTop;
   document.getElementById('profileTagMask').addEventListener('click',function(e){if(e.target.id==='profileTagMask')closeModal();});
+};
+window.saveProfileNameInline=function(input){
+  if(!input)return;
+  var p=DATA.profile||(DATA.profile={}), value=(input.value||'').trim();
+  if(!value){input.value=p.name||'';toast('姓名不能为空');return;}
+  input.value=value;
+  if(p.name===value)return;
+  p.name=value;save();render();toast(sbSession?'已修改，等待云端同步':'已修改');
 };
 /* 标题编辑：在标题原位置换成输入框，不打开其他页面或弹窗。失焦或回车即保存。 */
 window.editProfileSelfTagTitleInline=function(kind){
@@ -3462,8 +3468,7 @@ function renderHome(){
     '</div>'+
     '<div class="id-block">'+
       '<div class="name-row">'+
-        '<h1 onclick="previewAvatar()" title="点击查看头像">'+esc(p.name)+'</h1>'+
-        '<button class="name-edit-btn" onclick="editName()" title="编辑姓名">✎</button>'+
+        '<h1><button type="button" class="profile-name-btn" onclick="editName()" title="编辑姓名和标签" aria-label="'+esc((p.name||'')+'，编辑姓名和标签')+'">'+esc(p.name||'')+'</button></h1>'+
         '<button type="button" class="profile-todo-btn" onpointerenter="showProfileTodoFloat(this,event)" onpointerleave="delayHideProfileTodoFloat()" onfocus="showProfileTodoFloat(this,event)" onblur="delayHideProfileTodoFloat()" onclick="openProfileTodo()" title="打开 To Do 白板">To Do</button>'+
       '</div>'+
       renderProfileSelfTags()+
@@ -4366,11 +4371,7 @@ window.uploadAvatar = function(input){
     if(document.querySelector(".avatar-preview-box")){ previewAvatar(); }
   });
 };
-window.editName = function(){
-  openModal("编辑姓名",
-    field("name","姓名","text",DATA.profile.name,true),
-    function(data){ DATA.profile.name = data.name; save(); render(); toast(sbSession?"已修改，等待云端同步":"已修改"); });
-};
+window.editName = function(){openProfileSelfTagsPanel();};
 
 /* ---- 常用功能：内容可自定义增删，展示方式可切换 列表/列图 ---- */
 function quickAccessList(){
