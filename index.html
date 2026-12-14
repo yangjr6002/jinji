@@ -1595,6 +1595,14 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .dm-current .dm-dot:not(.dm-filled){border-color:var(--accent);}.dm-current .dm-date{color:var(--accent);font-weight:600;}
 .dm-future{opacity:.42;}.dm-future button{cursor:default;}
 .dm-date{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.dm-weather{display:grid;place-items:center;width:24px;height:18px;padding:0;border:0;background:none;color:var(--text-faint);opacity:.62;line-height:1;border-radius:4px;cursor:pointer;}
+.dm-weather:not(.dm-weather-set){opacity:.38;}
+.dm-weather:hover:not(:disabled),.dm-weather:focus-visible{opacity:1;color:var(--text-dim);}
+.dm-weather svg{display:block;width:13px;height:13px;}
+.dm-weather-options{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+.dm-weather-option{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent;background:none;color:var(--text-dim);border-radius:5px;padding:5px 7px;font:inherit;font-size:10px;}
+.dm-weather-option svg{width:18px;height:18px;}
+.dm-weather-option[aria-pressed="true"],.dm-weather-option:hover{background:var(--surface-2);border-color:var(--border);}
 .dm-pop{position:fixed;z-index:10050;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;box-shadow:0 5px 22px rgba(0,0,0,.12);padding:9px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;}
 .dm-pop[hidden]{display:none!important;}
 .dm-pick-moods{display:flex;flex-wrap:wrap;gap:3px;max-width:280px;}
@@ -3319,6 +3327,16 @@ window.deleteProfileSelfTag=function(source,index){
 var dmLabels=["很低落","低落","平静","不错","很好"];
 var dmFaces=["😞","🙁","😐","🙂","😄"];
 var dmStates=["情绪低落","易怒","想哭","自我否定","兴趣下降","过度沉浸","疲惫","平静","开心","精神充沛","充满期待"];
+var dmWeatherOptions=[
+  {id:'sun',label:'晴',path:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'},
+  {id:'partly',label:'多云',path:'<path d="M12 4V2m-7 5L3.5 5.5M5 12H2m16-5 1.5-1.5M6.5 10a5 5 0 0 1 9-3M7 20a4 4 0 1 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 0 9Z"/>'},
+  {id:'cloud',label:'阴',path:'<path d="M7 18a4.5 4.5 0 1 1 1-8.9 6 6 0 0 1 11 1.4A3.8 3.8 0 0 1 18 18Z"/>'},
+  {id:'rain',label:'雨',path:'<path d="M7 15a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10 1.4 3.3 3.3 0 1 1 0 6.5ZM8 18l-1 3m6-3-1 3m6-3-1 3"/>'},
+  {id:'snow',label:'雪',path:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5 12 7l3-2.5M9 19.5l3-2.5 3 2.5M4.5 11l3.5-1-.5-3.5M16.5 17.5 16 14l3.5-1M4.5 13 8 14l-.5 3.5M16.5 6.5 16 10l3.5 1"/>'}
+];
+function dmWeatherOf(rec){return rec&&dmWeatherOptions.find(function(w){return w.id===rec.weather;})||null;}
+function dmWeatherIcon(w){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(w?w.path:'<path d="M9 12h6"/>')+'</svg>';}
+function dmWeatherHtml(date,rec,disabled){var w=dmWeatherOf(rec),label=w?w.label:'记录天气';return '<button type="button" class="dm-weather'+(w?' dm-weather-set':'')+'" data-date="'+date+'" title="'+esc(date+' · '+label)+'" aria-label="'+esc(date+' 天气 '+label)+'" onclick="dmOpenPick(this,\'weather\')"'+disabled+'>'+dmWeatherIcon(w)+'</button>';}
 var dmPopup=null, dmDraftConfig=null, dmDragCleanup=null, dmMonthOpen=Object.create(null);
 function dmDateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function dmToday(){return dmDateKey(new Date());}
@@ -3333,7 +3351,7 @@ function dmDayHtml(date,rec,today){
   var mood=dmMoodOf(rec), states=rec&&Array.isArray(rec.states)?rec.states:[], future=date>today, disabled=future?' disabled':'';
   var p=date.split('-');var dateLabel=Number(p[1])+'/'+Number(p[2]);var dow=dmParseDate(date).getDay(),weekday=['日','月','火','水','木','金','土'][dow];
   var stateHtml=states.length?states.slice(0,3).map(function(s){return '<span class="dm-chip">'+esc(s)+'</span>';}).join(''):'<span class="dm-plus">＋</span>';
-  return '<div class="dm-day'+(date===today?' dm-current':'')+(future?' dm-future':'')+'" data-date="'+date+'"><button type="button" class="dm-state-pick" data-date="'+date+'" title="'+esc(date+' · '+(states.length?states.join('、'):'添加状态'))+'" aria-label="'+esc(date+' 今日状态')+'" onclick="dmOpenPick(this,\'states\')"'+disabled+'>'+stateHtml+'</button><button type="button" class="dm-dot'+(mood?' dm-filled':'')+'" data-date="'+date+'" title="'+esc(date+' · '+(mood?mood.label:'选择情绪'))+'" aria-label="'+esc(date+' 整体情绪'+(mood?' '+mood.label:''))+'" onclick="dmOpenPick(this,\'moods\')"'+disabled+'>'+(mood?esc(mood.face):'')+'</button><span class="dm-date" title="'+date+'">'+dateLabel+'</span><span class="dm-weekday'+(dow===0?' dm-sun':dow===6?' dm-sat':'')+'">'+weekday+'</span></div>';
+  return '<div class="dm-day'+(date===today?' dm-current':'')+(future?' dm-future':'')+'" data-date="'+date+'"><button type="button" class="dm-state-pick" data-date="'+date+'" title="'+esc(date+' · '+(states.length?states.join('、'):'添加状态'))+'" aria-label="'+esc(date+' 今日状态')+'" onclick="dmOpenPick(this,\'states\')"'+disabled+'>'+stateHtml+'</button><button type="button" class="dm-dot'+(mood?' dm-filled':'')+'" data-date="'+date+'" title="'+esc(date+' · '+(mood?mood.label:'选择情绪'))+'" aria-label="'+esc(date+' 整体情绪'+(mood?' '+mood.label:''))+'" onclick="dmOpenPick(this,\'moods\')"'+disabled+'>'+(mood?esc(mood.face):'')+'</button><span class="dm-date" title="'+date+'">'+dateLabel+'</span><span class="dm-weekday'+(dow===0?' dm-sun':dow===6?' dm-sat':'')+'">'+weekday+'</span>'+dmWeatherHtml(date,rec,disabled)+'</div>';
 }
 function renderDailyMood(){
   var today=dmToday(), cfg=dmConfig(), start=cfg.start||'2026-12-12', records=new Map();
@@ -3392,6 +3410,9 @@ function dmRenderPicker(){
   if(!dmPopup)return;var date=dmPopup.date,rec=dmRecord(date),cfg=dmConfig(),mood=dmMoodOf(rec),selected=rec&&rec.states||[], html='';
   if(dmPopup.type==='moods'){
     html='<div class="dm-pick-moods">'+cfg.moods.map(function(m,i){return '<button type="button" class="dm-face-option" title="'+esc(m.label)+'" aria-label="'+esc(m.label)+'" aria-pressed="'+!!(mood&&mood.id===m.id)+'" onclick="dmPickMood('+i+')">'+esc(m.face)+'</button>';}).join('')+(mood?'<button type="button" class="dm-tool dm-clear" onclick="dmPickMood(-1)">清空</button>':'')+'</div>';
+  }else if(dmPopup.type==='weather'){
+    var weather=dmWeatherOf(rec);
+    html='<div class="dm-weather-options">'+dmWeatherOptions.map(function(w,i){return '<button type="button" class="dm-weather-option" aria-pressed="'+!!(weather&&weather.id===w.id)+'" onclick="dmPickWeather('+i+')">'+dmWeatherIcon(w)+'<span>'+esc(w.label)+'</span></button>';}).join('')+(weather?'<button type="button" class="dm-tool dm-clear" onclick="dmPickWeather(-1)">清空</button>':'')+'</div>';
   }else{
     var choices=Array.from(new Set(cfg.states.concat(selected)));dmPopup.choices=choices;
     html='<div class="dm-pick-states">'+choices.map(function(s,i){return '<button type="button" class="dm-tag" aria-pressed="'+selected.includes(s)+'" onclick="dmPickState('+i+')">'+esc(s)+'</button>';}).join('')+'</div>';
@@ -3400,7 +3421,8 @@ function dmRenderPicker(){
 }
 function dmWrite(record){
   DATA.dailyMoodEntries=DATA.dailyMoodEntries||[];var idx=DATA.dailyMoodEntries.findIndex(function(r){return r.id===record.id;});
-  record.updatedAt=new Date().toISOString();if(!record.mood&&!(record.states||[]).length)record.removed=true;else delete record.removed;
+  if(!Object.prototype.hasOwnProperty.call(record,'weather')&&idx>=0&&!DATA.dailyMoodEntries[idx].removed&&DATA.dailyMoodEntries[idx].weather)record.weather=DATA.dailyMoodEntries[idx].weather;
+  record.updatedAt=new Date().toISOString();if(!record.mood&&!(record.states||[]).length&&!record.weather)record.removed=true;else delete record.removed;
   if(idx<0)DATA.dailyMoodEntries.push(record);else DATA.dailyMoodEntries[idx]=record;save();
   var day=document.querySelector('#dmScroll .dm-day[data-date="'+record.id+'"]');if(day)day.outerHTML=dmDayHtml(record.id,dmRecord(record.id),dmToday());
 }
@@ -3409,6 +3431,11 @@ function dmPickState(i){
   if(!dmPopup||dmPopup.type!=='states')return;var date=dmPopup.date,tag=dmPopup.choices[i],rec=dmRecord(date),states=rec?(rec.states||[]).slice():[],mood=dmMoodOf(rec);if(!tag)return;
   var n=states.indexOf(tag);if(n<0)states.push(tag);else states.splice(n,1);
   dmWrite({id:date,mood:mood,score:rec&&rec.score||0,states:states});dmPopup.anchor=document.querySelector('#dmScroll .dm-state-pick[data-date="'+date+'"]');dmRenderPicker();
+}
+function dmPickWeather(i){
+  if(!dmPopup||dmPopup.type!=='weather'||dmPopup.date>dmToday())return;
+  var date=dmPopup.date,rec=dmRecord(date),w=dmWeatherOptions[i];if(i!==-1&&!w)return;
+  dmWrite({id:date,mood:dmMoodOf(rec),score:rec&&rec.score||0,states:rec?(rec.states||[]).slice():[],weather:w?w.id:null});dmClosePopup();
 }
 function dmOpenSettings(anchor){
   if(dmPopup&&dmPopup.type==='settings'){dmClosePopup();return;}
@@ -3430,7 +3457,7 @@ function dmSaveSettings(){
   if(!cfg.moods.length){alert('请至少保留一个情绪表情。');return;}
   cfg.states=Array.from(new Set(cfg.states.map(function(s){return s.trim();}).filter(Boolean)));cfg.updatedAt=new Date().toISOString();DATA.dailyMoodConfig=[cfg];save();dmClosePopup();
 }
-document.addEventListener('click',function(e){if(!dmPopup)return;var p=document.getElementById('dmPopup');if(p&&p.contains(e.target))return;if(e.target.closest&&e.target.closest('#dailyMoodSection .dm-dot,#dailyMoodSection .dm-state-pick,#dailyMoodSection .dm-gear'))return;dmClosePopup();},true);
+document.addEventListener('click',function(e){if(!dmPopup)return;var p=document.getElementById('dmPopup');if(p&&p.contains(e.target))return;if(e.target.closest&&e.target.closest('#dailyMoodSection .dm-dot,#dailyMoodSection .dm-state-pick,#dailyMoodSection .dm-weather,#dailyMoodSection .dm-gear'))return;dmClosePopup();},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&dmPopup)dmClosePopup();});
 window.addEventListener('resize',function(){if(dmPopup)dmClosePopup();});
 
