@@ -169,7 +169,6 @@ button{font-family:inherit;cursor:pointer}
 .profile-selftags>.profile-selftag-preview{flex:1;min-width:0;}
 .profile-selftag-preview{display:flex;flex-direction:column;gap:5px;margin-top:0;min-width:0;}
 .profile-selftag-preview-row{display:flex;align-items:center;gap:6px;min-width:0;}
-.profile-selftag-preview-label{flex:0 0 44px;max-width:44px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:none;padding:0;font-size:10px;color:var(--text-faint);}
 .profile-selftag-preview-list{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:1px 0;}
 .profile-selftag-preview-list::-webkit-scrollbar{display:none;}
 .profile-selftag-preview-chip{flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--border);border-radius:5px;padding:2px 5px;font:inherit;font-size:11px;line-height:1.4;color:var(--text-dim);background:var(--surface-2);}
@@ -192,7 +191,7 @@ button{font-family:inherit;cursor:pointer}
 
 .name-row{flex-wrap:wrap;}
 .name-row h1{max-width:100%;overflow-wrap:anywhere;}
-@media(max-width:600px){.profile-selftags{gap:5px;}.profile-selftag-preview-label{flex-basis:34px;max-width:34px;}.profile-selftag-preview-chip{font-size:10px;padding:2px 4px;}.profile-todo-btn{padding:4px 6px;}}
+@media(max-width:600px){.profile-selftags{gap:5px;}.profile-selftag-preview-chip{font-size:10px;padding:2px 4px;}.profile-todo-btn{padding:4px 6px;}}
 .profile-selftag-entry{
   display:inline-flex; align-items:center; gap:4px;
   padding:2px 0; border:0; border-radius:0; background:transparent;
@@ -3130,14 +3129,15 @@ function profileSelfTagTitles(){
 }
 function renderProfileSelfTagEntry(){
   var labels=profileSelfTagTitles(),count=profileSelfTagState().total;
-  return '<button type="button" class="profile-selftag-entry" onclick="openProfileSelfTagsPanel()" title="整理个人标签" aria-label="'+esc(labels.title)+'，'+count+'个标签">'+esc(labels.title)+' <span class="profile-selftag-count">· '+count+'</span></button>';
+  return '<button type="button" class="profile-selftag-entry" onclick="openProfileSelfTagsPanel()" title="整理个人标签" aria-label="'+esc(labels.title)+'，'+count+'个标签">'+esc(labels.title)+'</button>';
 }
 function renderProfileSelfTags(){
-  var state=profileSelfTagState(), labels=profileSelfTagTitles();
+  var state=profileSelfTagState();
   function preview(kind){
     var items=state[kind], limit=8;
+    if(!items.length)return '';
     var chips=items.slice(0,limit).map(function(t){var text=profileSelfTagText(t);return '<button type="button" class="profile-selftag-preview-chip '+kind+'" title="'+esc(text)+'" onclick="openProfileSelfTagsPanel()">'+esc(text)+'</button>';}).join('');
-    return '<div class="profile-selftag-preview-row"><button type="button" class="profile-selftag-preview-label" title="'+esc(labels[kind])+'" onclick="openProfileSelfTagsPanel()">'+esc(labels[kind])+'</button><div class="profile-selftag-preview-list">'+chips+(items.length>limit?'<button type="button" class="profile-selftag-preview-more" onclick="openProfileSelfTagsPanel()">+'+(items.length-limit)+'</button>':'')+'</div></div>';
+    return '<div class="profile-selftag-preview-row"><div class="profile-selftag-preview-list">'+chips+'</div></div>';
   }
   return '<div class="profile-selftags">'+renderProfileSelfTagEntry()+'<div class="profile-selftag-preview">'+preview('good')+preview('bad')+'</div></div>';
 }
