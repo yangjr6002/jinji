@@ -7804,7 +7804,7 @@ function ssnTagContentScheduleHide(){
   ssnTagContentHideTimer = setTimeout(function(){
     var box = document.getElementById("ssnTagContentFloat");
     if(box) box.style.display = "none";
-  }, 160);
+  }, 350);
 }
 /* 点悬浮的卡片进入编辑态时，那张卡片（.ssn-tag-clamp）会被 render() 整个换成输入框，
    元素从 DOM 里直接消失，浏览器不会给一个正在被替换掉的元素补发 mouseout，
@@ -7815,16 +7815,15 @@ function ssnTagContentHideNow(){
   var box = document.getElementById("ssnTagContentFloat");
   if(box) box.style.display = "none";
 }
-/* 碎碎念正文预览：不遮挡来源卡片；桌面鼠标穿透，触屏可滚动。 */
+/* 碎碎念正文预览：不遮挡来源卡片；鼠标可移入并滚动阅读全文。 */
 function ssnTagContentPlace(box, anchorEl){
   var M=8, G=6, vw=window.innerWidth, vh=window.innerHeight;
   var card=anchorEl.closest('.ssn-tag-item')||anchorEl, r=card.getBoundingClientRect();
   var inner=box.firstChild, hint=box.lastChild;
-  var touch=!!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
   var maxW=Math.min(parseFloat(box.style.maxWidth)||640,vw-2*M);
   var below=Math.max(0,vh-M-r.bottom-G), above=Math.max(0,r.top-M-G);
   var right=Math.max(0,vw-M-r.right-G), leftSpace=Math.max(0,r.left-M-G);
-  var side='', availableH=Math.min(Math.floor(vh*.45),vh-2*M), cap=availableH;
+  var side='', availableH=Math.min(Math.floor(vh*.65),vh-2*M), cap=availableH;
   // 有足够侧边空间时优先贴在卡片旁边，否则在上下方选可用空间较大的一侧。
   if(right>=Math.min(maxW,240)||leftSpace>=Math.min(maxW,240)){
     side=right>=Math.min(maxW,240)?'right':'left';
@@ -7842,8 +7841,8 @@ function ssnTagContentPlace(box, anchorEl){
   var cs=getComputedStyle(box);
   var overhead=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce(function(sum,k){return sum+(parseFloat(cs[k])||0);},0);
   var limit=Math.max(16,cap-overhead), truncated=inner.scrollHeight>limit+1;
-  if(truncated&&!touch){hint.style.display='block';limit=Math.max(16,limit-hint.offsetHeight);}
-  inner.style.maxHeight=limit+'px';inner.style.overflowY=touch?'auto':'hidden';
+  if(truncated && limit>=60){hint.style.display='block';limit=Math.max(16,limit-hint.offsetHeight);}
+  inner.style.maxHeight=limit+'px';inner.style.overflowY=truncated?'auto':'visible';inner.style.overscrollBehaviorY='contain';
   var bw=box.offsetWidth,bh=box.offsetHeight,x,y;
   if(side==='right'||side==='left'){
     x=side==='right'?r.right+G:r.left-bw-G;
@@ -7864,20 +7863,23 @@ window.ssnTagContentShow = function(id, anchorEl){
   var text=m.content||'', maxW=text.length>400?640:(text.length>120?460:300);
   box.style.maxWidth=Math.min(maxW,window.innerWidth-16)+'px';
   box.style.fontSize='12.5px';
-  box.innerHTML='<div class="ssn-remark-view" style="cursor:default">'+esc(text)+'</div><div style="display:none;font-size:10px;color:#8B9890;white-space:normal;line-height:18px">… 点击原卡片查看全文／编辑</div>';
-  var touch=!!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
-  box.style.pointerEvents=touch?'auto':'none';
-  box.onmouseenter=null;box.onmouseleave=null;
+  box.innerHTML='<div class="ssn-remark-view" style="cursor:default">'+esc(text)+'</div><div style="display:none;font-size:10px;color:#8B9890;white-space:normal;line-height:18px">滚动查看全文 · 点击原卡片编辑</div>';
+  box.style.pointerEvents='auto';
+  box.onmouseenter=ssnTagContentClearHide;
+  box.onmouseleave=function(e){
+    if(e.relatedTarget && e.relatedTarget.nodeType===1 && anchorEl.contains(e.relatedTarget)) return;
+    ssnTagContentScheduleHide();
+  };
   box.style.display='block';
   ssnTagContentPlace(box,anchorEl);
 };
 document.addEventListener("mouseover", function(e){
   var el = e.target.closest ? e.target.closest(".ssn-tag-clamp") : null;
-  if(el && el.getAttribute("data-entry-id")) ssnTagContentShow(el.getAttribute("data-entry-id"), el);
+  if(el && el.getAttribute("data-entry-id") && !(e.relatedTarget && e.relatedTarget.nodeType===1 && el.contains(e.relatedTarget))) ssnTagContentShow(el.getAttribute("data-entry-id"), el);
 });
 document.addEventListener("mouseout", function(e){
   var el = e.target.closest ? e.target.closest(".ssn-tag-clamp") : null;
-  if(el) ssnTagContentScheduleHide();
+  if(el && !(e.relatedTarget && e.relatedTarget.nodeType===1 && el.contains(e.relatedTarget))) ssnTagContentScheduleHide();
 });
 window.deleteSuisuinianTopic = function(id){
   var n = (DATA.suisuinianEntries||[]).filter(function(e){return e.topic===id;}).length;
