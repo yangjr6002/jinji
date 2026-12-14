@@ -1627,6 +1627,9 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 #dailyMoodSection button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 @media(max-width:600px){.dm-day,.dm-month-node{flex-basis:59px;width:59px;}.dm-track::before{left:29px;}.dm-settings{width:340px;}}
 
+@media (hover:none) and (pointer:coarse){
+  .profile-todo-btn,.travel-tag[data-travel-id],.tl-tip-wrap.has-tip,.ssn-remark-wrap.has-remark,.ssn-tag-clamp,.book-photo-badge,.tl-map-cta button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+}
 </style>
 </head>
 <body>
@@ -2659,7 +2662,7 @@ function hideProfileTodoFloat(){
   clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=null;profileTodoFloatAnchor=null;
   var f=document.getElementById('profileTodoFloat');if(f)f.remove();
 }
-function delayHideProfileTodoFloat(){clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=setTimeout(hideProfileTodoFloat,180);}
+function delayHideProfileTodoFloat(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("todo"))return;clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=setTimeout(hideProfileTodoFloat,180);}
 function positionProfileTodoFloat(){
   var f=document.getElementById('profileTodoFloat'),a=profileTodoFloatAnchor;
   if(!f)return;if(!a||!a.isConnected){hideProfileTodoFloat();return;}
@@ -2670,17 +2673,19 @@ function positionProfileTodoFloat(){
   ssnTagContentPlace(f,a);
 }
 function showProfileTodoFloat(anchor,event){
-  if(event&&event.pointerType==='touch')return;
+  if(event&&((window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode())||event.pointerType==='touch'))return;
   if(event&&event.type==='focus'&&!anchor.matches(':focus-visible'))return;
   clearTimeout(profileTodoFloatTimer);profileTodoFloatAnchor=anchor;
   var f=document.getElementById('profileTodoFloat');
   if(!f){f=document.createElement('div');f.id='profileTodoFloat';f.setAttribute('role','tooltip');f.addEventListener('pointerenter',function(){clearTimeout(profileTodoFloatTimer);});f.addEventListener('pointerleave',delayHideProfileTodoFloat);document.body.appendChild(f);}
   var value=profileTodoText();f.className='ssn-remark-float profile-todo-float';
   f.style.fontSize='12.5px';f.style.display='block';
-  var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.textContent=value.trim()?value:'暂无待办';f.replaceChildren(inner);
+  var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.textContent=value.trim()?value:'暂无待办';
+  var hint=document.createElement('div');hint.style.cssText='display:none;font-size:10px;color:#8B9890;white-space:normal;line-height:18px';hint.textContent='滚动查看全文 · 点击 To Do 编辑';
+  f.replaceChildren(inner,hint);
   positionProfileTodoFloat();
 }
-window.addEventListener('scroll',function(e){var f=document.getElementById('profileTodoFloat');if(f&&e.target!==f)positionProfileTodoFloat();},true);
+window.addEventListener('scroll',function(e){var f=document.getElementById('profileTodoFloat');if(f&&e.target!==f&&!(e.target instanceof Node&&f.contains(e.target)))positionProfileTodoFloat();},true);
 window.addEventListener('resize',positionProfileTodoFloat);
 window.openProfileTodo=function(){
   hideProfileTodoFloat();
@@ -3866,15 +3871,25 @@ function setupFamilyGraph(){
     layout:{name:"preset"}
   });
   applyFamilyGraphPositions();
-  familyGraph.on("tap", "node.member", function(e){ toggleFamilyCard(e.target.id()); });
+  var famHeldId=null;
+  familyGraph.on("tapstart", "node.member",function(){famHeldId=null;});
+  familyGraph.on("taphold", "node.member",function(e){
+    if(!window.jinjiMobilePreviewMode || !window.jinjiMobilePreviewMode())return;
+    famRemarkHover(e.target.id());
+    if(document.getElementById("famRemarkOverlay"))famHeldId=e.target.id();
+  });
+  familyGraph.on("tap", "node.member", function(e){
+    if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode() && famHeldId===e.target.id()){famHeldId=null;return;}
+    famHeldId=null;if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode())renderFamRemarkOverlay();toggleFamilyCard(e.target.id());
+  });
   familyGraph.on("tap", "edge.family-edge, edge.spouse-edge, edge.sibling-edge", function(e){
     if(e.target.hasClass("parent-union")) return; // 连到虚拟联姻点的那一小段不用标注
     openFamilyEdgeLabelEditor(e.target.id());
   });
-  familyGraph.on("tap", function(e){ if(e.target===familyGraph){ closeFamilyCard(); closeFamilyEdgeLabel(); } });
+  familyGraph.on("tap", function(e){ if(e.target===familyGraph){ if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode())renderFamRemarkOverlay();closeFamilyCard(); closeFamilyEdgeLabel(); } });
   familyGraph.on("pan zoom position", function(){ renderFamilyCardOverlay(); renderFamilyEdgeLabelOverlay(); renderFamRemarkOverlay(); });
-  familyGraph.on("mouseover", "node.member", function(e){ famRemarkHover(e.target.id()); });
-  familyGraph.on("mouseout", "node.member", function(e){ famRemarkLeave(); });
+  familyGraph.on("mouseover", "node.member", function(e){ if(!window.jinjiMobilePreviewMode || !window.jinjiMobilePreviewMode())famRemarkHover(e.target.id()); });
+  familyGraph.on("mouseout", "node.member", function(e){ if(!window.jinjiMobilePreviewMode || !window.jinjiMobilePreviewMode())famRemarkLeave(); });
   familyGraph.on("grab", "node.member", function(e){
     var gp = e.target.position();
     famDragStartPos = {x:gp.x, y:gp.y}; // 记住按下瞬间的位置（必须拷贝一份，position() 返回的是内部引用，直接存会跟着后面拖动一起变）
@@ -4829,7 +4844,7 @@ function keywordWithTip(text, t){
 /* 悬浮提示统一挂在 body 上用 position:fixed 显示，不受时间轴滚动容器裁剪影响。
    鼠标离开源头后不立刻收起，留一点缓冲时间让鼠标能移进提示框本身；移进提示框里就一直留着，方便选中里面的文字复制。 */
 var tlTooltipHideTimer = null;
-function scheduleTlTooltipHide(){
+function scheduleTlTooltipHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("tip"))return;
   clearTimeout(tlTooltipHideTimer);
   tlTooltipHideTimer = setTimeout(function(){
     var tip = document.getElementById("tlTooltip");
@@ -4837,6 +4852,7 @@ function scheduleTlTooltipHide(){
   }, 250);
 }
 document.addEventListener("mouseover", function(e){
+  if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".tl-tip-wrap.has-tip") : null;
   if(!el) return;
   clearTimeout(tlTooltipHideTimer);
@@ -5937,7 +5953,7 @@ function renderTravelSection(items){
   }
   var domesticGroups = groupByFirstSegment(domesticItems);
   var intlGroups = groupByFirstSegment(intlItems);
-  var out = '<div class="tl-map-cta"><button class="btn small ghost" onmouseenter="travelMapPreviewShow(this)" onmouseleave="travelMapPreviewHide()" onclick="openWorldMapTab()">🗺️ 查看'+esc(labelFor("worldmap"))+'上点亮的地点</button></div>'+
+  var out = '<div class="tl-map-cta"><button class="btn small ghost" onmouseenter="if(!window.jinjiMobilePreviewMode || !window.jinjiMobilePreviewMode())travelMapPreviewShow(this)" onmouseleave="travelMapPreviewHide()" onclick="openWorldMapTab()">🗺️ 查看'+esc(labelFor("worldmap"))+'上点亮的地点</button></div>'+
     '<div class="travel-section-heading-row"><span class="travel-section-heading">国内</span><span class="travel-section-summary">'+travelSummaryText(domesticItems,"省","市")+'</span>'+travelAddButtonHtml("domestic")+travelSortControlHtml()+'</div>'+
     topGridHtml(domesticGroups,"domestic")+
     '<div class="travel-section-heading-row"><span class="travel-section-heading">国际</span><span class="travel-section-summary">'+travelSummaryText(intlItems,"国","市")+'</span>'+travelAddButtonHtml("international")+'</div>'+
@@ -6017,7 +6033,7 @@ var travelTagAnchorEl = null;
    只有主动"完成"、删除、点框外面、或翻页才收起，跟碎碎念子主题、家庭树备注那两处同一个思路。 */
 var travelTagEditingId = null;
 function travelTagClearHide(){ clearTimeout(travelTagHideTimer); }
-function travelTagScheduleHide(){
+function travelTagScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("travel"))return;
   if(travelTagEditingId) return;
   var box = document.getElementById("travelTagFloat");
   clearTimeout(travelTagHideTimer);
@@ -6187,6 +6203,7 @@ window.travelTagShow=function(id,anchorEl){
   travelTagPositionNear(box,anchorEl);
 };
 document.addEventListener("mouseover", function(e){
+  if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el=e.target.closest ? e.target.closest(".travel-tag[data-travel-id]") : null;
   if(el && !(e.relatedTarget && el.contains(e.relatedTarget))){
     travelTagShow(el.getAttribute("data-travel-id"),el);
@@ -7263,7 +7280,7 @@ window.travelMapPreviewShow = function(anchorEl){
   box.style.top = top+"px";
   setupLeafletMap("travelInlineMap", true);
 };
-function travelMapPreviewScheduleHide(){
+function travelMapPreviewScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("map"))return;
   clearTimeout(__travelMapPreviewHideTimer);
   __travelMapPreviewHideTimer = setTimeout(function(){
     var box = document.getElementById("travelMapPreviewFloat");
@@ -7623,7 +7640,7 @@ function bookMemoObj(kind, id){
 }
 var ssnRemarkHideTimer = null;
 function ssnRemarkClearHide(){ clearTimeout(ssnRemarkHideTimer); }
-function ssnRemarkScheduleHide(){
+function ssnRemarkScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("remark"))return;
   clearTimeout(ssnRemarkHideTimer);
   ssnRemarkHideTimer = setTimeout(function(){
     var box = document.getElementById("ssnRemarkFloat");
@@ -7775,6 +7792,7 @@ document.addEventListener("focus", function(e){
   }
 }, true);
 document.addEventListener("mouseover", function(e){
+  if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".ssn-remark-wrap") : null;
   if(el) ssnRemarkShow(el.getAttribute("data-remark-kind"), el.getAttribute("data-remark-id"), el);
 });
@@ -7799,7 +7817,7 @@ document.addEventListener("mouseout", function(e){
    本身完全无关，收起延迟也缩短一点，不会显得赖着不走。 */
 var ssnTagContentHideTimer = null;
 function ssnTagContentClearHide(){ clearTimeout(ssnTagContentHideTimer); }
-function ssnTagContentScheduleHide(){
+function ssnTagContentScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("content"))return;
   clearTimeout(ssnTagContentHideTimer);
   ssnTagContentHideTimer = setTimeout(function(){
     var box = document.getElementById("ssnTagContentFloat");
@@ -7874,6 +7892,7 @@ window.ssnTagContentShow = function(id, anchorEl){
   ssnTagContentPlace(box,anchorEl);
 };
 document.addEventListener("mouseover", function(e){
+  if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".ssn-tag-clamp") : null;
   if(el && el.getAttribute("data-entry-id") && !(e.relatedTarget && e.relatedTarget.nodeType===1 && el.contains(e.relatedTarget))) ssnTagContentShow(el.getAttribute("data-entry-id"), el);
 });
@@ -8785,7 +8804,7 @@ function bookPhotoBadgeHtml(moduleId, id, images){
 }
 var bookPhotoHideTimer = null;
 function bookPhotoClearHide(){ clearTimeout(bookPhotoHideTimer); }
-function bookPhotoScheduleHide(){
+function bookPhotoScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("photo"))return;
   clearTimeout(bookPhotoHideTimer);
   bookPhotoHideTimer = setTimeout(function(){
     var box = document.getElementById("bookPhotoFloat");
@@ -8818,6 +8837,7 @@ window.bookPhotoBadgeShow = function(moduleId, id, anchorEl){
   bookPhotoPositionNear(box, anchorEl);
 };
 document.addEventListener("mouseover", function(e){
+  if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".book-photo-badge") : null;
   if(el) bookPhotoBadgeShow(el.getAttribute("data-module"), el.getAttribute("data-id"), el);
 });
@@ -10653,7 +10673,9 @@ boot();
   function touchOnly(){
     return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
   }
+  window.jinjiMobilePreviewMode=touchOnly;
   var current = null;
+  window.jinjiMobilePreviewPinned=function(kind){return touchOnly() && !!current && current.kind===kind;};
   var floatIds = {
     tip: "tlTooltip", travel: "travelTagFloat", remark: "ssnRemarkFloat",
     content: "ssnTagContentFloat", photo: "bookPhotoFloat", map: "travelMapPreviewFloat", todo: "profileTodoFloat"
@@ -10710,6 +10732,7 @@ boot();
     node = el.closest(".ssn-remark-wrap.has-remark[data-remark-id]");
     if(node) return {kind:"remark", anchor:node};
     node = el.closest(".ssn-tag-clamp[data-entry-id]");
+    if(!node){var card=el.closest(".ssn-tag-item:not(.expanded)");if(card)node=card.querySelector(".ssn-tag-clamp[data-entry-id]");}
     // 内容没有被截断时不改变“点一下就编辑”的原有行为。
     if(node && node.scrollHeight > node.clientHeight+1) return {kind:"content", anchor:node};
     node = el.closest(".book-photo-badge[data-id]");
@@ -10743,107 +10766,63 @@ boot();
     if(choice.kind!=="travel" && choice.kind!=="content") keepWithinScreen(box);
     return true;
   }
-  /* 手机上「轻点」保持原有的进入详情/编辑动作；「长按」查看悬浮预览。
-     纯提示标签（本身没有点击操作）仍然轻点预览。 */
-  function hasPrimaryTapAction(choice, clicked){
-    if(!choice) return false;
-    if(choice.kind==="travel" || choice.kind==="content") return true;
-    return !!(clicked && clicked.closest && clicked.closest("[onclick]"));
-  }
-  var holdTimer = null, holdStart = null, heldPreview = null;
-  function clearHold(){ if(holdTimer!==null){clearTimeout(holdTimer); holdTimer=null;} holdStart=null; }
-  document.addEventListener("touchstart", function(e){
-    if(!touchOnly() || e.touches.length!==1) return;
-    var choice = targetPreview(e.target);
-    if(!hasPrimaryTapAction(choice,e.target)) return;
-    clearHold();
-    var t=e.touches[0];
-    holdStart={x:t.clientX,y:t.clientY};
+  /* 手机统一：单击走原有操作，长按只预览。纯提示没有编辑动作，不另造入口。 */
+  var holdTimer=null, holdStart=null, heldPreview=null;
+  var floatSelector="#tlTooltip,#travelTagFloat,#ssnRemarkFloat,#ssnTagContentFloat,#bookPhotoFloat,#travelMapPreviewFloat,#profileTodoFloat,#famRemarkOverlay";
+  function clearHold(){if(holdTimer!==null){clearTimeout(holdTimer);holdTimer=null;}holdStart=null;}
+  document.addEventListener("touchstart",function(e){
+    if(!touchOnly())return;
+    clearHold();heldPreview=null;
+    if(e.touches.length!==1)return;
+    if(e.target.closest(floatSelector))return; // 预览框内正常滚动、点击。
+    var choice=targetPreview(e.target);
+    if(!choice)return;
+    var t=e.touches[0];holdStart={x:t.clientX,y:t.clientY};
     holdTimer=setTimeout(function(){
       holdTimer=null;
-      if(!document.contains(choice.anchor)) return;
+      if(!document.contains(choice.anchor))return;
       dismiss();
-      if(showPreview(choice)){
-        current=choice;
-        heldPreview={anchor:choice.anchor, at:Date.now()};
-      }
+      if(showPreview(choice)){current=choice;heldPreview={anchor:choice.anchor,at:Date.now()};}
     },550);
   },{capture:true,passive:true});
   document.addEventListener("touchmove",function(e){
-    if(!holdStart || !e.touches.length) return;
+    if(!holdStart||!e.touches.length)return;
     var t=e.touches[0];
-    if(Math.abs(t.clientX-holdStart.x)>12 || Math.abs(t.clientY-holdStart.y)>12) clearHold();
+    if(e.touches.length!==1||Math.abs(t.clientX-holdStart.x)>12||Math.abs(t.clientY-holdStart.y)>12)clearHold();
   },{capture:true,passive:true});
-  document.addEventListener("touchend",clearHold,true);
-  document.addEventListener("touchcancel",clearHold,true);
+  document.addEventListener("touchend",function(e){
+    clearHold();
+    if(touchOnly()&&heldPreview){heldPreview.at=Date.now();if(e.cancelable)e.preventDefault();}
+  },{capture:true,passive:false});
+  document.addEventListener("touchcancel",function(){clearHold();heldPreview=null;},true);
   document.addEventListener("contextmenu",function(e){
-    if(!touchOnly()) return;
-    var choice=targetPreview(e.target);
-    if(hasPrimaryTapAction(choice,e.target)) e.preventDefault();
+    if(touchOnly()&&targetPreview(e.target))e.preventDefault();
   },true);
-  // 触屏点开以后不再被浏览器模拟的 mouseout/leave 误关；电脑维持原样。
-  [
-    ["scheduleTlTooltipHide","tip"], ["travelTagScheduleHide","travel"],
-    ["ssnRemarkScheduleHide","remark"], ["ssnTagContentScheduleHide","content"],
-    ["bookPhotoScheduleHide","photo"], ["travelMapPreviewScheduleHide","map"], ["delayHideProfileTodoFloat","todo"]
-  ].forEach(function(pair){
-    var name=pair[0], kind=pair[1], original=window[name];
-    if(typeof original!=="function") return;
-    window[name]=function(){
-      if(touchOnly() && current && current.kind===kind) return;
-      return original.apply(this,arguments);
-    };
-    if(name==="travelMapPreviewScheduleHide") window.travelMapPreviewHide=window[name];
-  });
-  var oldHideAllFloats = window.hideAllFloats;
+  var oldHideAllFloats=window.hideAllFloats;
   if(typeof oldHideAllFloats==="function"){
-    window.hideAllFloats=function(){ current=null; return oldHideAllFloats.apply(this,arguments); };
+    window.hideAllFloats=function(){current=null;clearHold();heldPreview=null;return oldHideAllFloats.apply(this,arguments);};
   }
   document.addEventListener("click",function(e){
-    if(!touchOnly()) return;
-    if(current && !document.contains(current.anchor)) current=null;
-    var insideFloat = e.target.closest && e.target.closest(
-      "#tlTooltip,#travelTagFloat,#ssnRemarkFloat,#ssnTagContentFloat,#bookPhotoFloat,#travelMapPreviewFloat,#profileTodoFloat"
-    );
-    if(insideFloat){
-      // 允许原悬浮框里直接点图、编辑、删除、滚动等，绝不拦截。
-      // 旅行预览只是只读信息，在手机上滚动查看时保持当前选中状态。
-      return;
-    }
-    var choice=targetPreview(e.target);
+    if(!touchOnly())return;
     if(heldPreview){
-      var suppress=Date.now()-heldPreview.at<1200 && heldPreview.anchor.contains(e.target);
+      var suppress=Date.now()-heldPreview.at<1500;
       heldPreview=null;
-      if(suppress){
-        // 长按已经打开预览；忽略抬手后浏览器生成的 click，避免误进入编辑。
-        e.preventDefault(); e.stopImmediatePropagation(); return;
-      }
+      if(suppress){e.preventDefault();e.stopImmediatePropagation();return;}
     }
-    if(!choice){ dismiss(); return; }
-    if(hasPrimaryTapAction(choice,e.target)){
-      // 可编辑/可进入的内容：第一次轻点就执行现有 onclick。
-      dismiss();
-      return;
-    }
-    if(current && current.kind===choice.kind && current.anchor===choice.anchor){
-      // 第二次点击：执行之前原本的单击操作（进入详情、编辑等）。
-      // 旅游悬浮窗只读：第二次点地点定位至下方记录卡片，绝不打开悬浮编辑框。
-      if(choice.kind==="travel" && !choice.anchor.classList.contains("travel-tag-folder")){
-        current=null;
-        openTravelRecord(choice.anchor.getAttribute("data-travel-id"));
-        e.preventDefault(); e.stopImmediatePropagation();
-        return;
-      }
-      // 图片小徽标没有原来的点击动作，再点一次就是收起预览。
-      dismiss();
-      return;
-    }
+    if(current&&!document.contains(current.anchor))dismiss();
+    if(e.target.closest(floatSelector))return;
+    var choice=targetPreview(e.target);
     dismiss();
-    if(!showPreview(choice)) return;
-    current=choice;
-    // 第一次点击只预览，防止它同时触发原本的编辑/进入详情逻辑。
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    // 文件夹和正文卡片的空白区域也转交原本的单击操作。
+    if(choice&&choice.kind==="travel"&&choice.anchor.classList.contains("travel-tag-folder")&&!e.target.closest("[onclick]")){
+      var label=choice.anchor.querySelector(".travel-tag-folder-label[onclick]");
+      if(label){e.preventDefault();e.stopImmediatePropagation();label.click();return;}
+    }
+    var card=e.target.closest(".ssn-tag-item:not(.expanded)");
+    if(card&&!e.target.closest("button,a,input,textarea,select,label,[onclick]")){
+      var content=card.querySelector(".ssn-tag-clamp[onclick]");
+      if(content){e.preventDefault();e.stopImmediatePropagation();content.click();}
+    }
   },true);
 })();
 </script>
