@@ -33,6 +33,29 @@
   --text-faint:#B7B4AA;
   --accent:#2F5D50;
   --accent-soft:#EAF1EE;
+  /* JINJI design tokens — semantic colors and common floating surfaces */
+  --positive:var(--accent);
+  --positive-soft:var(--accent-soft);
+  --negative:#765A96;
+  --negative-soft:#F1EBF7;
+  --negative-hover:#624580;
+  --negative-soft-hover:#E8DDF2;
+  --negative-border:#D6C5E6;
+  --float-bg:rgba(250,252,250,.94);
+  --float-text:#27372F;
+  --float-muted:#68796F;
+  --float-placeholder:#8B9890;
+  --float-border:rgba(63,94,77,.20);
+  --float-divider:rgba(63,94,77,.17);
+  --float-card-border:rgba(63,94,77,.11);
+  --float-card-bg:rgba(255,255,255,.42);
+  --float-radius:12px;
+  --float-shadow:0 10px 30px rgba(26,47,35,.13),0 2px 6px rgba(26,47,35,.05);
+  --float-blur:blur(13px) saturate(112%);
+  --float-body-size:12.5px;
+  --float-line:1.7;
+  --float-padding:11px 13px;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
   --danger:#B3483C;
   --danger-soft:#FBEEEC;
   --shadow: 0 1px 2px rgba(20,20,15,.04), 0 8px 24px rgba(20,20,15,.05);
@@ -150,8 +173,8 @@ button{font-family:inherit;cursor:pointer}
 .profile-selftag-preview-list{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:1px 0;}
 .profile-selftag-preview-list::-webkit-scrollbar{display:none;}
 .profile-selftag-preview-chip{flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--border);border-radius:5px;padding:2px 5px;font:inherit;font-size:11px;line-height:1.4;color:var(--text-dim);background:var(--surface-2);}
-.profile-selftag-preview-chip.good{color:var(--accent);background:var(--accent-soft);border-color:transparent;}
-.profile-selftag-preview-chip.bad{color:#765A96;background:#F1EBF7;border-color:transparent;}
+.profile-selftag-preview-chip.good{color:var(--positive);background:var(--positive-soft);border-color:transparent;}
+.profile-selftag-preview-chip.bad{color:var(--negative);background:var(--negative-soft);border-color:transparent;}
 .profile-selftag-preview-more{flex:none;background:none;border:0;padding:1px 3px;color:var(--text-faint);font-size:10px;white-space:nowrap;}
 .profile-todo-btn{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);padding:4px 8px;font:inherit;font-size:11px;line-height:1.4;}
 .profile-todo-btn:hover{color:var(--accent);border-color:var(--accent);}
@@ -202,8 +225,10 @@ button{font-family:inherit;cursor:pointer}
 .profile-tags-list{display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px;}
 .profile-tags-chip{border:1px solid var(--border); border-radius:7px; background:var(--surface-2); color:var(--text); padding:7px 11px; font-size:14px; font-weight:500; line-height:1.55; font-family:inherit; cursor:pointer; max-width:100%; overflow-wrap:anywhere; text-align:left;}
 .profile-tags-chip:hover{border-color:var(--text-faint); color:var(--text); background:var(--surface-2);}
-#profileTagGroup-bad .profile-tags-chip{color:#765A96;background:#F1EBF7;border-color:transparent;}
-#profileTagGroup-bad .profile-tags-chip:hover{color:#624580;background:#E8DDF2;border-color:#D6C5E6;}
+#profileTagGroup-good .profile-tags-chip{color:var(--positive);background:var(--positive-soft);border-color:transparent;}
+#profileTagGroup-bad .profile-tags-chip{color:var(--negative);background:var(--negative-soft);border-color:transparent;}
+#profileTagGroup-good .profile-tags-chip:hover{border-color:var(--positive);}
+#profileTagGroup-bad .profile-tags-chip:hover{color:var(--negative-hover);background:var(--negative-soft-hover);border-color:var(--negative-border);}
 .profile-tags-empty{color:var(--text-faint); font-size:11px; line-height:1.8;}
 .profile-tags-legacy-note{color:var(--text-dim); font-size:11px; margin:0 0 10px; line-height:1.65;}
 @media(max-width:700px){
@@ -595,7 +620,7 @@ table.data tr:hover{background:var(--surface-2)}
 .tl-filter-chip:hover{border-color:var(--text-faint); color:var(--text);}
 .tl-filter-chip.active{background:var(--chip-color, var(--text)); border-color:var(--chip-color, var(--text)); color:#fff;}
 .tl-map-cta{margin-top:12px;}
-.travel-map-preview-float{position:fixed; z-index:80; display:none; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:var(--shadow-lg); padding:6px;}
+.travel-map-preview-float{position:fixed; z-index:80; display:none; padding:6px;}
 /* 旅游地点标签：一行6个，鼠标悬浮看备注（关键词悬浮提示复用），点开原有编辑浮窗改内容 */
 .travel-tag-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin-top:6px;}
 .travel-sort-row{display:inline-flex; align-items:center; gap:6px; margin-left:auto;}
@@ -722,12 +747,11 @@ th.col-resizable .mini-del{margin-top:6px;}
    不这样做的话，嵌在横向时间轴（overflow-y:hidden 的滚动容器）里的提示框会被裁掉，鼠标移上去看不到内容 */
 .tl-tooltip{
   display:none; position:fixed;
-  background:#FFF6D6; color:#4a4530; border:1px solid #E3D48A; border-radius:6px;
-  padding:7px 9px; font-size:11px; line-height:1.6; white-space:normal; width:max-content; max-width:220px;
-  box-shadow:var(--shadow-lg); z-index:500; text-align:left; font-weight:400;
+  white-space:normal; width:max-content; max-width:220px;
+  z-index:500; text-align:left; font-weight:400;
   cursor:text; user-select:text;
 }
-.tl-tip-row b{color:#8a7420; font-weight:600;}
+.tl-tip-row b{font-weight:600;}
 .hz-year-branches{
   display:flex; flex-direction:column; align-items:flex-start; gap:5px;
   margin-top:9px; padding-left:12px; border-left:1.5px solid var(--border-soft); max-width:150px;
@@ -882,13 +906,12 @@ th.col-resizable .mini-del{margin-top:6px;}
 .ssn-remark-wrap{display:inline-block;}
 .ssn-remark-wrap.has-remark .book-title{text-decoration:underline dotted var(--border);}
 .ssn-remark-float{position:fixed; min-width:180px; max-width:260px;
-  background:#FFF6D6; color:#4a4530; border:1px solid #E3D48A; border-radius:6px;
-  padding:8px 10px; font-size:12px; line-height:1.6; box-shadow:var(--shadow-lg); z-index:600; white-space:pre-wrap;}
-.ssn-remark-view{cursor:pointer;}
+  z-index:600; white-space:pre-wrap;}
+.ssn-remark-view{cursor:pointer;overflow-wrap:anywhere;}
 /* 标签看板的内容悬浮框：宽度、高度由 JS 按文字长度动态设置，这里只管换行和溢出 */
 #ssnTagContentFloat{width:max-content; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere;}
 #ssnTagContentFloat .ssn-remark-view{white-space:pre-wrap;}
-.ssn-remark-view.placeholder{color:#a89a5c;}
+
 .ssn-remark-edit-pop{display:block; width:100%; min-width:200px; box-sizing:border-box; min-height:140px; font-size:12px; line-height:1.6; padding:0; border:none; background:transparent; color:inherit; font-family:inherit; resize:vertical; outline:none;}
 .book-content{padding:20px; white-space:pre-wrap; word-break:break-word; font-size:14px; line-height:1.8; color:var(--text);}
 /* 详情页：不走弹窗表单，标题/日期/分类/正文直接在页面里编辑，失焦自动保存，跟写文档一样 */
@@ -1183,7 +1206,7 @@ th.col-resizable .mini-del{margin-top:6px;}
 /* 有图片的条目只挂一个小角标，不直接铺缩略图；鼠标移上去才弹出悬浮框看图，跟备注那些悬浮框一个风格 */
 .book-photo-badge{display:inline-flex; align-items:center; gap:3px; font-size:11px; color:var(--text-dim); background:var(--surface-2); border:1px solid var(--border-soft); border-radius:10px; padding:1px 7px; cursor:pointer; flex:none;}
 .book-photo-badge:hover{border-color:var(--accent); color:var(--accent);}
-.book-photo-float{display:none; position:fixed; z-index:600; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px; box-shadow:var(--shadow-lg); flex-wrap:wrap; gap:6px; max-width:220px;}
+.book-photo-float{display:none; position:fixed; z-index:600; padding:var(--space-2); flex-wrap:wrap; gap:6px; max-width:220px;}
 .declutter-list{display:flex; flex-direction:column; gap:8px;}
 .declutter-row{display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; box-shadow:var(--shadow);}
 .declutter-row .dname{font-size:13.5px; font-weight:600;}
@@ -1261,7 +1284,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   min-width:0; max-width:calc(100vw - 16px);
   max-height:min(75vh,670px); overflow-y:auto;
   overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
-  border-radius:10px; padding:11px 13px;
+  padding:var(--float-padding);
 }
 #travelTagFloat.travel-preview-empty-size{width:min(230px,calc(100vw - 16px));}
 #travelTagFloat.travel-preview-compact{width:min(280px,calc(100vw - 16px));}
@@ -1284,12 +1307,11 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   #travelTagFloat .travel-preview-list{grid-template-columns:1fr;}
 }
 
-.travel-tip-title{font-size:13px; font-weight:700; margin-bottom:9px; color:#4a4530; padding-right:8px; overflow-wrap:anywhere;}
-.travel-tip-row{display:grid; grid-template-columns:64px minmax(0,1fr); gap:9px; padding:5px 0; line-height:1.6; border-top:1px solid rgba(138,116,32,.14);}
-.travel-tip-key{color:#857951; font-size:11px; flex:none;}
-.travel-tip-value{color:#4a4530; font-size:12px; overflow-wrap:anywhere; white-space:pre-wrap;}
-.travel-tip-value.is-empty{color:#ab9f83;}
-.travel-tip-hint{padding-top:8px; font-size:10px; color:#a89a5c;}
+.travel-tip-title{font-size:13px; font-weight:700; margin-bottom:9px; color:var(--accent); padding-right:8px; overflow-wrap:anywhere;}
+.travel-tip-row{display:grid; grid-template-columns:64px minmax(0,1fr); gap:9px; padding:5px 0; line-height:1.6; border-top:1px solid var(--float-divider);}
+.travel-tip-key{color:var(--float-muted); font-size:11px; flex:none;}
+.travel-tip-value{color:var(--float-text); font-size:12px; overflow-wrap:anywhere; white-space:pre-wrap;}
+.travel-tip-hint{padding-top:8px; font-size:10px; color:var(--float-muted);}
 #travelTagFloat .travel-tag-edit-form{min-width:0; gap:8px;}
 #travelTagFloat .travel-meta-field{display:flex; flex-direction:column; gap:3px; font-size:11px; color:#857951;}
 #travelTagFloat .travel-meta-field input{min-width:0; width:100%; padding:7px 8px; font-size:12px; background:#fffdf5; border:1px solid #e8ddb2; border-radius:6px; box-sizing:border-box; color:var(--text);}
@@ -1341,7 +1363,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .travel-preview-trip:first-of-type{border-top:none;}
 .travel-preview-place{font-weight:700; font-size:12px; margin-bottom:3px; overflow-wrap:anywhere;}
 .travel-preview-trip .travel-tip-row{border-top:none; padding:2px 0;}
-.travel-preview-empty{font-size:11.5px; color:#857951; line-height:1.8; padding:4px 0;}
+.travel-preview-empty{font-size:11.5px; color:var(--float-muted); line-height:1.8; padding:4px 0;}
 @media(max-width:600px){
   .travel-record-card{padding:15px 13px 17px;}
   .travel-journal-zone{gap:19px;}
@@ -1455,7 +1477,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .travel-inline-journal .travel-record-card input,
 .travel-inline-journal .travel-record-card textarea{
   padding:6px 7px; border-radius:6px; font-size:11.5px;
-  background:rgba(255,255,255,.42);
+  background:var(--float-card-bg);
   border-color:rgba(140,137,126,.27);
 }
 .travel-inline-journal .travel-record-card input:focus,
@@ -1482,48 +1504,42 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   }
 }
 
-/* ===== 全站悬浮信息卡统一视觉（仅 CSS） =====
-   包括时间线提示、碎碎念备注/内容、旅游地点预览、照片与地图缩略预览。
-   只改变颜色、边框、圆角与阴影，不改变尺寸算法、位置或交互。 */
-.tl-tooltip,
-.ssn-remark-float,
-.travel-map-preview-float,
-.book-photo-float{
-  background:rgba(250,252,250,.94);
-  color:#27372F;
-  border:1px solid rgba(63,94,77,.20);
-  border-radius:12px;
-  box-shadow:0 10px 30px rgba(26,47,35,.13),0 2px 6px rgba(26,47,35,.05);
-  -webkit-backdrop-filter:blur(13px) saturate(112%);
-  backdrop-filter:blur(13px) saturate(112%);
+/* ===== Shared floating surface: SSN is the reference =====
+   Layout and content remain module-specific. Editing dialogs keep their own layout. */
+.tl-tooltip,.ssn-remark-float,.travel-map-preview-float,.book-photo-float,.dm-pop{
+  background:var(--float-bg);
+  color:var(--float-text);
+  border:1px solid var(--float-border);
+  border-radius:var(--float-radius);
+  box-shadow:var(--float-shadow);
+  -webkit-backdrop-filter:var(--float-blur);
+  backdrop-filter:var(--float-blur);
 }
-.tl-tooltip{
-  padding:10px 12px;
-  line-height:1.65;
-}
+.tl-tooltip,.ssn-remark-float{padding:var(--float-padding);line-height:var(--float-line);font-size:var(--float-body-size);}
+.tl-tooltip,.ssn-remark-float,.book-photo-float,.travel-map-preview-float{overscroll-behavior:contain;}
 .tl-tip-row b{color:var(--accent);}
-.ssn-remark-float{padding:11px 13px;line-height:1.7;}
-.ssn-remark-view.placeholder{color:#8B9890;}
+.ssn-remark-view.placeholder{color:var(--float-placeholder);}
+.jinji-preview-hint{display:none;font-size:10px;color:var(--float-muted);white-space:normal;line-height:18px;}
 /* 旅游预览仍由原 JS 紧贴标签定位；宽度自适应、全量展示逻辑原样保留。 */
 #travelTagFloat{padding:9px 10px;}
 #travelTagFloat .travel-preview-empty{font-size:11px;line-height:1.5;padding:0;}
 #travelTagFloat .travel-tip-title{
-  color:#2F5D50;
+  color:var(--accent);
   font-size:13px;
   margin-bottom:5px;
   padding:0 1px 5px;
-  border-bottom:1px solid rgba(63,94,77,.17);
+  border-bottom:1px solid var(--float-divider);
 }
 #travelTagFloat .travel-preview-list{gap:7px 10px;}
 #travelTagFloat .travel-preview-trip,
 #travelTagFloat .travel-preview-trip:first-of-type{
-  background:rgba(255,255,255,.42);
-  border:1px solid rgba(63,94,77,.11);
+  background:var(--float-card-bg);
+  border:1px solid var(--float-card-border);
   border-radius:9px;
   padding:9px 10px;
   margin:0;
 }
-#travelTagFloat .travel-preview-place{color:#30483C;font-size:12px;}
+#travelTagFloat .travel-preview-place{color:var(--float-text);font-size:12px;}
 #travelTagFloat .travel-tip-row{
   border-top:0;
   padding:3px 0;
@@ -1545,18 +1561,13 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   #travelTagFloat.travel-preview-city-dense .travel-tip-row{grid-template-columns:minmax(0,1fr);gap:0;}
 }
 
-.travel-tip-title{color:#2F5D50;}
-.travel-tip-key{color:#7B8980;}
-.travel-tip-value{color:#293A31;}
-.travel-tip-value.is-empty{color:#9DA8A1;}
-.travel-tip-hint{color:#819288;}
-.travel-preview-empty{color:#7B8980;}
-#travelTagFloat .travel-meta-field{color:#7B8980;}
+.travel-tip-value.is-empty{color:var(--float-placeholder);}
+#travelTagFloat .travel-meta-field{color:var(--float-muted);}
 #travelTagFloat .travel-meta-field input{
   background:rgba(255,255,255,.85);
   border-color:rgba(63,94,77,.23);
 }
-#travelTagFloat .travel-extra-fields{border-color:rgba(63,94,77,.17);}
+#travelTagFloat .travel-extra-fields{border-color:var(--float-divider);}
 #travelTagFloat .travel-extra-fields summary{color:#536F61;}
 
 /* ---- 情绪时间轴（首页底部） ---- */
@@ -1603,7 +1614,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .dm-weather-option{display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid transparent;background:none;color:var(--text-dim);border-radius:5px;padding:5px 7px;font:inherit;font-size:10px;}
 .dm-weather-option svg{width:18px;height:18px;}
 .dm-weather-option[aria-pressed="true"],.dm-weather-option:hover{background:var(--surface-2);border-color:var(--border);}
-.dm-pop{position:fixed;z-index:10050;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;box-shadow:0 5px 22px rgba(0,0,0,.12);padding:9px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;}
+.dm-pop{position:fixed;z-index:10050;padding:9px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;}
 .dm-pop[hidden]{display:none!important;}
 .dm-pick-moods{display:flex;flex-wrap:wrap;gap:3px;max-width:280px;}
 .dm-face-option{background:none;border:1px solid transparent;border-radius:5px;padding:4px;font-size:22px;line-height:1.1;}
@@ -2647,6 +2658,53 @@ window.forceRefreshApp = function(){
   });
 };
 
+/* ---- JINJI shared preview layout ----
+   One geometry engine, explicit content policies. No DATA access or save calls.
+   Each module keeps its own content builder, events, and editing action. */
+var JinjiPreview = (function(){
+  function clamp(n,lo,hi){return Math.max(lo,Math.min(Math.max(lo,hi),n));}
+  function place(box,anchor,opts){
+    opts=opts||{};
+    if(!box||!anchor||!anchor.isConnected)return false;
+    var M=8,G=6,vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight;
+    var r=anchor.getBoundingClientRect();
+    if(r.bottom<=M||r.top>=vh-M||r.right<=M||r.left>=vw-M){box.style.display='none';return false;}
+    var limitW=vw-2*M, maxW=Math.min(opts.maxWidth||640,limitW);
+    var cap=Math.min(Math.floor(vh*(opts.heightRatio||.65)),vh-2*M,opts.heightLimit||Infinity);
+    box.style.left='0px';box.style.top='0px';box.style.maxWidth=maxW+'px';
+    box.style.minWidth=Math.min(opts.minWidth||0,maxW)+'px';box.style.maxHeight='';
+    var natural=opts.fixedWidth?Math.min(opts.fixedWidth,maxW):Math.min(box.getBoundingClientRect().width,maxW);
+    var right=Math.max(0,vw-M-r.right-G),left=Math.max(0,r.left-M-G);
+    var below=Math.max(0,vh-M-r.bottom-G),above=Math.max(0,r.top-M-G);
+    var threshold=Math.min(opts.text?maxW:natural,opts.minSide||240),side;
+    if(right>=threshold||left>=threshold){side=right>=threshold?'right':'left';maxW=Math.min(maxW,side==='right'?right:left);}
+    else{side=below>=above?'below':'above';cap=Math.min(cap,side==='below'?below:above);}
+    if(cap<32||maxW<48){box.style.display='none';return false;}
+    box.style.maxWidth=maxW+'px';box.style.minWidth=Math.min(opts.minWidth||0,maxW)+'px';box.style.maxHeight=cap+'px';box.style.boxSizing='border-box';
+    if(opts.fixedWidth)box.style.width=Math.floor(Math.min(natural,maxW))+'px';
+    if(opts.text){
+      var inner=box.querySelector('.ssn-remark-view'),hint=box.querySelector('.jinji-preview-hint');
+      if(inner){
+        box.style.overflow='hidden';inner.style.maxHeight='none';inner.style.overflow='hidden';if(hint)hint.style.display='none';
+        var cs=getComputedStyle(box),overhead=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce(function(sum,k){return sum+(parseFloat(cs[k])||0);},0);
+        var limit=Math.max(16,cap-overhead),truncated=inner.scrollHeight>limit+1;
+        if(truncated&&hint&&limit>=60){hint.style.display='block';limit=Math.max(16,limit-hint.offsetHeight);}
+        inner.style.maxHeight=limit+'px';inner.style.overflowY=truncated?'auto':'visible';inner.style.overscrollBehaviorY='contain';
+      }else{box.style.overflow='auto';}
+    }else{box.style.overflow='auto';}
+    var bw=box.getBoundingClientRect().width,bh=box.getBoundingClientRect().height;
+    var x=side==='right'?r.right+G:side==='left'?r.left-bw-G:clamp(r.left,M,vw-M-bw);
+    var y=side==='below'?r.bottom+G:side==='above'?r.top-bh-G:clamp(r.top,M,vh-M-bh);
+    box.style.left=Math.round(x)+'px';box.style.top=Math.round(y)+'px';return true;
+  }
+  function textWidth(value){return value.length>400?640:value.length>120?460:300;}
+  function hideLater(timer,kind,id,delay,hide){
+    if(window.jinjiMobilePreviewPinned&&window.jinjiMobilePreviewPinned(kind))return timer;
+    clearTimeout(timer);return setTimeout(function(){if(hide){hide();return;}var box=document.getElementById(id);if(box)box.style.display='none';},delay);
+  }
+  return {place:place,textWidth:textWidth,hideLater:hideLater};
+})();
+
 /* ---- 姓名旁独立 To Do 白板，不修改备忘录 ---- */
 function profileTodoText(){
   var record=(DATA.profileTodoBoard||[]).find(function(r){return r.id==='board';});
@@ -2662,15 +2720,13 @@ function hideProfileTodoFloat(){
   clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=null;profileTodoFloatAnchor=null;
   var f=document.getElementById('profileTodoFloat');if(f)f.remove();
 }
-function delayHideProfileTodoFloat(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("todo"))return;clearTimeout(profileTodoFloatTimer);profileTodoFloatTimer=setTimeout(hideProfileTodoFloat,180);}
+function delayHideProfileTodoFloat(){profileTodoFloatTimer=JinjiPreview.hideLater(profileTodoFloatTimer,"todo","profileTodoFloat",180,hideProfileTodoFloat);}
 function positionProfileTodoFloat(){
   var f=document.getElementById('profileTodoFloat'),a=profileTodoFloatAnchor;
   if(!f)return;if(!a||!a.isConnected){hideProfileTodoFloat();return;}
   var r=a.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,margin=8,gap=5;
   if(r.bottom<0||r.top>vh||r.right<0||r.left>vw){hideProfileTodoFloat();return;}
-  var len=profileTodoText().length, maxW=len>400?640:(len>120?460:300);
-  f.style.maxWidth=Math.min(maxW,vw-16)+'px';
-  ssnTagContentPlace(f,a);
+  JinjiPreview.place(f,a,{text:true,minWidth:180,maxWidth:JinjiPreview.textWidth(profileTodoText())});
 }
 function showProfileTodoFloat(anchor,event){
   if(event&&((window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode())||event.pointerType==='touch'))return;
@@ -2679,9 +2735,9 @@ function showProfileTodoFloat(anchor,event){
   var f=document.getElementById('profileTodoFloat');
   if(!f){f=document.createElement('div');f.id='profileTodoFloat';f.setAttribute('role','tooltip');f.addEventListener('pointerenter',function(){clearTimeout(profileTodoFloatTimer);});f.addEventListener('pointerleave',delayHideProfileTodoFloat);document.body.appendChild(f);}
   var value=profileTodoText();f.className='ssn-remark-float profile-todo-float';
-  f.style.fontSize='12.5px';f.style.display='block';
+  f.style.display='block';
   var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.textContent=value.trim()?value:'暂无待办';
-  var hint=document.createElement('div');hint.style.cssText='display:none;font-size:10px;color:#8B9890;white-space:normal;line-height:18px';hint.textContent='滚动查看全文 · 点击 To Do 编辑';
+  var hint=document.createElement('div');hint.className='jinji-preview-hint';hint.textContent='滚动查看全文 · 点击 To Do 编辑';
   f.replaceChildren(inner,hint);
   positionProfileTodoFloat();
 }
@@ -4844,13 +4900,7 @@ function keywordWithTip(text, t){
 /* 悬浮提示统一挂在 body 上用 position:fixed 显示，不受时间轴滚动容器裁剪影响。
    鼠标离开源头后不立刻收起，留一点缓冲时间让鼠标能移进提示框本身；移进提示框里就一直留着，方便选中里面的文字复制。 */
 var tlTooltipHideTimer = null;
-function scheduleTlTooltipHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("tip"))return;
-  clearTimeout(tlTooltipHideTimer);
-  tlTooltipHideTimer = setTimeout(function(){
-    var tip = document.getElementById("tlTooltip");
-    if(tip) tip.style.display = "none";
-  }, 250);
-}
+function scheduleTlTooltipHide(){tlTooltipHideTimer=JinjiPreview.hideLater(tlTooltipHideTimer,"tip","tlTooltip",250);}
 document.addEventListener("mouseover", function(e){
   if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".tl-tip-wrap.has-tip") : null;
@@ -4860,13 +4910,7 @@ document.addEventListener("mouseover", function(e){
   if(!tip) return;
   tip.innerHTML = el.getAttribute("data-tip")||"";
   tip.style.display = "block";
-  var r = el.getBoundingClientRect();
-  var tr = tip.getBoundingClientRect();
-  var left = Math.max(4, Math.min(r.left + r.width/2 - tr.width/2, window.innerWidth - tr.width - 4));
-  var top = r.top - tr.height - 8;
-  if(top < 4){ top = r.bottom + 8; }
-  tip.style.left = left+"px";
-  tip.style.top = top+"px";
+  JinjiPreview.place(tip,el,{maxWidth:220});
 });
 document.addEventListener("mouseout", function(e){
   var el = e.target.closest ? e.target.closest(".tl-tip-wrap.has-tip") : null;
@@ -6033,54 +6077,18 @@ var travelTagAnchorEl = null;
    只有主动"完成"、删除、点框外面、或翻页才收起，跟碎碎念子主题、家庭树备注那两处同一个思路。 */
 var travelTagEditingId = null;
 function travelTagClearHide(){ clearTimeout(travelTagHideTimer); }
-function travelTagScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("travel"))return;
-  if(travelTagEditingId) return;
-  var box = document.getElementById("travelTagFloat");
-  clearTimeout(travelTagHideTimer);
-  travelTagHideTimer = setTimeout(function(){
-    if(box) box.style.display = "none";
-  }, 850);
+function travelTagScheduleHide(){
+  if(travelTagEditingId)return;
+  travelTagHideTimer=JinjiPreview.hideLater(travelTagHideTimer,"travel","travelTagFloat",850);
 }
 /* 旅行预览只依附当前标签：右侧优先，空间不足才换边；不为避开其他标签而远移。 */
 function travelTagPositionNear(box, anchorEl){
-  if(!anchorEl || !anchorEl.isConnected || !anchorEl.closest('.travel-tag-grid')){box.style.display='none';return;}
+  if(!anchorEl||!anchorEl.isConnected||!anchorEl.closest('.travel-tag-grid')){box.style.display='none';return;}
   if(box.parentElement!==document.body)document.body.appendChild(box);
-  var r=anchorEl.getBoundingClientRect(), vw=document.documentElement.clientWidth, vh=window.innerHeight;
-  var margin=8, gap=5, limitW=Math.max(1,vw-2*margin), limitH=Math.max(1,vh-2*margin);
-  if(r.bottom<=margin || r.top>=vh-margin || r.right<=margin || r.left>=vw-margin){box.style.display='none';return;}
-  var mobile=vw<=700;
-  box.classList.toggle('travel-mobile-preview',mobile);
-  box.style.position='fixed';
-  box.style.width='';box.style.maxHeight='';box.style.left='0px';box.style.top='0px';
-  var natural=Math.min(box.getBoundingClientRect().width,limitW);
-  var right=Math.max(0,vw-margin-r.right-gap), left=Math.max(0,r.left-margin-gap);
-  var above=Math.max(0,r.top-gap-margin), below=Math.max(0,vh-margin-r.bottom-gap);
-  var minSide=Math.min(natural,220), side;
-  if(right>=natural)side='right';
-  else if(left>=natural)side='left';
-  else if(right>=minSide || left>=minSide)side=right>=minSide?'right':'left';
-  else side='vertical';
-  var clamp=function(n,lo,hi){return Math.max(lo,Math.min(Math.max(lo,hi),n));};
-  var x,y,w,h;
-  if(side!=='vertical'){
-    box.style.width=Math.floor(Math.min(natural,side==='right'?right:left))+'px';
-    box.style.maxHeight=Math.floor(Math.min(limitH, vh*.72, 540))+'px';
-    w=box.getBoundingClientRect().width; h=box.getBoundingClientRect().height;
-    x=side==='right'?r.right+gap:r.left-gap-w;
-    y=clamp(r.top,margin,vh-margin-h);
-  }else{
-    box.style.width=Math.floor(natural)+'px';
-    h=box.getBoundingClientRect().height;
-    var useBelow=below>=h || (above<h && below>=above);
-    var room=useBelow?below:above;
-    // 极小视口内如果上下都无足够空间，关闭而不把窗口移到远处。
-    if(room<32){box.style.display='none';return;}
-    box.style.maxHeight=Math.floor(Math.min(room,limitH,vh*.72,540))+'px';
-    w=box.getBoundingClientRect().width;h=box.getBoundingClientRect().height;
-    x=clamp(r.left,margin,vw-margin-w);
-    y=useBelow?r.bottom+gap:r.top-gap-h;
-  }
-  box.style.left=Math.round(x)+'px';box.style.top=Math.round(y)+'px';
+  box.classList.toggle('travel-mobile-preview',document.documentElement.clientWidth<=700);
+  box.style.position='fixed';box.style.width='';box.style.maxWidth='';box.style.maxHeight='';box.style.minWidth='';
+  var natural=box.getBoundingClientRect().width;
+  return JinjiPreview.place(box,anchorEl,{fixedWidth:natural,maxWidth:natural,minSide:220,heightRatio:.65,heightLimit:540});
 }
 /* 页面滚动或窗口变化时继续跟随原标签；标签离开视口则关闭。 */
 var travelTagRepositionFrame=0;
@@ -7272,21 +7280,12 @@ window.travelMapPreviewShow = function(anchorEl){
   }
   box.innerHTML = '<div id="travelInlineMap" class="leaflet-map-el" style="width:280px; height:200px"></div>';
   box.style.display = "block";
-  var r = anchorEl.getBoundingClientRect();
-  var left = r.left, top = r.bottom+6;
-  if(left+292 > window.innerWidth-6) left = window.innerWidth-298;
-  if(left<6) left = 6;
-  box.style.left = left+"px";
-  box.style.top = top+"px";
+  if(!JinjiPreview.place(box,anchorEl,{maxWidth:294,fixedWidth:294,minSide:240}))return;
+  var mapEl=document.getElementById('travelInlineMap');
+  mapEl.style.width='100%';mapEl.style.height=Math.max(48,Math.min(200,box.clientHeight-12))+'px';
   setupLeafletMap("travelInlineMap", true);
 };
-function travelMapPreviewScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("map"))return;
-  clearTimeout(__travelMapPreviewHideTimer);
-  __travelMapPreviewHideTimer = setTimeout(function(){
-    var box = document.getElementById("travelMapPreviewFloat");
-    if(box) box.style.display = "none";
-  }, 200);
-}
+function travelMapPreviewScheduleHide(){__travelMapPreviewHideTimer=JinjiPreview.hideLater(__travelMapPreviewHideTimer,"map","travelMapPreviewFloat",200);}
 window.travelMapPreviewHide = travelMapPreviewScheduleHide;
 
 /* ---- 纪念事件 ---- */
@@ -7640,27 +7639,9 @@ function bookMemoObj(kind, id){
 }
 var ssnRemarkHideTimer = null;
 function ssnRemarkClearHide(){ clearTimeout(ssnRemarkHideTimer); }
-function ssnRemarkScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("remark"))return;
-  clearTimeout(ssnRemarkHideTimer);
-  ssnRemarkHideTimer = setTimeout(function(){
-    var box = document.getElementById("ssnRemarkFloat");
-    if(box) box.style.display = "none";
-  }, 200);
-}
+function ssnRemarkScheduleHide(){ssnRemarkHideTimer=JinjiPreview.hideLater(ssnRemarkHideTimer,"remark","ssnRemarkFloat",200);}
 function ssnRemarkPositionNear(box, anchorEl){
-  var r = anchorEl.getBoundingClientRect();
-  var br = box.getBoundingClientRect();
-  var left = r.left;
-  if(left + br.width > window.innerWidth - 6) left = window.innerWidth - br.width - 6;
-  if(left < 6) left = 6;
-  var top = r.bottom + 6;
-  if(top + br.height > window.innerHeight - 6){
-    var above = r.top - br.height - 6;
-    /* 上下都放不下时，贴着悬浮源本身摆（不再乱飘到屏幕别处），避免盖住上方的分类名/人物名这类标题文字 */
-    top = above >= 6 ? above : Math.max(r.top, 6);
-  }
-  box.style.left = left+"px";
-  box.style.top = top+"px";
+  return JinjiPreview.place(box,anchorEl,{text:true,minWidth:180,maxWidth:300});
 }
 window.ssnRemarkShow = function(kind, id, anchorEl){
   ssnRemarkClearHide();
@@ -7807,23 +7788,10 @@ document.addEventListener("mouseout", function(e){
     box.addEventListener("mouseleave", ssnRemarkScheduleHide);
   }
 })();
-/* 标签看板里气泡固定3行截断，篇幅长的看不全；鼠标移上去悬浮显示全文，不用点进编辑框才能看。
-   复用备忘录悬浮框同一套定位逻辑，单独开一个浮框实例，互不干扰。只有真的被截断了
-   （scrollHeight 比看得到的 clientHeight 高）才弹，内容本来就没几个字的不用多此一举。
-   这个框本身设成 pointer-events:none（鼠标穿透，不响应悬浮/点击）：框是悬浮在卡片上方的，
-   弹出的位置很容易挡住下面挨着的其他卡片，之前框自己还监听 mouseenter 来"钉住不收起"，
-   鼠标划过去正好经过框的地界，就被误判成"还在看"一直不收，导致框飘在别的地方也不消失。
-   改成穿透之后，鼠标划到哪、有没有真的还在原来那张卡片上，只看卡片自己的 mouseout，跟框
-   本身完全无关，收起延迟也缩短一点，不会显得赖着不走。 */
+/* 正文截断时展示可滚动预览，来源卡片保留点击编辑。 */
 var ssnTagContentHideTimer = null;
 function ssnTagContentClearHide(){ clearTimeout(ssnTagContentHideTimer); }
-function ssnTagContentScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("content"))return;
-  clearTimeout(ssnTagContentHideTimer);
-  ssnTagContentHideTimer = setTimeout(function(){
-    var box = document.getElementById("ssnTagContentFloat");
-    if(box) box.style.display = "none";
-  }, 350);
-}
+function ssnTagContentScheduleHide(){ssnTagContentHideTimer=JinjiPreview.hideLater(ssnTagContentHideTimer,"content","ssnTagContentFloat",350);}
 /* 点悬浮的卡片进入编辑态时，那张卡片（.ssn-tag-clamp）会被 render() 整个换成输入框，
    元素从 DOM 里直接消失，浏览器不会给一个正在被替换掉的元素补发 mouseout，
    所以只靠 mouseout 那套延迟隐藏逻辑永远等不到触发，悬浮框就一直挡在那——点进去编辑
@@ -7835,42 +7803,9 @@ function ssnTagContentHideNow(){
 }
 /* 碎碎念正文预览：不遮挡来源卡片；鼠标可移入并滚动阅读全文。 */
 function ssnTagContentPlace(box, anchorEl){
-  var M=8, G=6, vw=window.innerWidth, vh=window.innerHeight;
-  var card=anchorEl.closest('.ssn-tag-item')||anchorEl, r=card.getBoundingClientRect();
-  var inner=box.firstChild, hint=box.lastChild;
-  var maxW=Math.min(parseFloat(box.style.maxWidth)||640,vw-2*M);
-  var below=Math.max(0,vh-M-r.bottom-G), above=Math.max(0,r.top-M-G);
-  var right=Math.max(0,vw-M-r.right-G), leftSpace=Math.max(0,r.left-M-G);
-  var side='', availableH=Math.min(Math.floor(vh*.65),vh-2*M), cap=availableH;
-  // 有足够侧边空间时优先贴在卡片旁边，否则在上下方选可用空间较大的一侧。
-  if(right>=Math.min(maxW,240)||leftSpace>=Math.min(maxW,240)){
-    side=right>=Math.min(maxW,240)?'right':'left';
-    maxW=Math.min(maxW,side==='right'?right:leftSpace);
-  }else{
-    side=below>=above?'below':'above';
-    cap=Math.min(cap,side==='below'?below:above);
-  }
-  if(cap<52 || maxW<100){box.style.display='none';return false;}
-  box.style.left='0px';box.style.top='0px';box.style.maxWidth=maxW+'px';
-  box.style.minWidth=Math.min(180,maxW)+'px';box.style.maxHeight=cap+'px';
-  box.style.overflow='hidden';box.style.boxSizing='border-box';
-  inner.style.maxHeight='none';inner.style.overflow='hidden';hint.style.display='none';
-  // 读取实际边框和内边距。
-  var cs=getComputedStyle(box);
-  var overhead=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth'].reduce(function(sum,k){return sum+(parseFloat(cs[k])||0);},0);
-  var limit=Math.max(16,cap-overhead), truncated=inner.scrollHeight>limit+1;
-  if(truncated && limit>=60){hint.style.display='block';limit=Math.max(16,limit-hint.offsetHeight);}
-  inner.style.maxHeight=limit+'px';inner.style.overflowY=truncated?'auto':'visible';inner.style.overscrollBehaviorY='contain';
-  var bw=box.offsetWidth,bh=box.offsetHeight,x,y;
-  if(side==='right'||side==='left'){
-    x=side==='right'?r.right+G:r.left-bw-G;
-    y=Math.max(M,Math.min(r.top,vh-M-bh));
-  }else{
-    x=Math.max(M,Math.min(r.left,vw-M-bw));
-    y=side==='below'?r.bottom+G:r.top-bh-G;
-  }
-  box.style.left=x+'px';box.style.top=y+'px';
-  return true;
+  var card=anchorEl.closest('.ssn-tag-item')||anchorEl;
+  var body=box.querySelector('.ssn-remark-view');
+  return JinjiPreview.place(box,card,{text:true,minWidth:180,maxWidth:JinjiPreview.textWidth(body?body.textContent:'')});
 }
 window.ssnTagContentShow = function(id, anchorEl){
   ssnTagContentClearHide();
@@ -7878,10 +7813,9 @@ window.ssnTagContentShow = function(id, anchorEl){
   var box=document.getElementById('ssnTagContentFloat');
   var m=(DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
   if(!box||!m)return;
-  var text=m.content||'', maxW=text.length>400?640:(text.length>120?460:300);
+  var text=m.content||'', maxW=JinjiPreview.textWidth(text);
   box.style.maxWidth=Math.min(maxW,window.innerWidth-16)+'px';
-  box.style.fontSize='12.5px';
-  box.innerHTML='<div class="ssn-remark-view" style="cursor:default">'+esc(text)+'</div><div style="display:none;font-size:10px;color:#8B9890;white-space:normal;line-height:18px">滚动查看全文 · 点击原卡片编辑</div>';
+  box.innerHTML='<div class="ssn-remark-view" style="cursor:default">'+esc(text)+'</div><div class="jinji-preview-hint">滚动查看全文 · 点击原卡片编辑</div>';
   box.style.pointerEvents='auto';
   box.onmouseenter=ssnTagContentClearHide;
   box.onmouseleave=function(e){
@@ -8804,26 +8738,9 @@ function bookPhotoBadgeHtml(moduleId, id, images){
 }
 var bookPhotoHideTimer = null;
 function bookPhotoClearHide(){ clearTimeout(bookPhotoHideTimer); }
-function bookPhotoScheduleHide(){if(window.jinjiMobilePreviewPinned && window.jinjiMobilePreviewPinned("photo"))return;
-  clearTimeout(bookPhotoHideTimer);
-  bookPhotoHideTimer = setTimeout(function(){
-    var box = document.getElementById("bookPhotoFloat");
-    if(box) box.style.display = "none";
-  }, 200);
-}
+function bookPhotoScheduleHide(){bookPhotoHideTimer=JinjiPreview.hideLater(bookPhotoHideTimer,"photo","bookPhotoFloat",200);}
 function bookPhotoPositionNear(box, anchorEl){
-  var r = anchorEl.getBoundingClientRect();
-  var br = box.getBoundingClientRect();
-  var left = r.left;
-  if(left + br.width > window.innerWidth - 6) left = window.innerWidth - br.width - 6;
-  if(left < 6) left = 6;
-  var top = r.bottom + 6;
-  if(top + br.height > window.innerHeight - 6){
-    var above = r.top - br.height - 6;
-    top = above >= 6 ? above : Math.max(r.top, 6);
-  }
-  box.style.left = left+"px";
-  box.style.top = top+"px";
+  return JinjiPreview.place(box,anchorEl,{maxWidth:220});
 }
 window.bookPhotoBadgeShow = function(moduleId, id, anchorEl){
   bookPhotoClearHide();
@@ -10694,16 +10611,7 @@ boot();
     if(kind==="travel" && typeof travelTagEditingId!=="undefined" && travelTagEditingId) return;
     hideBox(kind);
   }
-  function keepWithinScreen(box){
-    if(!box || box.style.display==="none") return;
-    var margin = 6;
-    box.style.maxHeight = Math.max(80, window.innerHeight-2*margin)+"px";
-    box.style.overflowY = "auto";
-    box.style.webkitOverflowScrolling = "touch";
-    var r = box.getBoundingClientRect();
-    box.style.left = Math.max(margin, Math.min(r.left, Math.max(margin,window.innerWidth-r.width-margin)))+"px";
-    box.style.top = Math.max(margin, Math.min(r.top, Math.max(margin,window.innerHeight-r.height-margin)))+"px";
-  }
+
   function showMobileTip(el){
     var tip = getBox("tip");
     if(!tip) return false;
@@ -10711,13 +10619,7 @@ boot();
     tip.innerHTML = el.getAttribute("data-tip") || "";
     if(!tip.innerHTML) return false;
     tip.style.display = "block";
-    var r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
-    var left = Math.max(4, Math.min(r.left+r.width/2-tr.width/2,window.innerWidth-tr.width-4));
-    var top = r.top-tr.height-8;
-    if(top < 4) top = r.bottom+8;
-    tip.style.left = left+"px";
-    tip.style.top = top+"px";
-    return true;
+    return JinjiPreview.place(tip,el,{maxWidth:220});
   }
   function targetPreview(el){
     var todoButton=el.closest(".profile-todo-btn");
@@ -10762,8 +10664,7 @@ boot();
     }
     var box=getBox(choice.kind);
     if(!box || box.style.display==="none") return false;
-    // 旅游预览由专用定位器负责，始终以正在点击的地点标签为锚点。
-    if(choice.kind!=="travel" && choice.kind!=="content") keepWithinScreen(box);
+    // All DOM previews already use the shared viewport-safe layout.
     return true;
   }
   /* 手机统一：单击走原有操作，长按只预览。纯提示没有编辑动作，不另造入口。 */
