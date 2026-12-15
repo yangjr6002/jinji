@@ -1196,11 +1196,11 @@ th.col-resizable .mini-del{margin-top:6px;}
      ③ 表单里真正提交的按钮 → .btn.solid「保存/添加」。
    不再使用：屏幕右下角悬浮的 +（已删 .book-fab）、页面右上角的实心「+ 添加xx」大按钮。
    "+" 的大小只由 --add-btn-size 这一个变量控制。 */
-:root{--add-btn-size:22px;}
+:root{--add-btn-size:18px;}
 .add-circle-btn, .ssn-tag-col-addbtn.ssn-bubble-plus{
   width:var(--add-btn-size); height:var(--add-btn-size); border-radius:50%; border:none; padding:0;
   background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center;
-  font-size:15px; font-weight:700; line-height:1; flex:none; align-self:center; cursor:pointer; opacity:.85; transition:.15s;
+  font-size:13px; font-weight:700; line-height:1; flex:none; align-self:center; cursor:pointer; opacity:.85; transition:.15s;
 }
 .add-circle-btn:hover, .ssn-tag-col-addbtn.ssn-bubble-plus:hover{opacity:1; transform:scale(1.08); border:none; color:#fff;}
 .ssn-tag-col-rename-input{border:none; border-radius:999px; padding:3px 11px; font-size:11px; font-weight:700; color:#fff; font-family:inherit; width:fit-content; max-width:100%;}
@@ -1658,6 +1658,26 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 @media (hover:none) and (pointer:coarse){
   .profile-todo-btn,.travel-tag[data-travel-id],.tl-tip-wrap.has-tip,.ssn-remark-wrap.has-remark,.ssn-tag-clamp,.book-photo-badge,.tl-map-cta button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
 }
+/* JinjiContent: same bubble editor, only scale and optional tint change. */
+.jinji-content-compose{min-width:0;width:100%;margin:6px 0 12px;}
+.jinji-content-editor{background:var(--content-tint,var(--surface-2));border:1px solid var(--border-soft);border-radius:14px;overflow:hidden;min-width:0;}
+.jinji-content-editor textarea{display:block;width:100%;box-sizing:border-box;border:0!important;border-radius:inherit;background:transparent!important;color:var(--text);font-family:inherit;font-size:13.5px;line-height:1.6;min-height:86px;padding:9px 62px 32px 12px!important;resize:vertical;outline:none;}
+.jinji-content-editor:focus-within{border-color:var(--accent);}
+.jinji-content-editor.is-long textarea{min-height:185px;font-size:14px;line-height:1.75;}
+.jinji-content-editor .ssn-send-corner{top:7px;right:7px;}
+.jinji-content-editor .ssn-addimg-corner{bottom:6px;left:8px;}
+.jinji-content-addrow{display:flex;justify-content:flex-end;margin:6px 0 10px;}
+.jinji-content-heading-input{display:flex;align-items:center;gap:6px;max-width:100%;}
+.jinji-content-heading-input input{min-width:0;width:150px;max-width:65vw;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-2);padding:5px 8px;color:var(--text);font:inherit;font-size:12px;}
+.ssn-tag-col .jinji-content-compose{margin:0;}
+.ssn-tag-item.expanded .jinji-content-editor{border-color:transparent;background:transparent;}
+.ssn-tag-item.expanded .jinji-content-editor textarea{min-height:110px;}
+.ssn-axis-discussions .jinji-content-compose{margin:4px 0 8px;}
+.jinji-content-journal{background:var(--surface-2);border-color:var(--border-soft);box-shadow:none;border-radius:14px;}
+.ssn-bubble > .jinji-content-editor,.jinji-content-journal > .jinji-content-editor{border:0;background:transparent;}
+.jinji-content-journal .jinji-content-editor{display:none;}
+.jinji-content-journal.is-editing .jinji-content-editor{display:block;}
+@media(max-width:600px){.jinji-content-editor textarea{font-size:16px;}.jinji-content-editor.is-long textarea{font-size:16px;}}
 </style>
 </head>
 <body>
@@ -3016,7 +3036,16 @@ function render(){
   var app=document.getElementById("app");
   /* 同一个页面里编辑一次东西不该把滚动位置弹回顶部/开头——只在视图没变（说明是编辑触发的刷新，不是主动跳转）时才保留 */
   var __sameView = (__lastRenderedView === VIEW);
-  if(__lastRenderedView!==VIEW || __lastRenderedTabKey!==activeTabKey){ hideAllFloats(); suisuinianComposerOpen = null; suisuinianComposerImages = []; journalComposerOpen = null; journalComposerImages = []; suisuinianBranchOpen = null; inlineAddOpen = null; bookRenamingEntry = null; suisuinianAddingTopic = false; }
+  if(__lastRenderedView!==VIEW || __lastRenderedTabKey!==activeTabKey){ hideAllFloats(); suisuinianComposerOpen = null; suisuinianComposerImages = []; journalComposerOpen = null; journalComposerImages = []; suisuinianComposerTarget = ""; suisuinianAxisAddingTitle = false; inlineAddOpen = null; bookRenamingEntry = null; suisuinianAddingTopic = false; }
+  var __drafts=[];
+  if(__sameView && __lastRenderedTabKey===activeTabKey){
+    ['suisuinianComposer','journalComposer'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el)return;
+      var active=id==='suisuinianComposer'?suisuinianComposerOpen===suisuinianComposerTopicId&&suisuinianComposerTarget===(el.dataset.contentTarget||''):journalComposerOpen===el.dataset.entryId;
+      if(active)__drafts.push({id:id,value:el.value,target:el.dataset.contentTarget,entry:el.dataset.entryId});
+    });
+  }
   var __scrollState = [];
   if(__sameView){
     ["hzTimeline","tlMatrixScroll","assetTableScroll","ssnTagBoard","dmScroll"].forEach(function(id){
@@ -3033,6 +3062,7 @@ function render(){
     app.innerHTML = renderItemDetailPage();
     var __tab = findTab(activeTabKey);
     if(__tab && __tab.type==="worldmap") setupLeafletMap();
+    __drafts.forEach(function(d){var el=document.getElementById(d.id);if(el&&el.dataset.contentTarget===d.target&&el.dataset.entryId===d.entry)el.value=d.value;});
     app.querySelectorAll(".book-content-edit, .book-chapter-content").forEach(autoGrowBookTextarea);
   }
   else if(VIEW==="basicinfo"){ app.innerHTML = renderBasicInfoPage(); setupFamilyGraph(); }
@@ -7695,7 +7725,10 @@ window.addSuisuinianTopicInline = function(catKey){
   var value = (input.value||"").trim();
   if(!value) return;
   DATA.suisuinianTopics = DATA.suisuinianTopics || [];
-  DATA.suisuinianTopics.push({id:uid(), category:catKey||"", label:value, updatedAt:new Date().toISOString()});
+  var id=uid();
+  DATA.suisuinianTopics.push({id:id, category:catKey||"", label:value, updatedAt:new Date().toISOString()});
+  DATA.settings.suisuinianDisplayModeByTopic=DATA.settings.suisuinianDisplayModeByTopic||{};
+  DATA.settings.suisuinianDisplayModeByTopic[id]='bubble';
   suisuinianAddingTopic = false;
   save(); render();
 };
@@ -7938,7 +7971,39 @@ window.deleteSuisuinianTopic = function(id){
     if(!closeTabAndMaybeGoHome("suisuinianTopic", id)) render();
   }, "确认删除子主题", "确定删除");
 };
+/* JinjiContent — common record editor; variants only control size, color and optional metadata. */
+var JinjiContent = (function(){
+  function editor(o){
+    return '<div class="ssn-editbox entry-edit-surface jinji-content-editor'+(o.long?' is-long':'')+'">'+
+      '<textarea id="'+esc(o.id)+'" class="'+esc(o.className||'ssn-bubble-edit')+'" placeholder="'+esc(o.placeholder||'写点什么…')+'"'+(o.attrs||'')+'>'+esc(o.value||'')+'</textarea>'+
+      '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="'+esc(o.send)+'" title="发送">发送</button>'+(o.photo||'')+'</div>';
+  }
+  function photoPicker(call){return '<label class="book-img-add-icon ssn-addimg-corner" title="添加照片" onmousedown="window.__ssnPicking=true" ontouchstart="window.__ssnPicking=true">📷<input type="file" accept="image/*" onchange="'+esc(call)+'"></label>';}
+  function composer(o){return '<div class="jinji-content-compose'+(o.long?' is-long':'')+'"'+(o.color?' style="--content-tint:'+esc(o.color)+'"':'')+'>'+(o.gallery||'')+editor(o)+'</div>';}
+  function plus(call,label,variant){
+    var tag=variant&&variant.kind==='tag';
+    var style=tag?' style="background:'+esc(variant.color||'var(--accent)')+'"':'';
+    return '<button type="button" class="'+(tag?'ssn-tag-col-addbtn':'add-circle-btn')+'"'+style+' onclick="'+esc(call)+'" title="'+esc(label||'添加内容')+'" aria-label="'+esc(label||'添加内容')+'">+</button>';
+  }
+  function hasDraft(){var t=document.getElementById('suisuinianComposer');return !!(t&&((t.value||'').trim()||suisuinianComposerImages.length));}
+  function attrs(id,send,blur,focus,first,extra){return ' data-content-composer="true"'+(first?' data-first-composer="true"':'')+(extra||'')+' onfocus="'+esc(focus||'window.__ssnPicking=false')+'" onblur="'+esc(blur)+'" onkeydown="'+esc('sendOnEnter(event,function(){'+send+';})')+'"';}
+  return {editor:editor,composer:composer,photoPicker:photoPicker,plus:plus,attrs:attrs,hasDraft:hasDraft};
+})();
 var suisuinianComposerImages = [];
+var suisuinianComposerTarget = ''; /* '' = ungrouped / simple; group:<id> or tag:<key> */
+function ssnCall(name,args){return name+'('+args.map(function(x){return JSON.stringify(x);}).join(',')+')';}
+function ssnComposerIsOpen(topicId,target){return suisuinianComposerOpen===topicId && suisuinianComposerTarget===target;}
+function ssnComposerHtml(topicId,target,first,color){
+  var send=ssnCall('addSuisuinianMessage',[topicId,target]);
+  var focus='window.__ssnPicking=false;suisuinianComposerOpen='+JSON.stringify(topicId)+';suisuinianComposerTarget='+JSON.stringify(target);
+  return JinjiContent.composer({id:'suisuinianComposer',color:color,send:send,photo:JinjiContent.photoPicker('uploadSuisuinianComposerImage(this)'),gallery:suisuinianComposerImageGalleryHtml(),attrs:JinjiContent.attrs('suisuinianComposer',send,'ssnComposerBlur(this)',focus,first,' data-content-target="'+esc(target)+'"')});
+}
+function ssnContentAdd(topicId,target,label,variant){return JinjiContent.plus(ssnCall('openSuisuinianComposer',[topicId,target]),label,variant);}
+function ssnExistingEditor(m,tag){
+  var id=(tag?'ssnTagEdit_':'ssnBubbleEdit_')+m.id, fn=tag?'commitEditSuisuinianTagEntry':'commitEditSuisuinianMessage';
+  var call=fn+'('+JSON.stringify(m.id)+',';
+  return JinjiContent.editor({id:id,value:m.content,send:call+'document.getElementById('+JSON.stringify(id)+').value)',attrs:' autofocus onfocus="window.__ssnPicking=false" onkeydown="finishEditOnEnter(event,this)" onblur="'+esc('if(!window.__ssnPicking)'+call+'this.value)')+'"',photo:bookImageAddButtonHtml('suisuinian',m.id,'ssn-addimg-corner')});
+}
 function suisuinianComposerImageGalleryHtml(){
   if(!suisuinianComposerImages.length) return "";
   var thumbs = suisuinianComposerImages.map(function(img, idx){
@@ -7947,10 +8012,15 @@ function suisuinianComposerImageGalleryHtml(){
   return '<div class="book-img-gallery">'+thumbs+'</div>';
 }
 window.uploadSuisuinianComposerImage = function(input){
-  var file = input.files[0]; if(!file) return;
+  var file = input.files[0]; if(!file){window.__ssnPicking=false;return;}
+  var topic=suisuinianComposerTopicId, source=document.getElementById("suisuinianComposer"), target=source?source.dataset.contentTarget||"":"";
   readImageFileAsDataUrl(file, function(dataUrl){
+    window.__ssnPicking=false;
+    var current=document.getElementById("suisuinianComposer");if(topic!==suisuinianComposerTopicId||!current||(current.dataset.contentTarget||"")!==target)return;
     suisuinianComposerImages.push(dataUrl);
+    suisuinianComposerOpen = suisuinianComposerTopicId;
     var draft = document.getElementById("suisuinianComposer");
+    if(draft) suisuinianComposerTarget=draft.dataset.contentTarget||"";
     var v = draft ? draft.value : "";
     render();
     var nd = document.getElementById("suisuinianComposer");
@@ -7968,18 +8038,16 @@ window.removeSuisuinianComposerImage = function(idx){
 /* 小标题属于讨论分组，不属于每一条消息。仅点击“新增小标题”才弹出输入。 */
 var suisuinianAxisAddingTitle = false;
 window.toggleSuisuinianAxisAddingTitle = function(){
+  if(JinjiContent.hasDraft()){toast("请先发送当前内容");return;}
   suisuinianAxisAddingTitle = !suisuinianAxisAddingTitle;
+  suisuinianComposerOpen=null;suisuinianComposerTarget="";
   render();
   if(suisuinianAxisAddingTitle){ setTimeout(function(){ var t=document.getElementById("suisuinianAxisNewTitle"); if(t)t.focus(); },30); }
 };
 /* 时间轴顶部输入小标题；标题旁的 + 会追加一条平级讨论，记录各自的创建时间。 */
 function suisuinianAxisTitleComposerHtml(topicId){
-  return '<div class="ssn-composer"><div class="ssn-composer-col">'+
-    '<div class="ssn-composer-box" style="display:flex; align-items:center; gap:8px; padding-right:8px; width:20%; min-width:240px; max-width:100%;">'+
-      '<input type="text" id="suisuinianAxisNewTitle" class="ssn-composer-title" style="flex:1; border-bottom:none;" placeholder="写一个小标题，回车添加" onkeydown="if(event.key===\'Enter\'&&!event.isComposing){event.preventDefault();addSuisuinianAxisTitle(\''+topicId+'\');}">'+
-      '<button type="button" class="btn small solid" onclick="addSuisuinianAxisTitle(\''+topicId+'\')">添加</button>'+
-    '</div>'+
-  '</div></div>';
+  var call=ssnCall('addSuisuinianAxisTitle',[topicId]);
+  return '<div class="jinji-content-heading-input"><input type="text" id="suisuinianAxisNewTitle" placeholder="小标题" aria-label="小标题" onkeydown="'+esc('if(event.key==="Escape"){toggleSuisuinianAxisAddingTitle();}else{sendOnEnter(event,function(){'+call+';})}')+'"><button type="button" class="ssn-edit-done" onclick="'+esc(call)+'">发送</button></div>';
 }
 window.addSuisuinianAxisTitle = function(topicId){
   var input = document.getElementById("suisuinianAxisNewTitle");
@@ -7991,29 +8059,28 @@ window.addSuisuinianAxisTitle = function(topicId){
   DATA.suisuinianEntries.push({id:id, topic:topicId, createdAt:now, updatedAt:now, title:title, content:"", images:[], fields:[]});
   suisuinianAxisExpanded[id] = true;
   suisuinianAxisAddingTitle = false;
+  suisuinianComposerOpen = topicId; suisuinianComposerTarget = "group:"+id;
+  suisuinianAxisSelectedTitle="";suisuinianTitleSearch="";
   save(); render();
 };
-window.addSuisuinianMessage = function(topicId){
-  var input = document.getElementById("suisuinianComposer");
-  var titleInput = document.getElementById("suisuinianComposerTitle");
-  var value = (input.value||"").trim();
-  var title = titleInput ? (titleInput.value||"").trim() : "";
-  if(!value && !suisuinianComposerImages.length) return;
-  DATA.suisuinianEntries = DATA.suisuinianEntries || [];
-  var id = uid();
-  var now = new Date().toISOString();
-  var entry = {id:id, topic:topicId, createdAt:now, updatedAt:now, contentEditedAt:now, title:title, content:value, images:suisuinianComposerImages.slice(), fields:[]};
-  if(suisuinianTopicDisplayMode(topicId)==="axis"){
-    var titledRoots = DATA.suisuinianEntries.filter(function(x){return x.topic===topicId && (x.title||"").trim() && !x.parent;});
-    var chosen = document.getElementById("suisuinianComposerGroup");
-    var chosenId = chosen ? chosen.value : (titledRoots.length===1 ? titledRoots[0].id : "");
-    if(chosenId && titledRoots.some(function(x){return x.id===chosenId;})) entry.parent = chosenId;
-  }
+window.addSuisuinianMessage = function(topicId,target){
+  var input=document.getElementById('suisuinianComposer');
+  if(!input) return;
+  target=target==null ? (input.dataset.contentTarget||'') : target;
+  var value=(input.value||'').trim();
+  if(!value&&!suisuinianComposerImages.length) return;
+  DATA.suisuinianEntries=DATA.suisuinianEntries||[];
+  var id=uid(), now=new Date().toISOString();
+  var entry={id:id,topic:topicId,createdAt:now,updatedAt:now,contentEditedAt:now,title:'',content:value,images:suisuinianComposerImages.slice(),fields:[]};
+  if(target.indexOf('group:')===0){
+    var parent=target.slice(6);
+    if(!DATA.suisuinianEntries.some(function(x){return x.id===parent&&x.topic===topicId;}))return;
+    entry.parent=parent;
+  } else if(target.indexOf('tag:')===0){entry.tag=target.slice(4);}
   DATA.suisuinianEntries.push(entry);
-  suisuinianComposerImages = [];
-  suisuinianComposerOpen = null; /* 发送后收回成"+" */
-  suisuinianAxisExpanded[id] = true; /* 新写的这条默认展开，能立刻看到自己写的内容 */
-  save(); render();
+  suisuinianComposerImages=[];suisuinianComposerOpen=null;suisuinianComposerTarget='';
+  suisuinianAxisExpanded[id]=true;
+  save();render();
 };
 /* 留言板最底层改成竖轴：轴上只显示一个很小的标题（没有标题就退回内容前几个字），
    点了才展开看完整内容/图片/编辑删除这些操作；顶部一个搜索框按标题（或者标题为空时按内容）过滤 */
@@ -8022,6 +8089,8 @@ var suisuinianTitleSearch = "";
 /* 仅页面视图状态；不会写入云端数据，不会影响其他展示模式。 */
 var suisuinianAxisSelectedTitle = "";
 window.selectSuisuinianAxisTitle = function(value){
+  if(JinjiContent.hasDraft()){var el=document.getElementById("suisuinianAxisTitlePicker");if(el)el.value=suisuinianAxisSelectedTitle;toast("请先发送当前内容");return;}
+  suisuinianComposerOpen=null;suisuinianComposerTarget="";
   suisuinianAxisSelectedTitle = value || "";
   suisuinianTitleSearch = ""; // 下拉目录与全文搜索是两种独立的定位方式
   if(value && value!=="__ungrouped__") suisuinianAxisExpanded[value] = true;
@@ -8035,6 +8104,8 @@ window.toggleSuisuinianAxisExpand = function(id){
   render();
 };
 window.setSuisuinianTitleSearch = function(value){
+  if(JinjiContent.hasDraft()){var el=document.getElementById("suisuinianAxisSearch");if(el)el.value=suisuinianTitleSearch;toast("请先发送当前内容");return;}
+  suisuinianComposerOpen=null;suisuinianComposerTarget="";
   suisuinianTitleSearch = value||"";
   if(suisuinianTitleSearch.trim()) suisuinianAxisSelectedTitle = ""; // 全文搜索不限当前目录
   render();
@@ -8080,23 +8151,26 @@ var suisuinianComposerTopicId = null;
 /* 留言泡泡形式：新增入口改成一个"+"，点了才展开编辑框（跟标签看板的"+"一个手感）；
    这里记的是当前展开着编辑框的 topicId，没展开就是 null */
 var suisuinianComposerOpen = null;
-window.openSuisuinianComposer = function(topicId){
-  window.__ssnPicking = false;
-  suisuinianComposerOpen = topicId;
-  render();
-  setTimeout(function(){ var t = document.getElementById("suisuinianComposer"); if(t) t.focus(); }, 30);
+window.openSuisuinianComposer = function(topicId,target){
+  target=target||'';
+  var current=document.getElementById('suisuinianComposer');
+  if(current && ((current.value||'').trim()||suisuinianComposerImages.length)){
+    current.focus();return; /* never discard a draft just because another + was clicked */
+  }
+  window.__ssnPicking=false;
+  suisuinianComposerOpen=topicId;suisuinianComposerTarget=target;
+  if(target.indexOf('group:')===0)suisuinianAxisExpanded[target.slice(6)]=true;
+  render();setTimeout(function(){var t=document.getElementById('suisuinianComposer');if(t)t.focus();},30);
 };
-window.__ssnPicking = false; /* 正在选照片（点了📷）的时候别因为输入框失焦就把编辑框收掉 */
-window.ssnComposerBlur = function(){
+window.__ssnPicking = false;
+window.ssnComposerBlur=function(el){
   setTimeout(function(){
-    if(window.__ssnPicking) return;
-    var t = document.getElementById("suisuinianComposer");
-    if(!t || document.activeElement===t) return;
-    if((t.value||"").trim()==="" && !suisuinianComposerImages.length){
-      suisuinianComposerOpen = null;
-      render();
+    if(window.__ssnPicking || !el || document.getElementById('suisuinianComposer')!==el || document.activeElement===el)return;
+    if(!(el.value||'').trim()&&!suisuinianComposerImages.length){
+      suisuinianComposerOpen=null;suisuinianComposerTarget='';
+      if(!el.hasAttribute('data-first-composer'))render();
     }
-  }, 250);
+  },250);
 };
 /* 通用的"+ 点了才出现输入框"新增入口：默认只显示一个"+"（跟标签看板的"+"一个手感），点了展开输入框+添加按钮；
    空着点到外面 / 按 Esc 会收回成"+"，切换页面也会自动收回。inlineAddOpen 记的是当前展开的那个入口的 key */
@@ -8127,6 +8201,7 @@ window.closeSuisuinianComposer = function(){
 };
 var suisuinianFilterHasImage = false;
 window.toggleSuisuinianImageFilter = function(){
+  if(JinjiContent.hasDraft()){toast("请先发送当前内容");return;}
   suisuinianFilterHasImage = !suisuinianFilterHasImage;
   render();
 };
@@ -8137,6 +8212,8 @@ function suisuinianTopicDisplayMode(topicId){
   return (DATA.settings.suisuinianDisplayModeByTopic||{})[topicId] || DATA.settings.suisuinianDisplayMode || "axis";
 }
 window.setSuisuinianDisplayMode = function(topicId, mode){
+  var draft=document.getElementById("suisuinianComposer");if(draft&&((draft.value||"").trim()||suisuinianComposerImages.length)){toast("请先发送当前内容");return;}
+  suisuinianComposerOpen=null;suisuinianComposerTarget="";suisuinianAxisAddingTitle=false;
   DATA.settings.suisuinianDisplayModeByTopic = DATA.settings.suisuinianDisplayModeByTopic || {};
   DATA.settings.suisuinianDisplayModeByTopic[topicId] = mode;
   save(); render();
@@ -8163,76 +8240,12 @@ window.openSuisuinianDisplaySettings = function(topicId){
 };
 function renderSuisuinianBubbleList(msgs){
   var bubbles = msgs.map(function(m){
-    var editingThisMsg = suisuinianEditingMessage===m.id;
-    var taId = "ssnBubbleEdit_"+m.id;
-    /* 正在编辑的时候，发送、加照片这两个按钮直接嵌进编辑框内部的角上（.ssn-editbox），
-       不再摆在文本框外面的那排小字图标旁边；光靠"点别处失焦"或者要记住 Ctrl/Cmd+回车
-       都不够直观，"发送"点一下直接触发失焦，走已有的 onblur 保存逻辑 */
-    var contentHtml = editingThisMsg
-      ? '<div class="ssn-editbox entry-edit-surface">'+
-          '<textarea class="ssn-bubble-edit" id="'+taId+'" autofocus onkeydown="finishEditOnEnter(event,this)" onfocus="window.__ssnPicking=false" onblur="if(!window.__ssnPicking)commitEditSuisuinianMessage(\''+m.id+'\', this.value)">'+esc(m.content)+'</textarea>'+
-          '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="commitEditSuisuinianMessage(\''+m.id+'\',document.getElementById(\''+taId+'\').value)" title="发送">发送</button>'+
-          bookImageAddButtonHtml("suisuinian", m.id, "ssn-addimg-corner")+
-        '</div>'
-      : '<div class="ssn-bubble-content" onclick="startEditSuisuinianMessage(\''+m.id+'\')" title="点击编辑">'+esc(m.content||"（没有内容）")+'</div>';
-    return '<div class="ssn-bubble">'+
-      (editingThisMsg ? '' : JinjiEdit.cornerDelete('deleteSuisuinianMessage('+JSON.stringify(m.id)+')','删除'))+
-      contentHtml+
-      '<div class="ssn-bubble-meta"><span class="ssn-bubble-meta-actions"><span>'+esc(suisuinianTimeLabel(m.createdAt))+'</span>'+
-      bookPhotoBadgeHtml("suisuinian", m.id, m.images)+
-      '</span></div>'+
-    '</div>';
-  }).join('') || '<div class="sub" style="padding:8px 2px">还没有留言，在下面写第一条吧</div>';
+    var editingThisMsg=suisuinianEditingMessage===m.id;
+    var contentHtml=editingThisMsg?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id]))+'" title="点击编辑">'+esc(m.content||'（没有内容）')+'</div>';
+    var photo=bookPhotoBadgeHtml('suisuinian',m.id,m.images);
+    return '<div class="ssn-bubble">'+(editingThisMsg?'':JinjiEdit.cornerDelete(ssnCall('deleteSuisuinianMessage',[m.id]),'删除'))+contentHtml+(photo?'<div class="ssn-bubble-meta">'+photo+'</div>':'')+'</div>';
+  }).join('') || '<div class="sub" style="padding:8px 2px">没有匹配内容</div>';
   return '<div class="card-panel ssn-feed">'+bubbles+'</div>';
-}
-/* ===== 时间轴续写入口（仅沿用旧函数名，保存的是平级记录而非分支） ===== */
-var suisuinianBranchOpen = null; /* 正在写分支的那个小标题 id，没有就是 null */
-window.openSuisuinianBranch = function(parentId){
-  suisuinianBranchOpen = parentId;
-  suisuinianAxisExpanded[parentId] = true;
-  render();
-  setTimeout(function(){ var t = document.getElementById("suisuinianBranchText"); if(t) t.focus(); }, 30);
-};
-window.closeSuisuinianBranch = function(){
-  suisuinianBranchOpen = null;
-  render();
-};
-/* 点了"+"却没写内容就点到别处，多半是误触，编辑框自动收起，不留空框；写了内容的草稿会保留，不会被收掉 */
-window.suisuinianBranchBlur = function(){
-  setTimeout(function(){
-    var t = document.getElementById("suisuinianBranchText");
-    if(!t || document.activeElement===t) return;
-    if((t.value||"").trim()===""){
-      suisuinianBranchOpen = null;
-      render();
-    }
-  }, 250);
-};
-window.addSuisuinianBranch = function(parentId){
-  var all = DATA.suisuinianEntries||[];
-  var parent = all.filter(function(x){return x.id===parentId;})[0];
-  if(!parent) return;
-  var textInput = document.getElementById("suisuinianBranchText");
-  var value = textInput ? (textInput.value||"").trim() : "";
-  if(!value) return;
-  var id = uid();
-  var now = new Date().toISOString();
-  /* 只关联所属小标题，显示仍是同一主轴上的独立时间节点。 */
-  all.push({id:id, topic:parent.topic, parent:parent.id, createdAt:now, updatedAt:now, contentEditedAt:now, title:"", content:value, images:[], fields:[]});
-  suisuinianBranchOpen = null;
-  suisuinianAxisExpanded[id] = true;
-  save(); render();
-};
-function suisuinianBranchComposerHtml(parentId){
-  return '<div class="ssn-composer ssn-axis-branch-composer">'+
-    '<div class="ssn-composer-col"><div class="ssn-composer-box">'+
-      '<div class="ssn-editbox">'+
-        '<textarea id="suisuinianBranchText" placeholder="追加一条讨论…手机换行键换行，点「发送」提交" onblur="suisuinianBranchBlur()" onkeydown="if(event.key===\'Escape\'){closeSuisuinianBranch();}else{sendOnEnter(event,function(){addSuisuinianBranch(\''+parentId+'\');})}"></textarea>'+
-        '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianBranch()">取消</button>'+
-        '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addSuisuinianBranch(\''+parentId+'\')">发送</button>'+
-      '</div>'+
-    '</div></div>'+
-  '</div>';
 }
 function suisuinianDescendantIds(id){
   var all = DATA.suisuinianEntries||[];
@@ -8298,16 +8311,8 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
   }
   function itemHtml(m){
     var editing = suisuinianEditingMessage === m.id;
-    var taId = "ssnBubbleEdit_"+m.id;
-    var displayText = m.content || "";
-    var body = editing
-      ? '<div class="ssn-editbox entry-edit-surface">'+
-          '<textarea class="ssn-bubble-edit" id="'+taId+'" autofocus onkeydown="finishEditOnEnter(event,this)" onfocus="window.__ssnPicking=false" onblur="if(!window.__ssnPicking)commitEditSuisuinianMessage(\''+m.id+'\', this.value)">'+esc(displayText)+'</textarea>'+
-          '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="commitEditSuisuinianMessage(\''+m.id+'\',document.getElementById(\''+taId+'\').value)" title="发送">发送</button>'+
-          bookImageAddButtonHtml("suisuinian",m.id,"ssn-addimg-corner")+
-        '</div>'
-      : '<div class="ssn-bubble-content" onclick="startEditSuisuinianMessage(\''+m.id+'\')" title="点击编辑">'+
-          (displayText ? esc(displayText) : '<span style="color:var(--text-faint)">点击写内容…</span>')+'</div>';
+    var displayText=m.content||'';
+    var body=editing?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id]))+'" title="点击编辑">'+(displayText?esc(displayText):'<span style="color:var(--text-faint)">点击写内容…</span>')+'</div>';
     var pinIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
       '<path d="M16 3l5 5-3 1-3 5v3l-2 2-8-8 2-2h3l5-3z"/><path d="M9 15l-5 6"/></svg>';
     var bubble = '<div class="ssn-bubble'+(m.pinned?' is-pinned':'')+'">'+
@@ -8373,6 +8378,7 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
     }
     if(lastEdited > (lastEditedByGroup[gid]||"")) lastEditedByGroup[gid] = lastEdited;
   });
+  if(!searchQ){subtitles.forEach(function(m){if((!chosen||chosen===m.id)&&!groups[m.id])groups[m.id]=[];});}
   var groupIds = Object.keys(groups).sort(function(a,b){
     var order = (lastEditedByGroup[b]||"").localeCompare(lastEditedByGroup[a]||"");
     return order || String(b).localeCompare(String(a));
@@ -8383,22 +8389,31 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
     var titleHtml = titleEditing
       ? '<input type="text" class="ssn-axis-title-input" value="'+esc(root.title||"")+'" autofocus onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\' && !event.isComposing)this.blur()" onblur="commitSuisuinianMessageTitle(\''+gid+'\', this.value)">'
       : '<span class="ssn-axis-title" ondblclick="event.stopPropagation();startRenameSuisuinianMessageTitle(\''+gid+'\')" title="双击改小标题">'+esc(root.title)+'</span>';
-    var expanded = !!searchQ || chosen===gid || suisuinianAxisExpanded[gid]!==false;
+    var target='group:'+gid, hasRecords=!!titleCounts[gid];
+    var open=ssnComposerIsOpen(root.topic,target);
+    var first=!hasRecords&&!suisuinianComposerOpen&&!suisuinianAxisAddingTitle&&!searchQ&&!suisuinianFilterHasImage&&groupIds.find(function(k){return !titleCounts[k]})===gid;
+    var expanded=!!searchQ||chosen===gid||open||first||suisuinianAxisExpanded[gid]!==false;
     var heading = '<div class="ssn-axis-subtitle">'+
       '<div class="ssn-axis-dot'+(expanded?' expanded':'')+'"></div>'+
       '<div class="ssn-axis-title-row" onclick="toggleSuisuinianAxisExpand(\''+gid+'\')">'+
        titleHtml+'<span class="ssn-axis-count">'+messages.filter(function(m){return !!(m.content||"").trim()||(m.images&&m.images.length);}).length+' 条</span>'+
-       '<button type="button" class="add-circle-btn" onclick="event.stopPropagation();openSuisuinianBranch(\''+gid+'\')" title="在此小标题下追加讨论">+</button>'+
+       (open||first?'':'<span onclick="event.stopPropagation()">'+ssnContentAdd(root.topic,target,'追加讨论')+'</span>')+
       '</div></div>';
     /* 空的原标题记录是小标题本身，不另生成内容空白的气泡。 */
     var bubbles = messages.filter(function(m){
       return m.id!==gid || !!(m.content||"").trim() || !!(m.images&&m.images.length);
     }).map(itemHtml).join('');
-    var composer = suisuinianBranchOpen===gid ? '<div class="ssn-axis-branch-addrow">'+suisuinianBranchComposerHtml(gid)+'</div>' : '';
+    var composer=(open||first)?ssnComposerHtml(root.topic,target,first):'';
     return '<div class="ssn-axis-group" id="ssnAxisGroup_'+esc(gid)+'">'+heading+(expanded?'<div class="ssn-axis-discussions">'+composer+bubbles+'</div>':'')+'</div>';
   }).join('');
   var looseHtml = loose.sort(compare).map(itemHtml).join('');
-  if(looseHtml) looseHtml = '<div id="ssnAxisUngrouped">'+looseHtml+'</div>';
+  var topicId=allMsgs.length?allMsgs[0].topic:suisuinianComposerTopicId;
+  var looseOpen=ssnComposerIsOpen(topicId,'');
+  var looseFirst=!allMsgs.length&&!suisuinianComposerOpen&&!suisuinianAxisAddingTitle&&!searchQ&&!suisuinianFilterHasImage;
+  if(looseHtml||looseOpen||looseFirst||(!groupIds.length&&!searchQ&&!chosen&&!suisuinianAxisAddingTitle)){
+    var add=(looseOpen||looseFirst)?ssnComposerHtml(topicId,'',looseFirst):'<div class="jinji-content-addrow">'+ssnContentAdd(topicId,'','新增讨论')+'</div>';
+    looseHtml='<div id="ssnAxisUngrouped">'+(subtitles.length?'<div class="ssn-axis-title">未分组</div>':'')+add+looseHtml+'</div>';
+  }
   var empty = !groupHtml && !looseHtml ? '<div class="sub" style="padding:8px 2px">'+(searchQ?'没有找到匹配的讨论':'当前目录没有讨论')+'</div>' : '';
   var titlesForMenu = subtitles.slice().sort(function(a,b){
     return (a.title||"").localeCompare(b.title||"", "zh-CN");
@@ -8409,7 +8424,7 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
       return '<option value="'+esc(m.id)+'"'+(chosen===m.id?' selected':'')+'>'+esc(m.title)+'（'+(titleCounts[m.id]||0)+'）</option>';
     }).join('')+
     (hasUngrouped?'<option value="__ungrouped__"'+(chosen==='__ungrouped__'?' selected':'')+'>未分类讨论</option>':'');
-  var toolbar = '<div class="ssn-axis-navigator">'+
+  var toolbar = !allMsgs.length?'':'<div class="ssn-axis-navigator">'+
     '<select id="suisuinianAxisTitlePicker" class="ssn-axis-title-picker" aria-label="按小标题筛选定位" title="选择小标题，直接查看该话题" onchange="selectSuisuinianAxisTitle(this.value)">'+titleOptions+'</select>'+
     '<div class="ssn-axis-content-search"><input type="search" id="suisuinianAxisSearch" class="ssn-axis-search-input" placeholder="搜索小标题或讨论内容" value="'+esc(suisuinianTitleSearch)+'" oninput="setSuisuinianTitleSearch(this.value)"></div>'+
   '</div>';
@@ -8430,12 +8445,11 @@ window.commitEditSuisuinianTagEntry = function(id, value){
   var m = (DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
   value = (value||"").trim();
   if(m){
-    if(!value && !(m.content||"").trim() && !(m.images||[]).length){
+    if(!value && !(m.content||"").trim() && !(m.images||[]).length && !(m.title||"").trim()){
       /* 新建出来还没写内容就直接失焦，这条空气泡不用留着占地方 */
       DATA.suisuinianEntries = DATA.suisuinianEntries.filter(function(x){return x.id!==id;});
     } else {
-      m.content = value;
-      m.updatedAt = new Date().toISOString();
+      if(m.content!==value){m.content=value;m.updatedAt=new Date().toISOString();m.contentEditedAt=m.updatedAt;}
     }
     save();
   }
@@ -8548,26 +8562,16 @@ window.addSuisuinianTagFromManager = function(topicId){
 };
 /* 点这一列的"+"，不弹框，直接在这一列生成一个空气泡并进入就地编辑，跟点已有气泡编辑
    是同一套手感；什么都没写就点别处，这个空气泡自动收掉，不留垃圾 */
-window.addSuisuinianQuickMessage = function(topicId, tagKey){
-  DATA.suisuinianEntries = DATA.suisuinianEntries || [];
-  var id = uid();
-  DATA.suisuinianEntries.push({id:id, topic:topicId, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(), title:"", content:"", images:[], fields:[], tag:tagKey||""});
-  suisuinianTagEditingId = id;
-  save(); render();
-};
+window.addSuisuinianQuickMessage=function(topicId,tagKey){openSuisuinianComposer(topicId,'tag:'+(tagKey||''));};
 function suisuinianTagEntryRowHtml(topicId, m, color){
   var editingThis = suisuinianTagEditingId===m.id;
   var itemStyle = color ? ' style="background:'+color.bg+';border-color:'+color.bg+'"' : '';
   var innerHtml;
   if(editingThis){
     /* 加照片按钮也跟"发送"一样嵌进卡片内部（左下角），不用再去下面那排小图标里找 */
-    innerHtml = '<div class="ssn-editbox entry-edit-surface">'+
-      '<textarea id="ssnTagEdit_'+m.id+'" class="ssn-bubble-edit" autofocus onfocus="window.__ssnPicking=false" onkeydown="finishEditOnEnter(event,this)" onblur="if(!window.__ssnPicking)commitEditSuisuinianTagEntry(\''+m.id+'\', this.value)">'+esc(m.content)+'</textarea>'+
-      '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="commitEditSuisuinianTagEntry(\''+m.id+'\',document.getElementById(\'ssnTagEdit_'+m.id+'\').value)" title="发送">发送</button>'+
-      bookImageAddButtonHtml("suisuinian", m.id, "ssn-addimg-corner")+'</div>';
+    innerHtml=ssnExistingEditor(m,true);
   } else {
-    innerHtml = '<div class="ssn-bubble-content ssn-tag-clamp" data-entry-id="'+m.id+'" onclick="startEditSuisuinianTagEntry(\''+m.id+'\')" title="点击编辑，悬停查看全部">'+esc(m.content||"（没有内容）")+'</div>'+
-      '<div class="ssn-tag-item-date">'+esc(suisuinianShortTimeLabel(m.createdAt))+'</div>';
+    innerHtml = '<div class="ssn-bubble-content ssn-tag-clamp" data-entry-id="'+m.id+'" onclick="startEditSuisuinianTagEntry(\''+m.id+'\')" title="点击编辑，悬停查看全部">'+esc(m.content||"（没有内容）")+'</div>';
   }
   /* 气泡固定大小：没在编辑的时候用固定高度+3行截断；点一下直接就地编辑内容，跟留言板其他
      展现形式一个手感，不弹编辑框。标签只在写的时候选一次，写完不能再改，编辑框里不再带
@@ -8649,13 +8653,16 @@ function renderSuisuinianTagView(topicId, allMsgs){
      "孤儿标签"留言——tag 字段指向一个已经被删掉的标签，哪栏都匹配不上，本来会直接从看板消失，
      内容其实还在，只是找不到了，统一都丢进"未标记"，都处理完这一栏自己消失，不会一直占地方 */
   var hasUntagged = allMsgs.some(function(m){ return suisuinianEntryIsUnfiled(topicId, m); });
-  if(hasUntagged) columns = [{key:"", label:"未标记", color:null}].concat(columns);
+  if(hasUntagged||!cats.length||ssnComposerIsOpen(topicId,"tag:")) columns = [{key:"", label:"未标记", color:null}].concat(columns);
+  var allCount=(DATA.suisuinianEntries||[]).filter(function(m){return m.topic===topicId;}).length;
   var colsHtml = columns.map(function(col){
     var msgs = col.key
       ? allMsgs.filter(function(m){ return m.tag===col.key; })
       : allMsgs.filter(function(m){ return suisuinianEntryIsUnfiled(topicId, m); });
-    var itemsHtml = msgs.map(function(m){ return suisuinianTagEntryRowHtml(topicId, m, col.color); }).join('')
-      || '<div class="sub" style="padding:2px 2px;font-size:11.5px">还没有</div>';
+    var target='tag:'+col.key;
+    var open=ssnComposerIsOpen(topicId,target);
+    var first=!allCount&&!suisuinianComposerOpen&&!suisuinianFilterHasImage&&!suisuinianTitleSearch.trim()&&columns[0]===col;
+    var itemsHtml=(open||first?ssnComposerHtml(topicId,target,first,col.color&&col.color.bg):'')+msgs.map(function(m){return suisuinianTagEntryRowHtml(topicId,m,col.color);}).join('');
     var countHtml = msgs.length ? '<span class="ssn-tag-col-count">'+msgs.length+'</span>' : '';
     var renamingThis = col.color && suisuinianRenamingTagKey===(topicId+"::"+col.key);
     /* 拖动排序的抓手直接放在标签名胶囊本身上（不再单独摆一个 ⠿ 小图标）——抓哪儿拖不明显，
@@ -8670,7 +8677,7 @@ function renderSuisuinianTagView(topicId, allMsgs){
     /* 加内容的"+"紧贴标签小标题摆在同一行（就一个"+"，不写"添加内容"四个字），颜色跟标签胶囊
        同色——内容多了要往下滑很远才能加一条，这样不用滑到最下面。"未标记"这一栏本身不能手动
        加内容（加内容要选具体标签，去别的栏加），只用来看老内容，所以没有这个按钮。 */
-    var addBtnHtml = col.key ? '<button type="button" class="ssn-tag-col-addbtn" style="background:'+col.color.strong+'" onclick="addSuisuinianQuickMessage(\''+topicId+'\',\''+col.key+'\')" title="在这里加一条">+</button>' : '';
+    var addBtnHtml=open||first?'':ssnContentAdd(topicId,target,'新增内容',{kind:'tag',color:col.color&&col.color.strong});
     /* 标签列顺序能拖动调整，跟日志/碎碎念分类目录、分类看板那几处"拖动排序"是同一套通用
        机制（genericDragStart/Drop，按 modCat:标签所在的 moduleId 这个 scope 去重排
        DATA.moduleCategories），标签列本身存的就是 moduleCategories，直接复用不用另写一遍。
@@ -8694,7 +8701,7 @@ function renderSuisuinianTopicBoard(topicId){
     return '<div class="module-head"><div><h2>没找到这个子主题</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
       '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
   }
-  if(suisuinianComposerTopicId !== topicId){ suisuinianComposerImages = []; suisuinianComposerTopicId = topicId; suisuinianComposerOpen = null; suisuinianAxisSelectedTitle = ""; }
+  if(suisuinianComposerTopicId !== topicId){ suisuinianComposerImages = []; suisuinianComposerTopicId = topicId; suisuinianComposerOpen = null; suisuinianComposerTarget=""; suisuinianAxisAddingTitle=false; suisuinianAxisSelectedTitle = ""; }
   DATA.settings.bookSortAsc = DATA.settings.bookSortAsc || {};
   var sortAsc = !!DATA.settings.bookSortAsc.suisuinian;
   var allMsgs = (DATA.suisuinianEntries||[]).filter(function(e){return e.topic===topicId;})
@@ -8702,6 +8709,7 @@ function renderSuisuinianTopicBoard(topicId){
       var d = (a.createdAt||"").localeCompare(b.createdAt||"");
       return sortAsc ? d : -d;
     });
+  var firstComposer = allMsgs.length===0;
   var msgs = allMsgs;
   if(suisuinianFilterHasImage) msgs = msgs.filter(function(m){ return m.images && m.images.length; });
   var searchQ = suisuinianTitleSearch.trim().toLowerCase();
@@ -8716,40 +8724,12 @@ function renderSuisuinianTopicBoard(topicId){
   var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="closeItemTab(null,\'suisuinianTopic:'+topicId+'\')">‹ 返回</button></div>';
   return backBar+
     '<div class="module-head"><div>'+titleHtml+
-    '<div class="sub">'+(mode==="axis"?'同一话题的讨论按时间从新到旧排列，置顶优先。':'留言板形式，按时间'+(sortAsc?"升序":"降序")+'排列。')+'</div></div>'+
-    '<div class="row-actions">'+
-    '<button class="btn small '+(suisuinianFilterHasImage?"solid":"ghost")+'" onclick="toggleSuisuinianImageFilter()">'+(suisuinianFilterHasImage?"✓ 只看有图":"筛选：只看有图")+'</button>'+
-    (mode==="axis" ? '' : '<button class="btn ghost small" onclick="toggleBookSort(\'suisuinian\')">'+(sortAsc?"↑ 升序":"↓ 降序")+'</button>')+
-    suisuinianModeSwitchHtml(topicId)+
-    '</div></div>'+
-    (mode==="axis" ? '<div class="ssn-axis-newtitle-row">'+
-      '<button type="button" class="btn ghost small" onclick="toggleSuisuinianAxisAddingTitle()">'+(suisuinianAxisAddingTitle?'取消新增小标题':'＋ 新增小标题')+'</button>'+
-      (suisuinianAxisAddingTitle ? suisuinianAxisTitleComposerHtml(topic.id) : '')+
-    '</div>' : '')+
-    (mode==="tag" ? '' : ((mode==="bubble" || mode==="axis") && suisuinianComposerOpen!==topic.id)
-      ? '<div style="margin:10px 0 14px; display:flex; justify-content:flex-end"><button type="button" class="ssn-tag-col-addbtn ssn-bubble-plus" style="background:var(--accent)" onclick="openSuisuinianComposer(\''+topic.id+'\')" title="新增一条留言">+</button></div>' :
-    /* 发送、加照片这两个按钮以前一个在框左边、一个在框右边，跟编辑态的留言不是一个手感；
-       现在统一嵌进编辑框内部的角上（.ssn-editbox），跟泡泡/标签编辑时的位置、样式一致 */
-    '<div class="ssn-composer">'+
-      '<div class="ssn-composer-col">'+
-        suisuinianComposerImageGalleryHtml()+
-        '<div class="ssn-composer-box">'+
-          /* 每条讨论不另加小标题，多组标题时可选所属分组。 */
-          (mode==="axis" ? (function(){
-            var roots = (DATA.suisuinianEntries||[]).filter(function(x){return x.topic===topic.id && (x.title||"").trim() && !x.parent;});
-            return roots.length>1 ? '<select id="suisuinianComposerGroup" class="ssn-composer-title" aria-label="讨论所属小标题"><option value="">不归入小标题</option>'+roots.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>';}).join('')+'</select>' : '';
-          })() : '')+
-          /* 发送框统一 Enter 发送、Shift+Enter 换行；支持点「发送」按钮。 */
-          '<div class="ssn-editbox">'+
-            '<textarea id="suisuinianComposer"'+((mode==="bubble" || mode==="axis") ? ' onblur="ssnComposerBlur()" onfocus="window.__ssnPicking=false"' : '')+' placeholder="写点什么…手机用换行键换行，点「发送」提交" onkeydown="sendOnEnter(event,function(){addSuisuinianMessage(\''+topic.id+'\');})"></textarea>'+
-            ((mode==="bubble" || mode==="axis") ? '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeSuisuinianComposer()">取消</button>' : '')+
-            '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addSuisuinianMessage(\''+topic.id+'\')">发送</button>'+
-            '<label class="book-img-add-icon ssn-addimg-corner" title="添加照片" onmousedown="window.__ssnPicking=true" ontouchstart="window.__ssnPicking=true">📷<input type="file" accept="image/*" onchange="uploadSuisuinianComposerImage(this)"></label>'+
-          '</div>'+
-        '</div>'+
-      '</div>'+
-    '</div>')+
-    bodyHtml;
+    '</div><div class="row-actions">'+
+    (allMsgs.length?'<button class="btn small '+(suisuinianFilterHasImage?'solid':'ghost')+'" onclick="toggleSuisuinianImageFilter()">'+(suisuinianFilterHasImage?'✓ 只看有图':'只看有图')+'</button>':'')+
+    (mode!=='axis'&&allMsgs.length?'<button class="btn ghost small" onclick="toggleBookSort(\'suisuinian\')">'+(sortAsc?'↑ 升序':'↓ 降序')+'</button>':'')+suisuinianModeSwitchHtml(topicId)+'</div></div>'+
+    (mode==='axis'?'<div class="ssn-axis-newtitle-row">'+(suisuinianAxisAddingTitle?suisuinianAxisTitleComposerHtml(topicId):'<button type="button" class="btn ghost small" onclick="toggleSuisuinianAxisAddingTitle()">＋ 小标题</button>')+'</div>':'')+
+    (mode==='bubble'?(firstComposer||ssnComposerIsOpen(topicId,'')?ssnComposerHtml(topicId,'',firstComposer):'<div class="jinji-content-addrow">'+ssnContentAdd(topicId,'','新增内容')+'</div>'):'')+
+    (firstComposer&&mode==='bubble'?'':bodyHtml);
 }
 window.toggleBookSort = function(moduleId){
   DATA.settings.bookSortAsc = DATA.settings.bookSortAsc || {};
@@ -8918,7 +8898,8 @@ function renderBookDetailPage(moduleId, id){
     catOptions.map(function(o){ return '<option value="'+esc(o.value)+'" '+(o.value===(sel.category||"")?"selected":"")+'>'+esc(o.label)+'</option>'; }).join('')+
     '</select>';
   /* 不用弹窗表单编辑，点进来就是标题/日期/分类/正文全部直接可编辑，跟写文档一样，失焦自动保存 */
-  return '<div class="module-head"><div>'+
+  var backBar = moduleId==="journal" ? '<div class="cat-back-bar"><button type="button" class="btn ghost small" onclick="'+esc(ssnCall('openItemTab',['bookCategory','journal::'+(sel.category||'')])+';'+ssnCall('closeItemTab',[null,'journal:'+sel.id]))+'">‹ 返回</button></div>' : '';
+  return backBar+'<div class="module-head"><div>'+
     (moduleId==="journal"
       ? '<h2 title="标题在列表里双击修改">'+esc(sel.title||"未命名")+'</h2>'
       : '<input type="text" class="book-detail-title" placeholder="标题" value="'+esc(sel.title||"")+'" onchange="updateBookField(\''+moduleId+'\',\''+sel.id+'\',\'title\',this.value)">')+
@@ -8965,13 +8946,14 @@ window.closeJournalComposer = function(){
   render();
 };
 /* 空着、也没传图就点到外面，自动收回成"+"（跟碎碎念一致）；正在选照片时不收 */
-window.journalComposerBlur = function(){
+window.journalComposerBlur = function(el){
   setTimeout(function(){
     if(window.__ssnPicking) return;
     var t = document.getElementById("journalComposer");
-    if(!t || document.activeElement===t) return;
+    if(!t || t!==el || document.activeElement===t) return;
     if((t.value||"").trim()==="" && !journalComposerImages.length){
       journalComposerOpen = null;
+      if(t.hasAttribute("data-first-composer")) return; /* 第一条输入框常驻 */
       render();
     }
   }, 250);
@@ -8992,9 +8974,16 @@ function journalComposerKeepDraft(change){
   if(nd) nd.value = v;
 }
 window.uploadJournalComposerImage = function(input){
-  var file = input.files[0]; if(!file) return;
+  var file = input.files[0]; if(!file){window.__ssnPicking=false;return;}
+  var source=document.getElementById("journalComposer"), entry=source&&source.dataset.entryId;
   readImageFileAsDataUrl(file, function(dataUrl){
-    journalComposerKeepDraft(function(){ journalComposerImages.push(dataUrl); });
+    window.__ssnPicking=false;
+    var current=document.getElementById("journalComposer");if(!current||current.dataset.entryId!==entry)return;
+    journalComposerKeepDraft(function(){
+      journalComposerImages.push(dataUrl);
+      var draft = document.getElementById("journalComposer");
+      if(draft && draft.dataset.firstComposer) journalComposerOpen = draft.dataset.entryId;
+    });
   });
 };
 window.removeJournalComposerImage = function(idx){
@@ -9011,20 +9000,10 @@ window.addJournalChapterFromComposer = function(entryId){
   journalComposerOpen = null; /* 发送后收回成"+" */
   save(); render();
 };
-function journalComposerHtml(entryId){
-  return '<div class="ssn-composer">'+
-    '<div class="ssn-composer-col">'+
-      journalComposerGalleryHtml()+
-      '<div class="ssn-composer-box">'+
-        '<div class="ssn-editbox">'+
-          '<textarea id="journalComposer" placeholder="写这一段…手机用换行键换行，点「发送」提交" onblur="journalComposerBlur()" onfocus="window.__ssnPicking=false" onkeydown="sendOnEnter(event,function(){addJournalChapterFromComposer(\''+entryId+'\');})"></textarea>'+
-          '<button type="button" class="ssn-edit-done ssn-cancel-corner" onclick="closeJournalComposer()">取消</button>'+
-          '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="addJournalChapterFromComposer(\''+entryId+'\')">发送</button>'+
-          '<label class="book-img-add-icon ssn-addimg-corner" title="添加照片" onmousedown="window.__ssnPicking=true" ontouchstart="window.__ssnPicking=true">📷<input type="file" accept="image/*" onchange="uploadJournalComposerImage(this)"></label>'+
-        '</div>'+
-      '</div>'+
-    '</div>'+
-  '</div>';
+function journalComposerHtml(entryId,firstComposer){
+  var send=ssnCall('addJournalChapterFromComposer',[entryId]);
+  var focus='window.__ssnPicking=false;journalComposerOpen='+JSON.stringify(entryId);
+  return JinjiContent.composer({id:'journalComposer',long:true,className:'book-content-edit',send:send,photo:JinjiContent.photoPicker('uploadJournalComposerImage(this)'),gallery:journalComposerGalleryHtml(),attrs:JinjiContent.attrs('journalComposer',send,'journalComposerBlur(this)',focus,firstComposer,' data-entry-id="'+esc(entryId)+'"')});
 }
 /* 文章板块：默认只读。点击正文就地编辑；完成后只替换这一张卡的文字，
    不做全站 render()，避免整页重绘导致「发送」卡顿。 */
@@ -9087,29 +9066,24 @@ function renderJournalChapters(entryId){
     var taId = "bookChapterEdit_"+entryId+"_"+ch.id;
     /* 文章也采用碎碎念的「点击正文进入编辑」模式：
        浏览时右上角删除，编辑时右上角发送、左下角照片。 */
-    return '<div class="book-chapter" id="journalCard_'+entryId+'_'+ch.id+'" data-entry-id="'+entryId+'" data-chapter-id="'+ch.id+'">'+
-      JinjiEdit.cornerDelete('deleteJournalChapter('+JSON.stringify(entryId)+','+JSON.stringify(ch.id)+')','删除')+
-      '<div class="book-chapter-head">'+
-        '<span class="ssn-bubble-meta-actions"><span class="muted" style="font-size:11px">'+esc(suisuinianTimeLabel(ch.createdAt))+'</span>'+
-        bookPhotoBadgeHtml("journalChapter", entryId+"::"+ch.id, ch.images)+
-        '</span>'+
-      '</div>'+
-      '<div class="book-chapter-preview" onclick="startJournalChapterEdit(\''+entryId+'\',\''+ch.id+'\')" title="点击编辑">'+(ch.content?esc(ch.content):'<span class="muted">点击写这一段…</span>')+'</div>'+
-      '<div class="ssn-editbox entry-edit-surface">'+
-        '<textarea id="'+taId+'" class="book-chapter-content" placeholder="写这一段…" onkeydown="sendOnEnter(event,function(){finishJournalChapterEdit(\''+entryId+'\',\''+ch.id+'\');})" onchange="updateJournalChapterContent(\''+entryId+'\',\''+ch.id+'\',this.value)">'+esc(ch.content||"")+'</textarea>'+
-        '<button type="button" class="ssn-edit-done ssn-send-corner" onclick="finishJournalChapterEdit(\''+entryId+'\',\''+ch.id+'\')" title="发送">发送</button>'+
-        bookImageAddButtonHtml("journalChapter", entryId+"::"+ch.id, "ssn-addimg-corner")+
-      '</div>'+
-    '</div>';
+    var finish=ssnCall('finishJournalChapterEdit',[entryId,ch.id]);
+    var change='updateJournalChapterContent('+JSON.stringify(entryId)+','+JSON.stringify(ch.id)+',this.value)';
+    var photo=bookPhotoBadgeHtml('journalChapter',entryId+'::'+ch.id,ch.images);
+    return '<div class="book-chapter jinji-content-journal" id="journalCard_'+entryId+'_'+ch.id+'" data-entry-id="'+entryId+'" data-chapter-id="'+ch.id+'">'+
+      JinjiEdit.cornerDelete(ssnCall('deleteJournalChapter',[entryId,ch.id]),'删除')+
+      '<div class="book-chapter-preview" onclick="'+esc(ssnCall('startJournalChapterEdit',[entryId,ch.id]))+'" title="点击编辑">'+(ch.content?esc(ch.content):'<span class="muted">点击写这一段…</span>')+'</div>'+
+      JinjiContent.editor({id:taId,long:true,className:'book-chapter-content',value:ch.content,send:finish,attrs:' onkeydown="'+esc('sendOnEnter(event,function(){'+finish+';})')+'" onchange="'+esc(change)+'"',photo:bookImageAddButtonHtml('journalChapter',entryId+'::'+ch.id,'ssn-addimg-corner')})+
+      (photo?'<div class="ssn-bubble-meta">'+photo+'</div>':'')+'</div>';
   }).join('') || '<div class="sub" style="padding:10px 2px">还没有内容，点上方的「+」写第一段</div>';
   var filterBtn = '<button class="btn small '+(bookFilterHasImage[sortKey]?"solid":"ghost")+'" onclick="toggleBookImageFilter(\''+sortKey+'\')">'+(bookFilterHasImage[sortKey]?"✓ 只看有图":"筛选：只看有图")+'</button>';
   var sortBtn = '<button class="btn small ghost" onclick="toggleBookSort(\''+sortKey+'\')">'+(sortAsc?"↑ 升序":"↓ 降序")+'</button>';
-  var addArea = (journalComposerOpen!==entryId)
-    ? '<div style="margin:10px 0 14px; display:flex; justify-content:flex-end"><button type="button" class="add-circle-btn" onclick="openJournalComposer(\''+entryId+'\')" title="新增一段">+</button></div>'
-    : journalComposerHtml(entryId);
-  return '<div class="row-actions" style="margin-bottom:12px">'+filterBtn+sortBtn+'</div>'+
+  var firstComposer = entry.chapters.length===0;
+  var addArea = (!firstComposer && journalComposerOpen!==entryId)
+    ? '<div class="jinji-content-addrow">'+JinjiContent.plus(ssnCall('openJournalComposer',[entryId]),'新增一段')+'</div>' 
+    : journalComposerHtml(entryId, firstComposer);
+  return (firstComposer?'':'<div class="row-actions" style="margin-bottom:12px">'+filterBtn+sortBtn+'</div>')+
     addArea+
-    '<div class="book-chapters">'+blocks+'</div>';
+    (firstComposer ? '' : '<div class="book-chapters">'+blocks+'</div>');
 }
 function renderMemorialSection(){
   var items = DATA.memorialEvents;
