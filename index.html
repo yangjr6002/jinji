@@ -1591,6 +1591,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 #dailyMoodSection{min-width:0;max-width:100%;padding-left:22px;margin-top:2px;position:relative;}
 #dailyMoodSection .module-head{align-items:center;margin-bottom:6px;flex-wrap:nowrap;}
 #dailyMoodSection .module-head h2{margin:0;}
+#dailyMoodSection .jinji-content-page-title{flex:1 1 auto;}
 .dm-tools{display:flex;align-items:center;gap:6px;}
 .dm-tool{border:0;background:none;color:var(--text-faint);font:inherit;font-size:11px;padding:4px 6px;border-radius:5px;white-space:nowrap;}
 .dm-tool:hover{color:var(--accent);background:var(--surface-2);}
@@ -1667,6 +1668,15 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .jinji-content-editor .ssn-send-corner{top:7px;right:7px;}
 .jinji-content-editor .ssn-addimg-corner{bottom:6px;left:8px;}
 .jinji-content-addrow{display:flex;justify-content:flex-end;margin:6px 0 10px;}
+.jinji-content-pagehead .module-head{align-items:center;}
+.jinji-page-head .title-row{margin-bottom:0;}
+.jinji-page-head .jinji-page-title-input{font-size:20px;font-weight:600;width:100%;max-width:100%;box-sizing:border-box;padding:0 3px;}
+.jinji-page-head .row-actions{gap:6px;}
+.jinji-page-head .row-actions>*,.jinji-content-addrow .travel-topregion-actions{max-width:100%;}
+@media(max-width:600px){.jinji-page-head .module-head{gap:8px 12px;}.jinji-page-head .row-actions{min-width:0;}.jinji-page-head .jinji-page-title-input{font-size:20px;}}
+.jinji-content-pagehead .jinji-content-page-title{flex:1 1 140px;min-width:0;overflow-wrap:anywhere;}
+.jinji-content-pagehead .row-actions{flex-wrap:wrap;align-items:center;justify-content:flex-end;max-width:100%;margin-left:auto;}
+.jinji-content-addrow>*{max-width:100%;min-width:0;}
 .jinji-content-heading-input{display:flex;align-items:center;gap:6px;max-width:100%;}
 .jinji-content-heading-input input{min-width:0;width:150px;max-width:65vw;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-2);padding:5px 8px;color:var(--text);font:inherit;font-size:12px;}
 .ssn-tag-col .jinji-content-compose{margin:0;}
@@ -2962,6 +2972,7 @@ window.go = function(view){
   if(VIEW==="home" && view!=="home") homeScrollY = window.scrollY;
   VIEW = view;
   if(view==="home"){
+    activeTabKey = null;
     timelineFilter = "all"; /* 具体类别现在是独立标签页，首页时间轴板块只保留"全部"总览 */
     document.getElementById("crumb").textContent = "首页";
     document.getElementById("crumb").onclick = null;
@@ -3547,7 +3558,7 @@ function renderDailyMood(){
   if(today<start)start=today;
   var d=dmParseDate(start), end=new Date(d);end.setFullYear(end.getFullYear()+1);
   while(dmDateKey(end)<=today)end.setFullYear(end.getFullYear()+1);
-  var html='<section id="dailyMoodSection"><div class="module-head"><div class="title-row"><h2>'+esc(labelFor("dailyMood"))+'</h2><button type="button" class="title-edit-btn" onclick="editSectionLabel(\'dailyMood\')" title="重命名">✎</button></div><div class="dm-tools"><button type="button" class="dm-tool" onclick="dmClosePopup();dmScrollToDay()">今天</button><button type="button" class="dm-tool dm-gear" onclick="dmOpenSettings(this)" aria-label="情绪设置" title="情绪设置">⚙</button></div></div><div class="dm-card"><div class="dm-scroll" id="dmScroll"><div class="dm-track">';
+  var html='<section id="dailyMoodSection">'+jinjiPageHead(jinjiModuleTitle('dailyMood'),'','<div class="dm-tools"><button type="button" class="dm-tool" onclick="dmClosePopup();dmScrollToDay()">今天</button><button type="button" class="dm-tool dm-gear" onclick="dmOpenSettings(this)" aria-label="情绪设置" title="情绪设置">⚙</button></div>')+'<div class="dm-card"><div class="dm-scroll" id="dmScroll"><div class="dm-track">';
   var lastMonth='';
   for(;d<end;d.setDate(d.getDate()+1)){
     var date=dmDateKey(d),month=date.slice(0,7);
@@ -4968,14 +4979,12 @@ function renderCategoryFolders(moduleId, items, getCatKey, opts){
 }
 /* addBtnHtml：紧贴分类名字本身摆的"+新增xx"按钮（小号、ghost 样式，跟碎碎念标签栏那个"+ 添加标签"一个风格）；
    "⚙ 管理分类"位置不动，还是钉在整排最右边——两者用各自的 flex 容器分开处理，互不影响。 */
-function categoryBackBar(moduleId, onBackFn, manageTitle, addBtnHtml){
-  var cats = getModuleCategories(moduleId);
-  var curKey = moduleCatView[moduleId] || "";
-  var current = cats.filter(function(c){return c.key===curKey;})[0];
-  var label = current ? current.label : uncategorizedLabel(moduleId);
-  return '<div class="cat-back-bar"><button class="btn ghost small" onclick="'+(onBackFn||("exitModuleCategory('"+moduleId+"')"))+'">‹ 返回</button>'+
-    '<span class="cat-back-label-wrap"><span class="cat-back-label">'+esc(label)+'</span>'+(addBtnHtml||"")+'</span>'+
-    '<button class="gear-btn" onclick="manageModuleCategories(\''+moduleId+'\',\''+(manageTitle?manageTitle.replace(/'/g,""):"")+'\')" title="管理分类">⚙</button></div>';
+function categoryBackBar(moduleId, onBackFn, manageTitle, addBtnHtml, toolsHtml){
+  var cats=getModuleCategories(moduleId),curKey=moduleCatView[moduleId]||'';
+  var current=cats.filter(function(c){return c.key===curKey;})[0];
+  var label=current?current.label:uncategorizedLabel(moduleId);
+  var gear='<button class="gear-btn" onclick="'+esc(ssnCall('manageModuleCategories',[moduleId,manageTitle||'']))+'" title="管理分类">⚙</button>';
+  return jinjiPageHead('<h2>'+esc(label)+'</h2>',onBackFn||ssnCall('exitModuleCategory',[moduleId]),(toolsHtml||'')+gear)+jinjiPageAddRow(addBtnHtml);
 }
 
 function tlCategory(key){
@@ -5636,11 +5645,9 @@ function renderTravelDetailView(id, returnAction){
   var t=travelRecordGet(id);if(!t)return "";
   var title=(travelTagRenamingId===id)
     ? '<input class="travel-tag-rename-input travel-detail-title-input" value="'+esc(t.keyword||"")+'" onkeydown="if(event.key===\'Enter\')this.blur();" onblur="commitRenameTravelTag(\''+id+'\',this.value)">'
-    : '旅行记录';
+    : esc(t.keyword||'旅行记录');
   return '<section class="travel-detail-view">'+
-    '<div class="cat-back-bar"><button type="button" class="btn ghost small" onclick="'+returnAction+'">‹ 返回地点列表</button>'+
-    '<span class="cat-back-label">'+title+'</span>'+
-    '<button type="button" class="btn ghost small" style="margin-left:auto" onclick="refreshTravelGeo(\''+id+'\')" title="仅手动修改地图坐标；取消或失败均保留原位置">📍 重新定位</button></div>'+
+    jinjiPageHead('<h2>'+title+'</h2>',returnAction,'<button type="button" class="btn ghost small" onclick="'+esc(ssnCall('refreshTravelGeo',[id]))+'" title="仅手动修改地图坐标；取消或失败均保留原位置">📍 重新定位</button>')+
     '<div class="travel-journal-zone">'+renderTravelRecordCard(id)+'</div>'+
   '</section>';
 }
@@ -5884,7 +5891,7 @@ function travelAddButtonHtml(kind){
   if(kind==="sgplace")return '<button type="button" class="travel-heading-link" onclick="startAddTravelTag(\'sgplace\')" title="在当前地区下添加具体地点">＋ 添加地点</button>';
   if(kind==="subplace")return '<button type="button" class="travel-heading-link" onclick="startAddTravelTag(\'subplace\')" title="在当前地点下增加下一层">＋ 添加下级地点</button>';
   if(kind==="city")return '<button type="button" class="travel-heading-link" onclick="startAddTravelTag(\'city\')" title="在当前国家或省份下增加城市">＋ 添加城市</button>';
-  return '<button type="button" class="gear-btn" onclick="startAddTravelTag(\''+kind+'\')" title="添加地点">+</button>';
+  return JinjiContent.plus(ssnCall('startAddTravelTag',[kind]),'添加地点');
 }
 /* 文件夹标签（省/市/区县/镇，点了往下钻一级）右上角悬浮出现一个小叉，删掉这个文件夹连带里面所有地点 */
 window.deleteTravelFolder = function(kind, segment, event){
@@ -6060,10 +6067,7 @@ function renderTravelSection(items){
     var directRoot=path.length===1 && travelDirectRoot(kind,path[0]);
     var addKind=directRoot ? "sgplace" : (path.length===1 ? "city" : "subplace");
     var recordBtn='<button type="button" class="travel-heading-link" onclick="openTravelRecord(\''+recordId+'\')" title="进入当前地点的旅行记录（最后一层）">记录旅行</button>';
-    var bar='<div class="cat-back-bar travel-topregion-bar">'+
-      '<button type="button" class="btn ghost small" onclick="exitTravelPathLevel()">‹ 返回</button>'+
-      '<span class="cat-back-label">'+esc(path[path.length-1])+'</span>'+
-      '<span class="travel-topregion-actions">'+travelAddButtonHtml(addKind)+recordBtn+'</span></div>';
+    var bar=jinjiPageHead('<h2>'+esc(path[path.length-1])+'</h2>','exitTravelPathLevel()','<span class="travel-topregion-actions">'+recordBtn+'</span>')+jinjiPageAddRow('<span class="travel-topregion-actions">'+travelAddButtonHtml(addKind)+'</span>');
     if(travelFolderEntryCreated){travelFolderEntryCreated=false;save();}
     // 当前地点只有已经填写过旅行信息，才在本层同步展示同一张记录卡。
     // 有无下级地点都不影响显示（例如泗洪县下仍有双沟镇）；纯空白节点不显示。
@@ -6368,20 +6372,10 @@ function renderTimelineSection(){
   var granularity = tv.granularity;
   var isAll = timelineFilter==="all";
 
-  var head = '<div class="module-head"><div><div class="title-row"><h2>'+esc(labelFor("timeline"))+'</h2>'+
-    '<button class="title-edit-btn" onclick="editSectionLabel(\'timeline\')" title="重命名">✎</button></div>'+
-    '<div class="sub">'+(isAll
-      ? '"全部"是一张坐标图：横轴是时间和你的年纪，纵轴是各个类别，一眼看到某个年纪各方面都发生了什么。点某个类别单独看，会变成可以展开的树状轴。'
-      : timelineFilter==="travel"
-        ? ''
-        : ('按'+(granularity==="month"?"年月":"年份")+'排列，同一'+(granularity==="month"?"月":"年")+'有多条经历会像树状图一样展开分支；日期写法不用统一（97/6/10、2024年3月都行），会自动按真实时间排序。点叶子直接弹出编辑浮窗；各个类别筛选的横向/竖向、年/月设置互不影响。'))+
-    '</div></div>'+
-    '<div style="display:flex; gap:6px;">'+
-    (timelineFilter==="travel" ? '' : '<button class="btn ghost small tl-orient-btn" onclick="toggleTimelineGranularity()" title="切换年/月颗粒度（只影响当前筛选）">'+(granularity==="month"?"月":"年")+'</button>')+
-    (isAll || timelineFilter==="travel" ? '' : '<button class="btn ghost small tl-orient-btn" onclick="toggleTimelineOrientation()" title="切换横向/竖向（只影响当前筛选）">'+(orientation==="vertical"?"↔":"↕")+'</button>')+
-    (isAll ? '' : '<button type="button" class="add-circle-btn" onclick="editTimelineEntry()" title="添加经历">+</button>')+
-    '</div>'+
-  '</div>';
+  var tools=(timelineFilter==="travel" ? '' : '<button class="btn ghost small tl-orient-btn" onclick="toggleTimelineGranularity()" title="切换年/月颗粒度（只影响当前筛选）">'+(granularity==="month"?"月":"年")+'</button>')+
+    (isAll || timelineFilter==="travel" ? '' : '<button class="btn ghost small tl-orient-btn" onclick="toggleTimelineOrientation()" title="切换横向/竖向（只影响当前筛选）">'+(orientation==="vertical"?"↔":"↕")+'</button>');
+  var add=isAll?'':JinjiContent.plus('editTimelineEntry()','添加经历');
+  var head=jinjiPageHead(VIEW==='home'?jinjiModuleTitle('timeline'):'<h2>'+esc(isAll?labelFor('timeline'):tlCategory(timelineFilter).label)+'</h2>',VIEW==='home'?'':'jinjiPageReturnHome()',tools);
 
   var filterRow = '<div class="tl-filter-row">'+
     '<span class="tl-filter-chip'+(timelineFilter==="all"?" active":"")+'" onclick="setTimelineFilter(\'all\')">全部</span>'+
@@ -6409,7 +6403,8 @@ function renderTimelineSection(){
       : '<div class="hz-detail-hint">还没有记录，点击'+(orientation==="vertical"?'下方':'时间轴上')+'的「+」添加第一段经历</div>';
   }
 
-  return head + filterRow + axis + hint;
+  if(timelineFilter==="travel" && (travelDetailOpenId || (moduleCatView.travel_path_kind && (moduleCatView.travel_path||[]).length))) return axis;
+  return head + filterRow + (VIEW==='home'?'':jinjiPageAddRow(add)) + axis + hint;
 }
 /* ---- "全部"视图：横轴是时间(年份+对应年纪)，纵轴是各个类别，格子里是那一年那个类别发生的事 ---- */
 function familyBirthYear(){
@@ -6741,8 +6736,7 @@ window.openWorldMapTab = function(){ openItemTab("worldmap", "map"); };
 function renderItemDetailPage(){
   var tab = findTab(activeTabKey);
   if(!tab){
-    return '<div class="module-head"><div><h2>没找到这个内容</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这个内容</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   if(tab.type==="worldmap") return renderWorldMapPage();
   if(tab.type==="timelineCategory"){ timelineFilter = tab.id; return renderTimelineSection(); }
@@ -6754,25 +6748,19 @@ function renderItemDetailPage(){
   if(tab.type==="bookCategory") return renderBookCategoryEntries(tab.id);
   if(tab.type==="suisuinianTopic") return renderSuisuinianTopicBoard(tab.id);
   if(tab.type==="customitem") return renderCustomItemDetailPage(tab.extra.boardId, tab.id);
-  return '<div class="module-head"><div><h2>未知内容</h2></div></div>';
+  return jinjiPageHead('<h2>未知内容</h2>','jinjiPageReturnHome()','','‹ 返回首页');
 }
 function renderTimelineDetailPage(id){
   var sel = DATA.lifeTimeline.filter(function(x){return x.id===id;})[0];
   if(!sel){
-    return '<div class="module-head"><div><h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   var cat = tlCategory(sel.category||"other");
   var fieldRows = (sel.fields||[]).map(function(f){
     return '<tr><th>'+esc(f.label||"—")+'</th><td>'+esc(f.value||"—")+'</td></tr>';
   }).join('');
-  return '<div class="module-head"><div>'+
-    '<h2>'+esc(sel.keyword||"未命名经历")+'</h2>'+
-    '<div class="sub">'+esc(sel.date||"—")+(sel.dateEnd?(' ~ '+esc(sel.dateEnd)):'')+' · <span style="color:'+cat.color+'">'+esc(cat.label)+'</span></div>'+
-    '</div><div class="row-actions">'+
-    '<button class="btn ghost" onclick="editTimelineEntry(\''+sel.id+'\')">编辑</button>'+
-    '<button class="mini-del" onclick="deleteTimelineEntry(\''+sel.id+'\')" title="删除">✕</button>'+
-    '</div></div>'+
+  return jinjiPageHead('<h2>'+esc(sel.keyword||"未命名经历")+'</h2><div class="sub">'+esc(sel.date||"—")+(sel.dateEnd?(' ~ '+esc(sel.dateEnd)):'')+' · <span style="color:'+cat.color+'">'+esc(cat.label)+'</span></div>',jinjiPageBackCall('timelineCategory',sel.category||'other','timeline:'+sel.id),
+    '<button class="btn ghost" onclick="'+esc(ssnCall('editTimelineEntry',[sel.id]))+'">编辑</button><button class="mini-del" onclick="'+esc(ssnCall('deleteTimelineEntry',[sel.id]))+'" title="删除">✕</button>')+
     '<div class="hz-detail"><table class="hz-detail-table">'+
       '<tr><th>时间</th><td>'+esc(sel.date||"—")+'</td></tr>'+
       (sel.dateEnd?('<tr><th>结束时间</th><td>'+esc(sel.dateEnd)+'</td></tr>'):'')+
@@ -7295,8 +7283,7 @@ function renderWorldMapPage(){
     (legend ? ('<div class="map-legend">'+legend+'</div>') : '<div class="map-note">还没有可点亮的地点，去「时间经历」里加一条旅游类别的经历，关键词填地名试试（需要联网才能定位）。</div>')+
     '<div class="map-note">地图由 OpenStreetMap 提供，地点坐标来自 OpenStreetMap 的免费公共搜索，保存经历时自动定位；「未定位」可能是网络问题或没搜到；进入地点点击「重新定位」可手动重试。已有坐标不会自动更改。以上均需要联网。</div>'+
   '</div>';
-  return moduleShell("worldmap","🗺️","worldmap","只读取「时间经历」里「旅游」类别下的经历——保存时会自动用 OpenStreetMap 全球搜索地点（需要联网），遇到同名地点会让你手动选择；点击地图上的标记可以进入这条经历的详情页。","",
-    body);
+  return jinjiPageHead(jinjiModuleTitle('worldmap'),'jinjiPageReturnHome()','')+body;
 }
 /* 按容器 id 记地图实例/标记，这样"世界版图"整页那个地图跟旅游标签顶上嵌的小地图可以各管各的，互不冲突 */
 var __leafletMapInstances = {};
@@ -7610,13 +7597,10 @@ function renderBookCategoryEntries(compoundId){
   var listHtml = scoped.length ? ('<div class="card-panel book-list">'+rows+'</div>') : emptyState("","这个分类下还没有内容","点击右上角的「+」添加");
   var curCat = cats.filter(function(c){return c.key===categoryKey;})[0];
   var titleLabel = curCat?curCat.label:uncategorizedLabel(moduleId);
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="closeItemTab(null,\'bookCategory:'+compoundId+'\')">‹ 返回</button>'+
-    '<span class="cat-back-label">'+esc(titleLabel)+'</span></div>';
   /* 标题只在列表里起/改：点"+"在原位出现输入框，回车创建；双击标题改名（跟碎碎念标题一个手感）。详情页里的标题不再可编辑 */
   var addBtn = '<div style="display:flex; align-items:center; gap:8px;">'+
-    inlineAddHtml("entry:"+moduleId+":"+categoryKey, "bookNewEntryTitle_"+moduleId, "文章标题", "addBookEntryInline(\'"+moduleId+"\',\'"+categoryKey+"\')", "添加", "新增一篇")+'</div>';
-  return '<div class="module-head"><div><h2>'+esc(titleLabel)+'</h2><div class="sub">这一分类下的列表，双击标题可以改名。</div></div>'+addBtn+'</div>'+
-    backBar + listHtml;
+    (inlineAddOpen!=="entry:"+moduleId+":"+categoryKey?JinjiContent.plus(ssnCall('openInlineAdd',['entry:'+moduleId+':'+categoryKey]),'新增一篇'):inlineAddHtml("entry:"+moduleId+":"+categoryKey, "bookNewEntryTitle_"+moduleId, "文章标题", "addBookEntryInline(\'"+moduleId+"\',\'"+categoryKey+"\')", "添加", "新增一篇"))+'</div>';
+  return JinjiContent.pageHead('<h2>'+esc(titleLabel)+'</h2>',JinjiContent.backCall('module',moduleId,'bookCategory:'+compoundId),'')+JinjiContent.addRow(addBtn)+listHtml;
 }
 /* ---- 碎碎念专属的三层结构：目录（分类，看板分栏样式）-> 标题（自己建的子主题，独立标签页）
    -> 留言板（气泡消息，按时间，也是独立标签页）。分栏只是外层的样式，点一栏是真的打开第二层
@@ -7704,11 +7688,8 @@ function renderSuisuinianTopicList(moduleId, catKey, compoundId){
   var titleLabel = curCat?curCat.label:uncategorizedLabel(moduleId);
   var addBtn = suisuinianAddingTopic
     ? '<input type="text" id="suisuinianNewTopic" class="cat-name-input" style="flex:0 1 220px; margin-left:auto;" placeholder="新子主题名称，比如「云南行」" autofocus onkeydown="if(event.key===\'Enter\'){addSuisuinianTopicInline(\''+catKey+'\');}if(event.key===\'Escape\'){cancelAddSuisuinianTopic();}" onblur="if(!this.value.trim())cancelAddSuisuinianTopic();">'
-    : '<button type="button" class="gear-btn" style="margin-left:auto;" onclick="startAddSuisuinianTopic()" title="添加子主题">+</button>';
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="closeItemTab(null,\'bookCategory:'+compoundId+'\')">‹ 返回</button>'+
-    '<span class="cat-back-label">'+esc(titleLabel)+'</span>'+addBtn+'</div>';
-  return '<div class="module-head"><div><h2>'+esc(titleLabel)+'</h2><div class="sub">这个分类下自己建的子主题，点一个进去看留言板。</div></div></div>'+
-    backBar + listHtml;
+    : JinjiContent.plus('startAddSuisuinianTopic()','添加子主题');
+  return JinjiContent.pageHead('<h2>'+esc(titleLabel)+'</h2>',JinjiContent.backCall('module',moduleId,'bookCategory:'+compoundId),'')+JinjiContent.addRow(addBtn)+listHtml;
 }
 var suisuinianAddingTopic = false;
 window.startAddSuisuinianTopic = function(){
@@ -7987,7 +7968,8 @@ var JinjiContent = (function(){
   }
   function hasDraft(){var t=document.getElementById('suisuinianComposer');return !!(t&&((t.value||'').trim()||suisuinianComposerImages.length));}
   function attrs(id,send,blur,focus,first,extra){return ' data-content-composer="true"'+(first?' data-first-composer="true"':'')+(extra||'')+' onfocus="'+esc(focus||'window.__ssnPicking=false')+'" onblur="'+esc(blur)+'" onkeydown="'+esc('sendOnEnter(event,function(){'+send+';})')+'"';}
-  return {editor:editor,composer:composer,photoPicker:photoPicker,plus:plus,attrs:attrs,hasDraft:hasDraft};
+  var pageHead=jinjiPageHead,addRow=jinjiPageAddRow,backCall=jinjiPageBackCall;
+  return {editor:editor,composer:composer,photoPicker:photoPicker,plus:plus,attrs:attrs,hasDraft:hasDraft,pageHead:pageHead,addRow:addRow,backCall:backCall};
 })();
 var suisuinianComposerImages = [];
 var suisuinianComposerTarget = ''; /* '' = ungrouped / simple; group:<id> or tag:<key> */
@@ -8177,7 +8159,7 @@ window.ssnComposerBlur=function(el){
 var inlineAddOpen = null;
 function inlineAddHtml(key, inputId, placeholder, submitCall, btnLabel, plusTitle){
   if(inlineAddOpen!==key){
-    return '<button type="button" class="ssn-tag-col-addbtn ssn-bubble-plus" style="background:var(--accent)" onclick="openInlineAdd(\''+key+'\')" title="'+esc(plusTitle||btnLabel)+'">+</button>';
+    return JinjiContent.plus(ssnCall('openInlineAdd',[key]),plusTitle||btnLabel);
   }
   return '<input type="text" id="'+inputId+'" placeholder="'+esc(placeholder)+'" onkeydown="if(event.key===\'Enter\'){'+submitCall+'}if(event.key===\'Escape\'){closeInlineAdd();}" onblur="inlineAddBlur(this)">'+
     '<button type="button" class="btn small ghost" onclick="'+submitCall+'">'+esc(btnLabel)+'</button>';
@@ -8698,8 +8680,7 @@ function renderSuisuinianTagView(topicId, allMsgs){
 function renderSuisuinianTopicBoard(topicId){
   var topic = (DATA.suisuinianTopics||[]).filter(function(t){return t.id===topicId;})[0];
   if(!topic){
-    return '<div class="module-head"><div><h2>没找到这个子主题</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这个子主题</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   if(suisuinianComposerTopicId !== topicId){ suisuinianComposerImages = []; suisuinianComposerTopicId = topicId; suisuinianComposerOpen = null; suisuinianComposerTarget=""; suisuinianAxisAddingTitle=false; suisuinianAxisSelectedTitle = ""; }
   DATA.settings.bookSortAsc = DATA.settings.bookSortAsc || {};
@@ -8721,14 +8702,11 @@ function renderSuisuinianTopicBoard(topicId){
   var titleHtml = suisuinianRenamingTopic===topic.id
     ? '<input type="text" class="book-detail-title" style="font-size:20px" value="'+esc(topic.label)+'" autofocus onkeydown="if(event.key===\'Enter\')this.blur();" onblur="commitRenameSuisuinianTopic(\''+topic.id+'\', this.value)">'
     : '<h2 ondblclick="startRenameSuisuinianTopic(\''+topic.id+'\')" title="双击改名" style="cursor:pointer">'+esc(topic.label)+'</h2>';
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="closeItemTab(null,\'suisuinianTopic:'+topicId+'\')">‹ 返回</button></div>';
-  return backBar+
-    '<div class="module-head"><div>'+titleHtml+
-    '</div><div class="row-actions">'+
-    (allMsgs.length?'<button class="btn small '+(suisuinianFilterHasImage?'solid':'ghost')+'" onclick="toggleSuisuinianImageFilter()">'+(suisuinianFilterHasImage?'✓ 只看有图':'只看有图')+'</button>':'')+
-    (mode!=='axis'&&allMsgs.length?'<button class="btn ghost small" onclick="toggleBookSort(\'suisuinian\')">'+(sortAsc?'↑ 升序':'↓ 降序')+'</button>':'')+suisuinianModeSwitchHtml(topicId)+'</div></div>'+
+  var actions =     (allMsgs.length?'<button class="btn small '+(suisuinianFilterHasImage?'solid':'ghost')+'" onclick="toggleSuisuinianImageFilter()">'+(suisuinianFilterHasImage?'✓ 只看有图':'只看有图')+'</button>':'')+
+    (mode!=='axis'&&allMsgs.length?'<button class="btn ghost small" onclick="toggleBookSort(\'suisuinian\')">'+(sortAsc?'↑ 升序':'↓ 降序')+'</button>':'')+suisuinianModeSwitchHtml(topicId);
+  return JinjiContent.pageHead(titleHtml,JinjiContent.backCall('bookCategory','suisuinian::'+(topic.category||''),'suisuinianTopic:'+topicId),actions)+
     (mode==='axis'?'<div class="ssn-axis-newtitle-row">'+(suisuinianAxisAddingTitle?suisuinianAxisTitleComposerHtml(topicId):'<button type="button" class="btn ghost small" onclick="toggleSuisuinianAxisAddingTitle()">＋ 小标题</button>')+'</div>':'')+
-    (mode==='bubble'?(firstComposer||ssnComposerIsOpen(topicId,'')?ssnComposerHtml(topicId,'',firstComposer):'<div class="jinji-content-addrow">'+ssnContentAdd(topicId,'','新增内容')+'</div>'):'')+
+    (mode==='bubble'?(firstComposer||ssnComposerIsOpen(topicId,'')?ssnComposerHtml(topicId,'',firstComposer):JinjiContent.addRow(ssnContentAdd(topicId,'','新增内容'))):'')+
     (firstComposer&&mode==='bubble'?'':bodyHtml);
 }
 window.toggleBookSort = function(moduleId){
@@ -8889,8 +8867,7 @@ window.viewBookImage = function(src){
 function renderBookDetailPage(moduleId, id){
   var sel = bookEntries(moduleId).filter(function(x){return x.id===id;})[0];
   if(!sel){
-    return '<div class="module-head"><div><h2>没找到这条内容</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这条内容</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   var cats = getModuleCategories(moduleId);
   var catOptions = [{value:"",label:uncategorizedLabel(moduleId)}].concat(cats.map(function(c){return {value:c.key,label:c.label};}));
@@ -8898,8 +8875,11 @@ function renderBookDetailPage(moduleId, id){
     catOptions.map(function(o){ return '<option value="'+esc(o.value)+'" '+(o.value===(sel.category||"")?"selected":"")+'>'+esc(o.label)+'</option>'; }).join('')+
     '</select>';
   /* 不用弹窗表单编辑，点进来就是标题/日期/分类/正文全部直接可编辑，跟写文档一样，失焦自动保存 */
-  var backBar = moduleId==="journal" ? '<div class="cat-back-bar"><button type="button" class="btn ghost small" onclick="'+esc(ssnCall('openItemTab',['bookCategory','journal::'+(sel.category||'')])+';'+ssnCall('closeItemTab',[null,'journal:'+sel.id]))+'">‹ 返回</button></div>' : '';
-  return backBar+'<div class="module-head"><div>'+
+  if(moduleId==='journal'){
+    var actions=journalChapterActions(sel)+ '<button class="mini-del" onclick="'+esc(ssnCall('deleteBookEntry',[moduleId,sel.id]))+'" title="删除">✕</button>';
+    return JinjiContent.pageHead('<h2 title="标题在列表里双击修改">'+esc(sel.title||"未命名")+'</h2>',JinjiContent.backCall('bookCategory','journal::'+(sel.category||''),'journal:'+sel.id),actions)+renderJournalChapters(sel.id);
+  }
+  return jinjiPageHead(
     (moduleId==="journal"
       ? '<h2 title="标题在列表里双击修改">'+esc(sel.title||"未命名")+'</h2>'
       : '<input type="text" class="book-detail-title" placeholder="标题" value="'+esc(sel.title||"")+'" onchange="updateBookField(\''+moduleId+'\',\''+sel.id+'\',\'title\',this.value)">')+
@@ -8910,9 +8890,9 @@ function renderBookDetailPage(moduleId, id){
         '<input type="date" class="book-detail-date" value="'+esc(sel.date||"")+'" onchange="updateBookField(\''+moduleId+'\',\''+sel.id+'\',\'date\',this.value)">'+
         catSelect+
       '</div>')+
-    '</div><div class="row-actions">'+
+    '',jinjiPageBackCall('bookCategory',moduleId+'::'+(sel.category||''),moduleId+':'+sel.id),
     '<button class="mini-del" onclick="deleteBookEntry(\''+moduleId+'\',\''+sel.id+'\')" title="删除">✕</button>'+
-    '</div></div>'+
+    '')+
     (moduleId==="journal" ? renderJournalChapters(sel.id) :
       '<textarea class="card-panel book-content book-content-edit" placeholder="写点什么…" onkeydown="enterSubmitKeydown(event,this)" onchange="updateBookField(\''+moduleId+'\',\''+sel.id+'\',\'content\',this.value)">'+esc(sel.content||"")+'</textarea>');
 }
@@ -9050,6 +9030,13 @@ window.deleteJournalChapter = function(entryId, chapterId){
     save(); render(); toast("已删除");
   });
 };
+function journalChapterActions(entry){
+  if(!(entry.chapters||[]).length)return '';
+  var key='journalChapters:'+entry.id;
+  var sortAsc=!!(DATA.settings.bookSortAsc||{})[key];
+  return '<button type="button" class="btn small '+(bookFilterHasImage[key]?'solid':'ghost')+'" onclick="'+esc(ssnCall('toggleBookImageFilter',[key]))+'">'+(bookFilterHasImage[key]?'✓ 只看有图':'只看有图')+'</button>'+
+    '<button type="button" class="btn small ghost" onclick="'+esc(ssnCall('toggleBookSort',[key]))+'">'+(sortAsc?'↑ 升序':'↓ 降序')+'</button>';
+}
 function renderJournalChapters(entryId){
   var entry = bookEntries("journal").filter(function(x){return x.id===entryId;})[0];
   if(!entry) return "";
@@ -9075,14 +9062,11 @@ function renderJournalChapters(entryId){
       JinjiContent.editor({id:taId,long:true,className:'book-chapter-content',value:ch.content,send:finish,attrs:' onkeydown="'+esc('sendOnEnter(event,function(){'+finish+';})')+'" onchange="'+esc(change)+'"',photo:bookImageAddButtonHtml('journalChapter',entryId+'::'+ch.id,'ssn-addimg-corner')})+
       (photo?'<div class="ssn-bubble-meta">'+photo+'</div>':'')+'</div>';
   }).join('') || '<div class="sub" style="padding:10px 2px">还没有内容，点上方的「+」写第一段</div>';
-  var filterBtn = '<button class="btn small '+(bookFilterHasImage[sortKey]?"solid":"ghost")+'" onclick="toggleBookImageFilter(\''+sortKey+'\')">'+(bookFilterHasImage[sortKey]?"✓ 只看有图":"筛选：只看有图")+'</button>';
-  var sortBtn = '<button class="btn small ghost" onclick="toggleBookSort(\''+sortKey+'\')">'+(sortAsc?"↑ 升序":"↓ 降序")+'</button>';
   var firstComposer = entry.chapters.length===0;
   var addArea = (!firstComposer && journalComposerOpen!==entryId)
-    ? '<div class="jinji-content-addrow">'+JinjiContent.plus(ssnCall('openJournalComposer',[entryId]),'新增一段')+'</div>' 
+    ? JinjiContent.addRow(JinjiContent.plus(ssnCall('openJournalComposer',[entryId]),'新增一段')) 
     : journalComposerHtml(entryId, firstComposer);
-  return (firstComposer?'':'<div class="row-actions" style="margin-bottom:12px">'+filterBtn+sortBtn+'</div>')+
-    addArea+
+  return addArea+
     (firstComposer ? '' : '<div class="book-chapters">'+blocks+'</div>');
 }
 function renderMemorialSection(){
@@ -9095,9 +9079,7 @@ function renderMemorialSection(){
       (m.note?('<div class="mnote">'+esc(m.note)+'</div>'):'')+
     '</div>';
   }).join('');
-  return '<div class="module-head"><div><div class="title-row"><h2>'+esc(labelFor("memorial"))+'</h2>'+
-    '<button class="title-edit-btn" onclick="editSectionLabel(\'memorial\')" title="重命名">✎</button></div>'+
-    '<div class="sub">重要的日子和纪念日，自动计算倒计时 / 已过天数（框架，可继续扩展提醒等功能）。</div></div><button type="button" class="add-circle-btn" onclick="editMemorial()" title="添加纪念日">+</button></div>'+
+  return jinjiPageHead(jinjiModuleTitle('memorial'),'',JinjiContent.plus('editMemorial()','添加纪念日'))+
     (items.length ? ('<div class="memorial-grid">'+cards+'</div>') : emptyState("🎉","还没有添加纪念事件","点击右上角的「+」添加纪念日"));
 }
 window.editMemorial = function(id){
@@ -9133,9 +9115,7 @@ function renderDeclutterSection(){
       '<div class="row-actions"><button class="btn small ghost" onclick="editDeclutter(\''+it.id+'\')">✎</button><button class="mini-del" onclick="deleteDeclutter(\''+it.id+'\')">✕</button></div>'+
     '</div>';
   }).join('');
-  return '<div class="module-head"><div><div class="title-row"><h2>'+esc(labelFor("declutter"))+'</h2>'+
-    '<button class="title-edit-btn" onclick="editSectionLabel(\'declutter\')" title="重命名">✎</button></div>'+
-    '<div class="sub">想放下的人、事、物，先搭个简单框架：点状态标签可循环切换进度，具体玩法之后再慢慢加。</div></div><button type="button" class="add-circle-btn" onclick="editDeclutter()" title="添加事项">+</button></div>'+
+  return jinjiPageHead(jinjiModuleTitle('declutter'),'',JinjiContent.plus('editDeclutter()','添加事项'))+
     (items.length ? ('<div class="declutter-list">'+rows+'</div>') : emptyState("🧹","还没有添加断舍离事项","点击右上角的「+」添加事项"));
 }
 window.cycleDeclutter = function(id){
@@ -9234,11 +9214,8 @@ function renderPasswords(){
     /* 加网站的"+"紧贴在"⚙ 管理分类"旁边，点了原地变输入框，不再单独占一整条 */
     var addSiteBtnHtml = passwordsAddingSite
       ? '<input type="text" class="ssn-tag-col-add-input" placeholder="网站/应用名称，回车创建" autofocus onkeydown="cancelAddPasswordSiteInlineKey(event)" onblur="commitAddPasswordSiteInline(this.value)">'
-      : '<button type="button" class="add-circle-btn" onclick="startAddPasswordSiteInline()" title="新建网站/应用">+</button>';
-    return moduleShell("passwords","🔐","passwords","这个分类下有哪些网站/应用，一个网站可以注册多个账号，点进去看具体账号。",
-      "",
-      categoryBackBar("passwords","exitPasswordCategory()",null,addSiteBtnHtml) + (rows?('<div class="cat-folder-list">'+rows+'</div>'):emptyState("🔐","这里还没有网站/应用","点击上方的「+」添加网站/应用"))
-    );
+      : JinjiContent.plus('startAddPasswordSiteInline()','新建网站/应用');
+    return categoryBackBar("passwords","exitPasswordCategory()",null,addSiteBtnHtml) + (rows?('<div class="cat-folder-list">'+rows+'</div>'):emptyState("🔐","这里还没有网站/应用","点击上方的「+」添加网站/应用"));
   }
 
   var siteKey = moduleCatView.passwords_site;
@@ -9251,10 +9228,8 @@ function renderPasswords(){
       '<td>'+passwordCellHtml("note", r, "note", colLabelsForRows.note)+'</td>'+
       '<td class="row-actions"><button class="mini-del" onclick="deletePassword(\''+r.id+'\')" title="删除">✕</button></td></tr>';
   }).join('');
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="exitPasswordSite()">‹ 返回</button>'+
-    '<input type="text" class="cat-back-label-input" value="'+esc(siteKey)+'" onchange="renamePasswordSite(\''+esc(siteKey)+'\', this.value)" title="这个网站/应用的名字，改了下面所有账号一起跟着改">'+
-    '<button class="gear-btn" onclick="managePasswordEncryption()" title="设置哪些字段要加密">⚙</button>'+
-    '<button class="add-circle-btn" onclick="createPasswordAccountInline()" title="新增账号">+</button></div>';
+  var siteTitle='<input type="text" class="cat-back-label-input jinji-page-title-input" value="'+esc(siteKey)+'" onchange="'+esc(ssnCall('renamePasswordSite',[siteKey]).slice(0,-1)+',this.value)')+'" title="这个网站/应用的名字，改了下面所有账号一起跟着改">';
+  var backBar=jinjiPageHead(siteTitle,'exitPasswordSite()','<button class="gear-btn" onclick="managePasswordEncryption()" title="设置哪些字段要加密">⚙</button>')+jinjiPageAddRow(JinjiContent.plus('createPasswordAccountInline()','新增账号'));
   var colLabels = DATA.settings.passwordColumnLabels;
   /* "密码"这一列名字固定住，不给改；账号/备注还是可以改。哪些字段要加密改成在"⚙"弹窗里
      统一勾选（跟资产信息"⚙ 管理分类"弹窗里的加密勾选是同一个思路），不在每个列头单独放
@@ -9271,11 +9246,8 @@ function renderPasswords(){
     '<th class="col-resizable">密码 '+passwordColHeaderBtns("password")+colResizeHandle("password","","password")+'</th>'+
     '<th class="col-resizable"><input type="text" class="asset-col-header-input" value="'+esc(colLabels.note)+'" onchange="renamePasswordColumn(\'note\',this.value)">'+passwordColHeaderBtns("note")+colResizeHandle("password","","note")+'</th>'+
     '<th></th>';
-  return moduleShell("passwords","🔐","passwords","这个网站/应用下的账号，改完直接点别处就保存，账号/备注列头也能直接改名字，列头右边缘可以拖动调整列宽。",
-    "",
-    backBar + (siteScoped.length ? ('<div class="card-panel data-table-wrap"><table class="data">'+pwColgroupHtml+'<thead><tr>'+theadCells+'</tr></thead><tbody>'+rows+'</tbody></table></div>')
-      : emptyState("🔐","这个网站下还没有账号","点击上方的「+」新增账号"))
-  );
+  return backBar + (siteScoped.length ? ('<div class="card-panel data-table-wrap"><table class="data">'+pwColgroupHtml+'<thead><tr>'+theadCells+'</tr></thead><tbody>'+rows+'</tbody></table></div>')
+      : emptyState("🔐","这个网站下还没有账号","点击上方的「+」新增账号"));
 }
 /* 账号/密码/备注这三列，加密是全局的（不分网站，跟 passwordColumnLabels 一个逻辑）——
    🔒/🔓 图标点一下切换"这一列要不要加密"，只有加密的列才会多出一个 (o_o)/(-_-) 显示开关。
@@ -9389,13 +9361,11 @@ window.deletePassword = function(id){
 function renderPasswordDetailPage(id){
   var r = DATA.passwords.filter(function(x){return x.id===id;})[0];
   if(!r){
-    return '<div class="module-head"><div><h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   var show = revealed[r.id];
   var colLabels = DATA.settings.passwordColumnLabels;
-  return '<div class="module-head"><div><h2>'+esc(r.site)+'</h2><div class="sub">网站 / 应用账号密码，直接改，失焦自动保存。</div></div>'+
-    '<div class="row-actions"><button class="mini-del" onclick="deletePassword(\''+r.id+'\')" title="删除">✕</button></div></div>'+
+  return jinjiPageHead('<h2>'+esc(r.site)+'</h2><div class="sub">网站 / 应用账号密码，直接改，失焦自动保存。</div>',ssnCall('jinjiPageReturnToModule',['passwords',r.category||'',passwordSiteKey(r)]),'<button class="mini-del" onclick="deletePassword(\''+r.id+'\')" title="删除">✕</button>')+
     '<div class="hz-detail"><table class="hz-detail-table">'+
       '<tr><th>网站/应用</th><td><input type="text" class="pw-inline-input" value="'+esc(r.site)+'" onchange="updatePasswordField(\''+r.id+'\',\'site\',this.value)"></td></tr>'+
       '<tr><th>'+esc(colLabels.username)+'</th><td><input type="text" class="pw-inline-input mono" value="'+esc(r.username)+'" onchange="updatePasswordField(\''+r.id+'\',\'username\',this.value)"></td></tr>'+
@@ -9723,12 +9693,9 @@ function renderAssets(){
   var fixedShownCount = 1 + (showType?1:0) + (showAccount?1:0) + (showPassword?1:0);
   if(!bodyRows) bodyRows = scopedAll.length ? ('<tr><td colspan="'+(columns.length+fixedShownCount+1)+'" class="sub" style="text-align:center;padding:16px">没有匹配这个类型的资产</td></tr>') : '';
   var tableHtml = '<div class="asset-table-wrap" id="assetTableScroll"><table class="asset-table" style="width:'+colWidths.reduce(function(a,b){return a+b;},0)+'px">'+colgroupHtml+'<thead><tr>'+theadCells+'</tr></thead><tbody>'+bodyRows+'</tbody></table></div>';
-  return moduleShell("assets","💳","assets","资产/卡片/账户，表格形式展现，直接点格子改，列头名字也能改，列宽可拖，第一列冻结不跟着横向滚。",
-    (scopedAll.length ? '<button class="btn ghost" onclick="resetAssetColumnWidths(\''+assetScopeKey+'\')" title="之前手动拖拽调整过的列宽会被清掉，改用按内容自动算的默认宽度">↺ 重置列宽</button>' : ''),
-    categoryBackBar("assets_location","assetBackToLocations()","资产信息 · 分类管理",
-      '<button class="add-circle-btn" onclick="createAssetInline()" title="新增资产">+</button>') +
-    (scopedAll.length ? tableHtml : emptyState("💳","这里还没有资产","点击上方的「+」新增资产"))
-  );
+  return categoryBackBar("assets_location","assetBackToLocations()","资产信息 · 分类管理",JinjiContent.plus('createAssetInline()','新增资产'),
+    scopedAll.length ? '<button class="btn ghost" onclick="'+esc(ssnCall('resetAssetColumnWidths',[assetScopeKey]))+'" title="改用按内容自动算的默认宽度">↺ 重置列宽</button>' : '')+
+    (scopedAll.length ? tableHtml : emptyState("💳","这里还没有资产","点击上方的「+」新增资产"));
 }
 window.deleteAssetColumn = function(label){
   confirmDelete("确定删除这一列字段吗？这个分类下所有资产的「"+label+"」都会被删掉，不能撤销。", function(){
@@ -9829,8 +9796,7 @@ window.deleteAsset = function(id){
 function renderAssetDetailPage(id){
   var a = DATA.assets.filter(function(x){return x.id===id;})[0];
   if(!a){
-    return '<div class="module-head"><div><h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   var locLabel = a.location ? ((getModuleCategories("assets_location").filter(function(c){return c.key===a.location;})[0]||{}).label||uncategorizedLabel("assets_location")) : uncategorizedLabel("assets_location");
   var typeLabel = a.assetType ? ((getModuleCategories("assets_type").filter(function(c){return c.key===a.assetType;})[0]||{}).label||uncategorizedLabel("assets_type")) : uncategorizedLabel("assets_type");
@@ -9848,8 +9814,7 @@ function renderAssetDetailPage(id){
     return '<tr><th>'+esc(f.label||"（未命名字段）")+'</th><td>'+fValCell+'</td></tr>';
   }).join('');
   var accountEncrypted = encCols.indexOf("account")!==-1;
-  return '<div class="module-head"><div><h2>'+esc(a.title||"未命名")+'</h2><div class="sub">'+esc(locLabel)+' · '+esc(typeLabel)+'，直接改，失焦自动保存。</div></div>'+
-    '<div class="row-actions"><button class="mini-del" onclick="deleteAsset(\''+a.id+'\')" title="删除">✕</button></div></div>'+
+  return jinjiPageHead('<h2>'+esc(a.title||"未命名")+'</h2><div class="sub">'+esc(locLabel)+' · '+esc(typeLabel)+'，直接改，失焦自动保存。</div>',ssnCall('jinjiPageReturnToModule',['assets',a.location||'']),'<button class="mini-del" onclick="deleteAsset(\''+a.id+'\')" title="删除">✕</button>')+
     '<div class="hz-detail"><table class="hz-detail-table">'+
       '<tr><th>'+esc(DATA.settings.assetTitleColumnLabel)+'</th><td><textarea class="asset-inline-input asset-multiline" rows="2" onchange="updateAssetBasicField(\''+a.id+'\',\'title\',this.value)">\n'+esc(a.title||"")+'</textarea></td></tr>'+
       '<tr><th>分类</th><td>'+esc(locLabel)+'</td></tr>'+
@@ -9883,11 +9848,7 @@ function renderIdPhotosModule(){
   if(!branch){ moduleCatView.idphotos_branch=null; return renderIdPhotosModule(); }
   var personId = moduleCatView.idphotos_person;
   if(personId===null || personId===undefined){
-    return moduleShell("idphotos", branch.kind==="official"?"🪪":"📸", "idphotos",
-      esc(branch.name)+" · 选择人物，点名字进入，双击改名。","",
-      '<div class="cat-back-bar"><button class="btn ghost small" onclick="idPhotosBackToBranches()">‹ 返回</button><span class="cat-back-label">'+esc(branch.name)+'</span></div>'+
-      renderIdPeopleList()
-    );
+    return jinjiPageHead('<h2>'+esc(branch.name)+'</h2>','idPhotosBackToBranches()','')+renderIdPeopleList();
   }
   var person = (DATA.idPeople||[]).filter(function(p){return p.id===personId;})[0];
   if(!person){ moduleCatView.idphotos_person=null; return renderIdPhotosModule(); }
@@ -9896,10 +9857,7 @@ function renderIdPhotosModule(){
     var catModuleId = "idofficial_"+branch.id;
     var catKey = moduleCatView[catModuleId];
     if(catKey===null || catKey===undefined){
-      return moduleShell("idphotos","🪪","idphotos",esc(branch.name)+" · "+esc(person.name)+"，选择证件分类，分类可以自己增加。","",
-        '<div class="cat-back-bar"><button class="btn ghost small" onclick="idPhotosBackToPeople()">‹ 返回</button><span class="cat-back-label">'+esc(person.name)+'</span></div>'+
-        renderIdOfficialCategoryGrid(branch,personId)
-      );
+      return jinjiPageHead('<h2>'+esc(person.name)+'</h2>','idPhotosBackToPeople()','')+renderIdOfficialCategoryGrid(branch,personId);
     }
     if(moduleCatView.idphotos_doc){
       return renderIdOfficialDocDetail(moduleCatView.idphotos_doc);
@@ -10114,11 +10072,8 @@ function renderIdOfficialDocList(branch,personId, catKey){
       '</div>'+
     '</div>';
   }).join('');
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="idOfficialExitCategory(\''+catModuleId+'\')">‹ 返回</button><span class="cat-back-label">'+esc(label)+'</span></div>';
-  return moduleShell("idphotos","🪪","idphotos",esc(branch.name)+" · "+esc(label)+"，按上传时间从新到旧排列，鼠标放在照片上可以看/编辑证件信息。",
-    '<button type="button" class="add-circle-btn" onclick="createIdOfficialDoc(\''+branch.id+'\',\''+personId+'\',\''+catKey+'\')" title="新增证件">+</button>',
-    backBar + (docs.length ? ('<div class="photo-grid idph-grid">'+cards+'</div>') : emptyState("🪪","这里还没有证件","点击右上角的「+」新增证件"))
-  );
+  return jinjiPageHead('<h2>'+esc(label)+'</h2>',ssnCall('idOfficialExitCategory',[catModuleId]),'')+jinjiPageAddRow(JinjiContent.plus(ssnCall('createIdOfficialDoc',[branch.id,personId,catKey]),'新增证件'))+
+    (docs.length ? ('<div class="photo-grid idph-grid">'+cards+'</div>') : emptyState("🪪","这里还没有证件","点击上方的「+」新增证件"));
 }
 window.createIdOfficialDoc = function(branchId,personId, catKey){
   var id = uid();
@@ -10147,7 +10102,6 @@ function renderIdOfficialDocDetail(docId){
   var cats = getModuleCategories(catModuleId);
   var cat = cats.filter(function(c){return c.key===d.categoryKey;})[0];
   var catLabel = cat ? cat.label : uncategorizedLabel(catModuleId);
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="idOfficialCloseDoc()">‹ 返回</button><span class="cat-back-label">'+esc(catLabel)+'</span></div>';
   function sideBlock(sideKey, sideLabel){
     var url = d[sideKey];
     return '<div class="idph-detail-side">'+
@@ -10161,9 +10115,7 @@ function renderIdOfficialDocDetail(docId){
       : ('<label class="upload-tile" style="height:160px">📤 上传'+sideLabel+'<input type="file" accept="image/*" onchange="uploadIdOfficialSide(this,\''+d.id+'\',\''+sideKey+'\')"></label>'))+
     '</div>';
   }
-  return '<div class="module-head"><div><h2>'+esc(catLabel)+' · '+esc(d.year||"未填年份")+'</h2><div class="sub">正反面全景图，点「下载原图」拿到没有压缩过的原始文件。</div></div>'+
-    '<div class="row-actions"><button class="mini-del" onclick="deleteIdOfficialDoc(\''+d.id+'\')" title="删除">✕</button></div></div>'+
-    backBar+
+  return jinjiPageHead('<h2>'+esc(catLabel)+' · '+esc(d.year||"未填年份")+'</h2><div class="sub">正反面全景图，点「下载原图」拿到没有压缩过的原始文件。</div>','idOfficialCloseDoc()','<button class="mini-del" onclick="deleteIdOfficialDoc(\''+d.id+'\')" title="删除">✕</button>')+
     '<div class="field" style="max-width:160px"><label>年份</label><input type="text" class="asset-inline-input" value="'+esc(d.year||"")+'" onkeydown="if(event.key===\'Enter\')this.blur();" onchange="updateIdOfficialDocField(\''+d.id+'\',\'year\',this.value)"></div>'+
     '<div class="idph-detail-grid">'+sideBlock("frontDataUrl","正面")+sideBlock("backDataUrl","反面")+'</div>'+
     renderIdFieldsEditor("official", d);
@@ -10194,11 +10146,8 @@ function renderIdRegularPhotoList(branch,personId){
       '</div>'+
     '</div>';
   }).join('');
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="idPhotosBackToPeople()">‹ 返回</button><span class="cat-back-label">'+esc(person?person.name:"")+'</span></div>';
-  return moduleShell("idphotos","📸","idphotos",esc(branch.name)+" · "+esc(person?person.name:"")+"，按上传时间从新到旧排列，鼠标放在照片上可以看/编辑证件信息。",
-    '<button type="button" class="add-circle-btn" onclick="createIdRegularPhoto(\''+branch.id+'\',\''+personId+'\')" title="新增证件照">+</button>',
-    backBar + (photos.length ? ('<div class="photo-grid idph-grid">'+cards+'</div>') : emptyState("📸","这里还没有证件照","点击右上角的「+」新增证件照"))
-  );
+  return jinjiPageHead('<h2>'+esc(person?person.name:'')+'</h2>','idPhotosBackToPeople()','')+jinjiPageAddRow(JinjiContent.plus(ssnCall('createIdRegularPhoto',[branch.id,personId]),'新增证件照'))+
+    (photos.length ? ('<div class="photo-grid idph-grid">'+cards+'</div>') : emptyState("📸","这里还没有证件照","点击上方的「+」新增证件照"));
 }
 window.createIdRegularPhoto = function(branchId,personId){
   var id = uid();
@@ -10224,7 +10173,6 @@ function renderIdRegularPhotoDetail(photoId){
   var p = (DATA.idRegularPhotos||[]).filter(function(x){return x.id===photoId;})[0];
   if(!p){ moduleCatView.idphotos_photo=null; return renderIdPhotosModule(); }
   var person = (DATA.idPeople||[]).filter(function(x){return x.id===p.personId;})[0];
-  var backBar = '<div class="cat-back-bar"><button class="btn ghost small" onclick="idRegularClosePhoto()">‹ 返回</button><span class="cat-back-label">'+esc(person?person.name:"")+'</span></div>';
   var variants = p.variants||[];
   var cards = variants.map(function(v){
     return '<div class="idph-variant-card">'+
@@ -10235,9 +10183,7 @@ function renderIdRegularPhotoDetail(photoId){
     '</div>';
   }).join('');
   var uploadTile = '<div class="idph-variant-card"><label class="upload-tile" style="height:140px">📤 上传新尺寸<input type="file" accept="image/*" onchange="uploadIdRegularVariant(this,\''+p.id+'\')"></label></div>';
-  return '<div class="module-head"><div><h2>'+esc(person?person.name:"")+' · '+esc(p.year||"未填年份")+'</h2><div class="sub">同一张证件照的不同尺寸文件，各自下载原图（不压缩、不改变实际尺寸）。</div></div>'+
-    '<div class="row-actions"><button class="btn danger" onclick="deleteIdRegularPhoto(\''+p.id+'\')">删除整条记录</button></div></div>'+
-    backBar+
+  return jinjiPageHead('<h2>'+esc(person?person.name:"")+' · '+esc(p.year||"未填年份")+'</h2><div class="sub">同一张证件照的不同尺寸文件，各自下载原图（不压缩、不改变实际尺寸）。</div>','idRegularClosePhoto()','<button class="btn danger" onclick="deleteIdRegularPhoto(\''+p.id+'\')">删除整条记录</button>')+
     '<div class="field" style="max-width:160px"><label>年份</label><input type="text" class="asset-inline-input" value="'+esc(p.year||"")+'" onkeydown="if(event.key===\'Enter\')this.blur();" onchange="updateIdRegularPhotoField(\''+p.id+'\',\'year\',this.value)"></div>'+
     '<div class="idph-variant-grid">'+cards+uploadTile+'</div>'+
     renderIdFieldsEditor("regular", p);
@@ -10364,14 +10310,13 @@ window.deletePhoto = function(dataKey, id){
 function renderCustomBoardPage(boardId){
   var board = (DATA.customBoards||[]).filter(function(b){return b.id===boardId;})[0];
   if(!board){
-    return '<div class="module-head"><div><h2>没找到这个板块</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这个板块</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
   var cats = getModuleCategories(boardId);
   if(cats.length && !moduleCatView[boardId] && moduleCatView[boardId]!==""){
     return moduleShell(boardId,"📌",boardId,"自定义板块，随便记点什么。","",
       renderCategoryFolders(boardId, board.items, function(it){return it.category||"";},
-        {addBtnHtml:'<button class="add-circle-btn" onclick="editCustomBoardItem(\''+boardId+'\')" title="新增">+</button>'})
+        {addBtnHtml:JinjiContent.plus(ssnCall('editCustomBoardItem',[boardId]),'新增')})
     );
   }
   var scoped = cats.length ? board.items.filter(function(it){ return (it.category||"")===moduleCatView[boardId]; }) : board.items;
@@ -10382,12 +10327,9 @@ function renderCustomBoardPage(boardId){
       '<div class="row-actions"><button class="btn small ghost" onclick="editCustomBoardItem(\''+boardId+'\',\''+it.id+'\')">✎</button><button class="mini-del" onclick="deleteCustomBoardItem(\''+boardId+'\',\''+it.id+'\')">✕</button></div>'+
     '</div>';
   }).join('');
-  var addBtnHtml = '<button class="add-circle-btn" onclick="editCustomBoardItem(\''+boardId+'\')" title="新增">+</button>';
-  var backBar = cats.length ? categoryBackBar(boardId, null, null, addBtnHtml) : "";
-  return moduleShell(boardId,"📌",boardId,"自定义板块，随便记点什么。",
-    cats.length ? "" : addBtnHtml,
-    backBar + (scoped.length ? ('<div class="declutter-list">'+rows+'</div>') : emptyState("📌","这里还没有内容",cats.length?"点击上方的「+」新增":"点击右上角的「+」新增"))
-  );
+  var addBtnHtml = JinjiContent.plus(ssnCall('editCustomBoardItem',[boardId]),'新增');
+  var head = cats.length ? categoryBackBar(boardId,null,null,addBtnHtml) : jinjiPageHead(jinjiModuleTitle(boardId),'','')+jinjiPageAddRow(addBtnHtml);
+  return head+(scoped.length ? ('<div class="declutter-list">'+rows+'</div>') : emptyState("📌","这里还没有内容","点击上方的「+」新增"));
 }
 var __ciDrag = null;
 window.ciDragStart = function(e, boardId, id){ __ciDrag = {boardId:boardId, id:id}; e.dataTransfer.effectAllowed="move"; };
@@ -10427,11 +10369,9 @@ function renderCustomItemDetailPage(boardId, itemId){
   var board = (DATA.customBoards||[]).filter(function(b){return b.id===boardId;})[0];
   var it = board ? board.items.filter(function(x){return x.id===itemId;})[0] : null;
   if(!it){
-    return '<div class="module-head"><div><h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
-  return '<div class="module-head"><div><h2>'+esc(it.title)+'</h2><div class="sub">'+esc(labelFor(boardId))+'</div></div>'+
-    '<div class="row-actions"><button class="btn ghost" onclick="editCustomBoardItem(\''+boardId+'\',\''+it.id+'\')">编辑</button><button class="mini-del" onclick="deleteCustomBoardItem(\''+boardId+'\',\''+it.id+'\')" title="删除">✕</button></div></div>'+
+  return jinjiPageHead('<h2>'+esc(it.title)+'</h2><div class="sub">'+esc(labelFor(boardId))+'</div>',ssnCall('jinjiPageReturnToModule',[boardId,it.category||'']),'<button class="btn ghost" onclick="editCustomBoardItem(\''+boardId+'\',\''+it.id+'\')">编辑</button><button class="mini-del" onclick="deleteCustomBoardItem(\''+boardId+'\',\''+it.id+'\')" title="删除">✕</button>')+
     '<div class="hz-detail"><table class="hz-detail-table">'+
       '<tr><th>内容</th><td>'+esc(it.note||"—")+'</td></tr>'+
     '</table></div>';
@@ -10442,7 +10382,7 @@ function renderContacts(){
   if(cats.length && !moduleCatView.contacts && moduleCatView.contacts!==""){
     return moduleShell("contacts","👥","contacts","重要联系人和关系备注。","",
       renderCategoryFolders("contacts", DATA.contacts, function(it){return it.category||"";},
-        {addBtnHtml:'<button class="add-circle-btn" onclick="editContact()" title="新增联系人">+</button>'})
+        {addBtnHtml:JinjiContent.plus('editContact()','新增联系人')})
     );
   }
   var scoped = cats.length ? DATA.contacts.filter(function(c){ return (c.category||"")===moduleCatView.contacts; }) : DATA.contacts;
@@ -10455,12 +10395,9 @@ function renderContacts(){
       (c.note?('<div class="note">'+esc(c.note)+'</div>'):'')+
     '</div>';
   }).join('');
-  var addContactBtnHtml = '<button class="add-circle-btn" onclick="editContact()" title="新增联系人">+</button>';
-  var backBar = cats.length ? categoryBackBar("contacts", null, null, addContactBtnHtml) : "";
-  return moduleShell("contacts","👥","contacts","重要联系人和关系备注。",
-    cats.length ? "" : addContactBtnHtml,
-    backBar + (scoped.length ? ('<div class="contact-grid">'+cards+'</div>') : emptyState("👥","这里还没有联系人",cats.length?"点击上方的「+」新增联系人":"点击右上角的「+」新增联系人"))
-  );
+  var addContactBtnHtml = JinjiContent.plus('editContact()','新增联系人');
+  var head = cats.length ? categoryBackBar("contacts",null,null,addContactBtnHtml) : jinjiPageHead(jinjiModuleTitle('contacts'),'','')+jinjiPageAddRow(addContactBtnHtml);
+  return head+(scoped.length ? ('<div class="contact-grid">'+cards+'</div>') : emptyState("👥","这里还没有联系人","点击上方的「+」新增联系人"));
 }
 window.editContact = function(id){
   var item = id ? DATA.contacts.filter(function(x){return x.id===id;})[0] : {name:"",relation:"",phone:"",note:"",category:moduleCatView.contacts||""};
@@ -10488,11 +10425,9 @@ window.deleteContact = function(id){
 function renderContactDetailPage(id){
   var c = DATA.contacts.filter(function(x){return x.id===id;})[0];
   if(!c){
-    return '<div class="module-head"><div><h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div></div></div>'+
-      '<button class="btn ghost" onclick="go(\'home\')">‹ 返回首页</button>';
+    return jinjiPageHead('<h2>没找到这条记录</h2><div class="sub">它可能已经被删除了。</div>','jinjiPageReturnHome()','','‹ 返回首页');
   }
-  return '<div class="module-head"><div><h2>'+esc(c.name)+'</h2><div class="sub">'+esc(c.relation||"未分类")+'</div></div>'+
-    '<div class="row-actions"><button class="btn ghost" onclick="editContact(\''+c.id+'\')">编辑</button><button class="mini-del" onclick="deleteContact(\''+c.id+'\')" title="删除">✕</button></div></div>'+
+  return jinjiPageHead('<h2>'+esc(c.name)+'</h2><div class="sub">'+esc(c.relation||"未分类")+'</div>',ssnCall('jinjiPageReturnToModule',['contacts',c.category||'']),'<button class="btn ghost" onclick="editContact(\''+c.id+'\')">编辑</button><button class="mini-del" onclick="deleteContact(\''+c.id+'\')" title="删除">✕</button>')+
     '<div class="hz-detail"><table class="hz-detail-table">'+
       '<tr><th>关系</th><td>'+esc(c.relation||"—")+'</td></tr>'+
       '<tr><th>电话</th><td>'+esc(c.phone||"—")+'</td></tr>'+
@@ -10501,13 +10436,34 @@ function renderContactDetailPage(id){
 }
 
 /* ================= 公共小组件 ================= */
+/* Common page shell: title, optional parent navigation, tools, and separate add row. */
+function jinjiPageHead(titleHtml,backCall,actions,backLabel){
+  // 独立模块的最外层也需要返回首页；首页本身和有明确上一级的页面不受影响。
+  if(!backCall && VIEW!=="home" && VIEW!=="itemDetail") backCall='jinjiPageReturnHome()';
+  return '<div class="jinji-content-pagehead jinji-page-head">'+(backCall?'<div class="cat-back-bar"><button type="button" class="btn ghost small" onclick="'+esc(backCall)+'">'+esc(backLabel||'‹ 返回')+'</button></div>':'')+
+    '<div class="module-head"><div class="jinji-content-page-title">'+titleHtml+'</div>'+(actions?'<div class="row-actions">'+actions+'</div>':'')+'</div></div>';
+}
+function jinjiPageAddRow(html){return html?'<div class="jinji-content-addrow">'+html+'</div>':'';}
+function jinjiPageBackCall(parentType,parentId,currentKey){return ssnCall('jinjiPageNavigateBack',[parentType,parentId,currentKey]);}
+// 首页内嵌板块不是独立路由。先移除当前标签，再进入真实的父页面，避免二次渲染或误选其他标签。
+function jinjiPageNavigateBack(parentType,parentId,currentKey){
+  var homeParent=parentType==='module' && (parentId==='journal'||parentId==='suisuinian'||parentId==='timeline'||parentId==='home');
+  if(currentKey) openTabs=openTabs.filter(function(t){return t.key!==currentKey;});
+  if(homeParent) go('home');
+  else if(parentType==='module') go(parentId);
+  else openItemTab(parentType,parentId);
+}
+function jinjiPageReturnToModule(moduleId,category,site){
+  var current=activeTabKey;
+  if(moduleId==='passwords'){moduleCatView.passwords=category||'';moduleCatView.passwords_site=site;}
+  else if(moduleId==='assets'){moduleCatView.assets_location=category||'';moduleCatView.assets_type_filter='';}
+  else moduleCatView[moduleId]=category||'';
+  jinjiPageNavigateBack('module',moduleId,current);
+}
+function jinjiPageReturnHome(){jinjiPageNavigateBack('module','home',activeTabKey);}
+function jinjiModuleTitle(key,sub){return '<div class="title-row"><h2>'+esc(labelFor(key))+'</h2><button class="title-edit-btn" onclick="'+esc(ssnCall('editSectionLabel',[key]))+'" title="重命名">✎</button></div>'+(sub?'<div class="sub">'+sub+'</div>':'');}
 function moduleShell(id, icon, key, sub, actionHtml, bodyHtml){
-  var label = labelFor(key);
-  /* 标题不再带 emoji（icon 参数保留只是懒得改所有调用处），页面清爽点 */
-  return '<div class="module-head"><div>'+
-    '<div class="title-row"><h2>'+esc(label)+'</h2>'+
-    '<button class="title-edit-btn" onclick="editSectionLabel(\''+key+'\')" title="重命名">✎</button></div>'+
-    '<div class="sub">'+sub+'</div></div>'+actionHtml+'</div>'+bodyHtml;
+  return jinjiPageHead(jinjiModuleTitle(key,sub),'',VIEW==='home'?actionHtml:'')+(VIEW==='home'?'':jinjiPageAddRow(actionHtml))+bodyHtml;
 }
 function emptyState(icon,title,sub){
   return '<div class="card-panel"><div class="empty-state"><div class="big">'+icon+'</div><div style="font-size:15px;margin-bottom:4px">'+title+'</div><div style="font-size:12.5px">'+sub+'</div></div></div>';
