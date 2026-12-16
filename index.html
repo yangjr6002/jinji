@@ -1664,8 +1664,8 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 #travelTagFloat .travel-extra-fields{border-color:var(--float-divider);}
 #travelTagFloat .travel-extra-fields summary{color:#536F61;}
 
-/* ---- 情绪时间轴（首页底部） ---- */
-#dailyMoodSection{min-width:0;max-width:100%;padding-left:22px;margin-top:2px;position:relative;}
+/* ---- 情绪时间轴（首页可排序板块） ---- */
+#dailyMoodSection{min-width:0;max-width:100%;margin-top:2px;position:relative;}
 #dailyMoodSection .module-head{align-items:center;margin-bottom:6px;flex-wrap:nowrap;}
 #dailyMoodSection .module-head h2{margin:0;}
 #dailyMoodSection .jinji-content-page-title{flex:1 1 auto;}
@@ -1886,7 +1886,7 @@ var DEFAULT_RESIDENCE_TAGS = [
 ];
 var DEFAULT_DATA = {
   profile:{ name:"yo", avatarUrl:"", tags:[] },
-  settings:{ moduleView:"list", quickAccessIds:["basicinfo","passwords","assets","idphotos","album","contacts"], homeOrder:["quickaccess","timeline","suisuinian","journal"], timelineViewByFilter:{}, categoryViewMode:"list", familyShowSiblingLines:true, passwordColumnLabels:{username:"账号",password:"密码",note:"备注"}, passwordColumnWidths:{}, assetColumnWidths:{}, assetTitleColumnLabel:"名称", assetAccountColumnLabel:"账号", assetPasswordColumnLabel:"密码", assetFixedColsHidden:{}, assetEncryptedCols:{}, passwordEncryptedCols:["password"] },
+  settings:{ moduleView:"list", quickAccessIds:["basicinfo","passwords","assets","idphotos","album","contacts"], homeOrder:["quickaccess","timeline","suisuinian","journal","dailyMood"], timelineViewByFilter:{}, categoryViewMode:"list", familyShowSiblingLines:true, passwordColumnLabels:{username:"账号",password:"密码",note:"备注"}, passwordColumnWidths:{}, assetColumnWidths:{}, assetTitleColumnLabel:"名称", assetAccountColumnLabel:"账号", assetPasswordColumnLabel:"密码", assetFixedColsHidden:{}, assetEncryptedCols:{}, passwordEncryptedCols:["password"] },
   labels:{},
   timelineCategories: JSON.parse(JSON.stringify(DEFAULT_TL_CATEGORIES)),
   passwords:[
@@ -2015,6 +2015,7 @@ var DEFAULT_DATA = {
    本地直接打开这个 html 文件时 window.storage 不存在，自动回退到浏览器 localStorage */
 var hasArtifactStorage = (typeof window!=="undefined" && window.storage && typeof window.storage.get==="function");
 var storageAvailable = true;
+function homeOrderWithMood(order){return order.indexOf("dailyMood")===-1?order.concat("dailyMood"):order;}
 function normalizeData(d){
   if(!Array.isArray(d.profileTodoBoard)) d.profileTodoBoard=[];
   if(!Array.isArray(d.dailyMoodEntries)) d.dailyMoodEntries=[];
@@ -2030,6 +2031,7 @@ function normalizeData(d){
     else d.settings.homeOrder.splice(journalIdx, 0, "suisuinian");
   }
   if(d.settings.homeOrder.indexOf("journal")===-1) d.settings.homeOrder.push("journal");
+  d.settings.homeOrder=homeOrderWithMood(d.settings.homeOrder);
   d.settings.quickAccessIds = d.settings.quickAccessIds || [];
   if(d.settings.quickAccessIds.indexOf("basicinfo")===-1){ d.settings.quickAccessIds.unshift("basicinfo"); }
   d.settings.timelineViewByFilter = d.settings.timelineViewByFilter || {};
@@ -3821,7 +3823,7 @@ function jinjiSortCommit(scope,from,to,extra,anchor){
   function ids(arr){var a=arr.slice(),i=a.indexOf(from),j=a.indexOf(to);if(i<0||j<0)return null;a.splice(j,0,a.splice(i,1)[0]);return a;}
   var next,refresh=render;
   if(scope==='home'){
-    next=ids((DATA.settings.homeOrder&&DATA.settings.homeOrder.length)?DATA.settings.homeOrder:['timeline','suisuinian','journal']);if(!next)return false;DATA.settings.homeOrder=next;
+    next=ids(homeOrderWithMood((DATA.settings.homeOrder&&DATA.settings.homeOrder.length)?DATA.settings.homeOrder:['timeline','suisuinian','journal']));if(!next)return false;DATA.settings.homeOrder=next;
   }else if(scope==='quick'){
     next=ids(DATA.settings.quickAccessIds||[]);if(!next)return false;DATA.settings.quickAccessIds=next;
   }else if(scope==='basic')DATA.basicInfo=reorderById(DATA.basicInfo,from,to);
@@ -4322,9 +4324,10 @@ function renderHome(){
   var sectionContent = {
     timeline: renderTimelineSection(),
     suisuinian: renderBookSection("suisuinian"),
-    journal: renderBookSection("journal")
+    journal: renderBookSection("journal"),
+    dailyMood: renderDailyMood()
   };
-  var order = (DATA.settings.homeOrder && DATA.settings.homeOrder.length) ? DATA.settings.homeOrder : ["timeline","suisuinian","journal"];
+  var order = homeOrderWithMood((DATA.settings.homeOrder && DATA.settings.homeOrder.length) ? DATA.settings.homeOrder : ["timeline","suisuinian","journal"]);
   order.forEach(function(key){
     if(!sectionContent[key]) return;
     html += '<div class="home-section" data-home-id="'+key+'"'+jinjiSortAttrs('home',key)+'>'+
@@ -4332,7 +4335,7 @@ function renderHome(){
       sectionContent[key]+
     '</div>';
   });
-  return html + renderDailyMood();
+  return html;
 }
 
 /* ---- 基本信息：姓名/英文名/日文名/曾用名/生日等，左右两栏展示，字段完全自定义（作为常用功能里的一个模块） ---- */
