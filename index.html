@@ -183,6 +183,7 @@ button{font-family:inherit;cursor:pointer}
 .profile-whiteboard .profile-todo-card{flex:1;min-height:0;width:100%;padding:0;border:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;}
 .profile-whiteboard .profile-todo-card .book-chapter-preview{flex:1;min-height:0;overflow:auto;}
 .profile-whiteboard .jinji-content-editor{flex:1;min-height:0;width:100%;}
+.profile-whiteboard .profile-todo-time{flex:none;min-height:15px;font-size:10.5px;line-height:1.35;}
 .jinji-modal-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;}
 .modal .jinji-modal-title-row h3{margin:0;}
 .memo-modal .jinji-modal-title-row{margin-bottom:14px;}
@@ -965,10 +966,11 @@ th.col-resizable .mini-del{margin-top:6px;}
 .memo-list-date{font-size:11px; color:var(--text-dim); margin-top:2px;}
 .memo-content{flex:1; min-width:0; display:flex; flex-direction:column; padding-left:12px;}
 .memo-empty{flex:1; display:flex; align-items:center; justify-content:center; color:var(--text-dim); font-size:13px;}
-.memo-edit-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;}
-.memo-edit-card{position:relative; display:flex; flex:1; min-height:0; min-width:0;}
-.memo-edit-area{flex:1; min-height:0; width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:8px; padding:10px 36px 10px 12px; resize:none; font-family:inherit; font-size:14px; line-height:1.7; color:var(--text); background:var(--surface); overflow-y:auto;}
-.memo-edit-area:focus{outline:none; border-color:var(--accent);}
+.memo-edit-card{position:relative; display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--surface);}
+.memo-edit-card:focus-within{border-color:var(--accent);}
+.memo-edit-area{flex:1; min-height:0; width:100%; box-sizing:border-box; border:0; border-radius:8px; padding:10px 36px 10px 12px; resize:none; font-family:inherit; font-size:14px; line-height:1.7; color:var(--text); background:transparent; overflow-y:auto;}
+.memo-edit-area:focus{outline:none;}
+.memo-edit-card > .jinji-record-time-footer{flex:none;padding:0 12px 8px;}
 @media(max-width:600px){
   /* Responsive sizes are independent of the desktop's remembered drag dimensions. */
   .modal-mask:has(> .memo-modal),.modal-mask:has(> .profile-whiteboard){inset:0 auto auto 0;width:100vw;height:100vh;height:100dvh;}
@@ -978,7 +980,7 @@ th.col-resizable .mini-del{margin-top:6px;}
   .memo-modal .memo-resize-handle::after{left:0;}
   .memo-modal .memo-content{padding-left:8px;}
   .memo-modal .memo-edit-area{font-size:16px;min-width:0;padding:10px 22px 10px 10px;}
-  .memo-modal .memo-edit-head{font-size:11px;}
+  .memo-modal .memo-edit-card > .jinji-record-time-footer{padding-left:10px;padding-right:10px;}
   .memo-modal .memo-list-item{padding:7px 5px;}
   .memo-modal .memo-list-date{font-size:10px;overflow-wrap:anywhere;}
 }
@@ -1179,6 +1181,21 @@ th.col-resizable .mini-del{margin-top:6px;}
 .book-img-add-icon:hover{background:var(--surface-2); color:var(--text);}
 .book-img-add-icon input{display:none;}
 .ssn-bubble-meta-actions{display:flex; align-items:center; gap:2px;}
+.jinji-record-time{font-size:10.5px;line-height:1.35;color:var(--text-faint);min-width:0;overflow-wrap:anywhere;}
+.jinji-record-time-footer{display:flex;align-items:center;justify-content:flex-start;min-width:0;min-height:15px;}
+.jinji-record-time[data-jinji-time-details]{cursor:help;}
+#jinjiRecordTimeFloat{font-size:11px;line-height:1.65;min-width:0;width:max-content;max-width:260px;pointer-events:none;}
+.ssn-tag-row .jinji-record-time{font-size:10px;cursor:grab;-webkit-touch-callout:none;user-select:none;}
+.ssn-tag-row .ssn-bubble-meta-actions{flex-wrap:wrap;min-width:0;}
+/* Keep the shared record time inside the coloured card without changing its geometry.
+   In edit mode it shares the existing bottom toolbar, between photo and send. */
+.ssn-tag-item > .ssn-tag-record-time{position:absolute;left:13px;right:13px;bottom:8px;display:flex;align-items:center;min-width:0;line-height:1.35;}
+.ssn-tag-item > .ssn-tag-record-time .jinji-record-time{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ssn-tag-item.expanded > .ssn-tag-record-time{left:40px;right:45px;bottom:12px;pointer-events:none;}
+
+.ssn-tag-col.jinji-transfer-target{outline:1px dashed var(--accent);outline-offset:3px;border-radius:8px;}
+.ssn-tag-row[data-jinji-transfer-id] .ssn-tag-item:not(.expanded){-webkit-touch-callout:none;}
+
 .ssn-bubble-addimg{opacity:0; transition:.12s;}
 .ssn-bubble:hover .ssn-bubble-addimg{opacity:1;}
 /* 标签展现形式：标签做成一颗颗小泡泡，不用 <select> 那种老式下拉框。
@@ -2911,7 +2928,14 @@ var JinjiPreview = (function(){
   function textWidth(value){return value.length>400?640:value.length>120?460:300;}
   function hideLater(timer,kind,id,delay,hide){
     if(window.jinjiMobilePreviewPinned&&window.jinjiMobilePreviewPinned(kind))return timer;
-    clearTimeout(timer);return setTimeout(function(){if(hide){hide();return;}var box=document.getElementById(id);if(box)box.style.display='none';},delay);
+    clearTimeout(timer);
+    // A short bridge across the 6px source-to-preview gap; do not leave a stale popup over the page.
+    return setTimeout(function(){
+      if(window.jinjiMobilePreviewPinned&&window.jinjiMobilePreviewPinned(kind))return;
+      var box=document.getElementById(id);
+      if(!box||box.style.display==='none'||box.matches(':hover'))return;
+      if(hide){hide();return;}box.style.display='none';
+    },Math.min(delay,120));
   }
   return {place:place,textWidth:textWidth,hideLater:hideLater};
 })();
@@ -2921,14 +2945,18 @@ var JinjiPreview = (function(){
 function jinjiModalCloseButton(onClose,label){
   return '<button class="profile-tags-close" type="button" onclick="'+esc(onClose||'closeModal()')+'" aria-label="'+esc(label||'关闭')+'">×</button>';
 }
+function profileTodoRecord(){
+  return (DATA.profileTodoBoard||[]).find(function(r){return r.id==='board';});
+}
 function profileTodoText(){
-  var record=(DATA.profileTodoBoard||[]).find(function(r){return r.id==='board';});
+  var record=profileTodoRecord();
   return record && typeof record.content==='string' ? record.content : '';
 }
 function saveProfileTodo(value){
   return JinjiEdit.commitChange(document.getElementById('profileTodoCard'),function(){
     if(value===profileTodoText())return false;
-    DATA.profileTodoBoard=[{id:'board',content:value,updatedAt:new Date().toISOString()}];return true;
+    var old=profileTodoRecord(),now=new Date().toISOString();
+    DATA.profileTodoBoard=[Object.assign({},old||{id:'board',createdAt:now},{content:value,updatedAt:now})];return true;
   });
 }
 var profileTodoFloatAnchor=null,profileTodoFloatTimer=null;
@@ -2957,14 +2985,15 @@ function showProfileTodoFloat(anchor,event){
   f.replaceChildren(inner,hint);
   positionProfileTodoFloat();
 }
-window.addEventListener('scroll',function(e){var f=document.getElementById('profileTodoFloat');if(f&&e.target!==f&&!(e.target instanceof Node&&f.contains(e.target)))positionProfileTodoFloat();},true);
+var profileTodoPreviewFrame=0;
+window.addEventListener('scroll',function(e){var f=document.getElementById('profileTodoFloat');if(!f||e.target===f||(e.target instanceof Node&&f.contains(e.target))||profileTodoPreviewFrame)return;profileTodoPreviewFrame=requestAnimationFrame(function(){profileTodoPreviewFrame=0;positionProfileTodoFloat();});},true);
 window.addEventListener('resize',positionProfileTodoFloat);
 window.openProfileTodo=function(){
   hideProfileTodoFloat();
   var root=document.getElementById('modalRoot'),value=profileTodoText();
   var editorHtml=JinjiContent.existingEditor({id:'profileTodoEditor',long:true,className:'profile-todo-editor',value:value,commit:'finishProfileTodoEdit(value)',cancel:'cancelProfileTodoEdit()',extra:' aria-label="To Do"'});
   root.innerHTML='<div class="modal-mask" id="mmask"><div class="modal profile-whiteboard" role="dialog" aria-label="To Do"><div class="jinji-modal-title-row"><h3>To Do</h3>'+jinjiModalCloseButton('closeProfileTodo()')+'</div><div id="profileTodoCard" class="book-chapter profile-todo-card">'+
-    '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit()" title="点击编辑">'+esc(value||'点击编辑…')+'</div>'+editorHtml+'</div></div></div>';
+    '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit()" title="点击编辑">'+esc(value||'点击编辑…')+'</div>'+editorHtml+'</div><div class="profile-todo-time jinji-record-time-footer" id="profileTodoTime">'+jinjiRecordTimeHtml(profileTodoRecord(),true)+'</div></div></div>';
   document.getElementById('mmask').addEventListener('click',function(e){if(e.target===this)closeProfileTodo();});
 };
 window.startProfileTodoEdit=function(){
@@ -2975,6 +3004,7 @@ window.startProfileTodoEdit=function(){
 window.finishProfileTodoEdit=function(value){
   var card=document.getElementById('profileTodoCard');if(!card||!card.classList.contains('is-editing'))return;
   JinjiContent.finishCardEdit(card,value,saveProfileTodo,'点击编辑…');
+  var time=document.getElementById('profileTodoTime');if(time)time.innerHTML=jinjiRecordTimeHtml(profileTodoRecord(),true);
 };
 window.cancelProfileTodoEdit=function(){
   var card=document.getElementById('profileTodoCard');if(!card)return;
@@ -3014,15 +3044,14 @@ function renderMemoModal(){
   var list = (DATA.quickMemos||[]).slice().sort(function(a,b){ return (b.updatedAt||"").localeCompare(a.updatedAt||""); });
   var m = memoEditingId ? list.filter(function(x){return x.id===memoEditingId;})[0] : null;
   var sidebarRows = list.map(function(x){
-    return '<div class="memo-list-item'+(m&&m.id===x.id?' active':'')+'" onclick="openMemoEdit(\''+x.id+'\')">'+
+    return '<div class="memo-list-item'+(m&&m.id===x.id?' active':'')+'" data-memo-id="'+esc(x.id)+'" onclick="openMemoEdit(\''+x.id+'\')">'+
       '<div class="memo-list-title">'+esc(memoTitle(x))+'</div>'+
-      '<div class="memo-list-date">'+esc(memoDateLabel(x.updatedAt))+'</div>'+
+      '<div class="memo-list-date">'+jinjiRecordTimeHtml(x,true,false)+'</div>'+
     '</div>';
   }).join('') || '<div class="sub" style="padding:10px">还没有备忘录</div>';
   var contentHtml = m
-    ? ('<div class="memo-edit-head"><span class="sub">'+esc(memoDateLabel(m.updatedAt))+'</span></div>'+
-       '<div class="memo-edit-card">'+JinjiEdit.cornerDelete('deleteMemo(\''+m.id+'\')','删除')+
-       '<textarea class="memo-edit-area" id="memoEditArea" data-jinji-persistent placeholder="写点什么…" onkeydown="enterSubmitKeydown(event,this)" onblur="updateMemoContent(\''+m.id+'\', this.value)">'+esc(m.content||"")+'</textarea></div>')
+    ? ('<div class="memo-edit-card">'+JinjiEdit.cornerDelete('deleteMemo(\''+m.id+'\')','删除')+
+       '<textarea class="memo-edit-area" id="memoEditArea" data-jinji-persistent placeholder="写点什么…" onkeydown="enterSubmitKeydown(event,this)" onblur="updateMemoContent(\''+m.id+'\', this.value)">'+esc(m.content||"")+'</textarea><div class="jinji-record-time-footer memo-edit-time">'+jinjiRecordTimeHtml(m,true)+'</div></div>')
     : '<div class="memo-empty">选一条备忘录看看，或者新建一条</div>';
   var sidebarWidth = DATA.settings.memoSidebarWidth || 260;
   var modalSize = DATA.settings.memoModalSize || {w:1300,h:760};
@@ -3107,7 +3136,8 @@ window.createMemo = function(){
   JinjiEdit.flushField(document.getElementById("memoEditArea"));
   var id = uid();
   DATA.quickMemos = DATA.quickMemos || [];
-  DATA.quickMemos.push({id:id, content:"", updatedAt:new Date().toISOString()});
+  var now=new Date().toISOString();
+  DATA.quickMemos.push({id:id, content:"", createdAt:now, updatedAt:now});
   save();
   memoEditingId = id;
   renderMemoModal();
@@ -3120,7 +3150,16 @@ window.openMemoEdit = function(id){
 window.updateMemoContent = function(id, value){
   var m = (DATA.quickMemos||[]).filter(function(x){return x.id===id;})[0];
   if(!m) return;
-  return JinjiEdit.commitChange(null,function(){if(m.content===value)return false;m.content=value;m.updatedAt=new Date().toISOString();return true;});
+  var changed=JinjiEdit.commitChange(null,function(){if(m.content===value)return false;m.content=value;m.updatedAt=new Date().toISOString();return true;});
+  if(changed){
+    var box=document.getElementById('memoModalBox');
+    if(box){
+      var timeHtml=jinjiRecordTimeHtml(m,true);
+      if(memoEditingId===id){var foot=box.querySelector('.memo-edit-time');if(foot)foot.innerHTML=timeHtml;}
+      box.querySelectorAll('.memo-list-item[data-memo-id]').forEach(function(row){if(row.dataset.memoId===id){var time=row.querySelector('.memo-list-date');if(time)time.innerHTML=jinjiRecordTimeHtml(m,true,false);}});
+    }
+  }
+  return changed;
 };
 window.deleteMemo = function(id){
   confirmDelete("确定删除这条备忘录吗？", function(){
@@ -3279,6 +3318,7 @@ function destinationById(id){
    mouseleave，收起的计时器也就永远不会触发——悬浮框会一直飘在空中出不去。所以只要检测到"真的换了地方"
    （VIEW 或当前标签页变了，不是原地刷新），就强制把所有悬浮框都收起来一次，兜底修掉这个问题。 */
 function hideAllFloats(){
+  hideJinjiRecordTimeDetails();
   hideProfileTodoFloat();
   ["ssnRemarkFloat","travelTagFloat","travelTagInlinePreview","bookPhotoFloat","tlTooltip","ssnTagContentFloat"].forEach(function(id){
     var el = document.getElementById(id);
@@ -3805,11 +3845,20 @@ var JinjiSort=(function(){
     if(list){var panel=list.closest('.profile-tags-modal');if(!panel||panel.querySelector('.is-editing, .profile-tags-inline-title-input, .profile-tags-chip-editor'))return null;
       var kind=list.dataset.sortKind,index=Number(chip.id.slice(('profileTagChip-'+kind+'-').length));if(!Number.isInteger(index)||index<0)return null;
       return {scope:'profile:'+kind,kind:kind,id:String(index),chip:chip,host:chip.parentElement,list:list,profile:true};}
+    var row=target.closest('[data-jinji-transfer-id]');
+    if(row&&!target.closest('input,textarea,select,button,a,label,[contenteditable=true],.book-photo-badge')){
+      var board=row.closest('[data-jinji-transfer-board]'),col=row.closest('[data-jinji-transfer-col]');
+      if(board&&col&&!board.querySelector('.expanded,textarea[data-jinji-existing-editor]')&&!JinjiContent.hasDraft()){
+        var handle=row.querySelector('.ssn-tag-item');
+        return {scope:'tag-transfer:'+board.dataset.jinjiTransferBoard,id:row.dataset.jinjiTransferId,chip:handle,host:row,list:col,board:board,cross:true,holdPreview:!target.closest('.jinji-record-time')};
+      }
+      return null;
+    }
     var handle=target.closest('[data-jinji-sort-handle]');if(!handle||target.closest('input,textarea,select,button,a,label,[contenteditable=true]'))return null;
     var host=handle.closest('[data-jinji-sort-item]');if(!host||!host.parentElement||host.querySelector(':focus:is(input,textarea,select,[contenteditable=true])'))return null;
     return {scope:host.dataset.jinjiSortItem,id:host.dataset.jinjiSortId,extra:host.dataset.jinjiSortExtra||'',chip:handle,host:host,list:host.parentElement,profile:false};
   }
-  function hosts(d){return Array.from(d.list.children).filter(function(el){return d.profile?el.classList.contains('jinji-edit-tag'):el.dataset.jinjiSortItem===d.scope;});}
+  function hosts(d){return Array.from(d.list.children).filter(function(el){return d.cross?el.hasAttribute('data-jinji-transfer-id'):d.profile?el.classList.contains('jinji-edit-tag'):el.dataset.jinjiSortItem===d.scope;});}
   function cancelAnimations(d){d.animations.forEach(function(a){a.cancel();});d.animations=[];}
   // Preserve fixed siblings (quick-access separators, the uncategorized group, add rows).
   function place(d,ordered){var current=hosts(d);if(current.length!==ordered.length)return false;
@@ -3823,16 +3872,18 @@ var JinjiSort=(function(){
     }
     var markers=current.map(function(el){var m=document.createComment('sort-slot');d.list.insertBefore(m,el);return m;});
     ordered.forEach(function(el,i){markers[i].replaceWith(el);});return true;}
-  function start(h,x,y,touch,id){if(drag)finish(false);var items=hosts(h);if(items.length<2)return;
+  function start(h,x,y,touch,id){if(drag)finish(false);var items=hosts(h);if(h.cross?h.board.querySelectorAll('[data-jinji-transfer-col]').length<2:items.length<2)return;
     drag=Object.assign({},h,{x:x,y:y,touch:touch,pointerId:id,active:false,to:items.indexOf(h.host),inside:true,animations:[],lastX:x,lastY:y});
-    if(touch)timer=setTimeout(function(){if(drag&&drag.touch&&drag.host.isConnected)activate();},350);}
+    if(touch)timer=setTimeout(function(){if(drag&&drag.touch&&drag.host.isConnected){if(drag.cross&&drag.holdPreview)drag.holdReady=true;else activate();}},350);}
   function positionGhost(d,x,y){if(d.ghost)d.ghost.style.transform='translate3d('+(x-d.grabX)+'px,'+(y-d.grabY)+'px,0)'+(reduceMotion?'':' scale(1.055) rotate(-1.5deg)');}
   function activate(){if(!drag||drag.active)return;var d=drag;if(!d.host.isConnected||!d.list.isConnected){finish(false);return;}
     d.original=hosts(d);d.from=d.original.indexOf(d.host);d.to=d.from;if(d.from<0){finish(false);return;}
+    if(d.cross){d.originNext=d.host.nextSibling;d.targetCol=d.list;hideAllFloats();d.board.classList.add('profile-tag-sorting');}
     var source=d.chip,r=source.getBoundingClientRect(),cs=getComputedStyle(source);
     d.active=true;window.addEventListener('keydown',dragEscape,true);d.grabX=d.x-r.left;d.grabY=d.y-r.top;
     var ghost=document.createElement('div');ghost.className='profile-tag-drag-ghost';ghost.setAttribute('aria-hidden','true');
-    if(d.profile||!source.matches('.drag-handle,.drag-handle-sm')&&r.height<=100){
+    if(d.cross){ghost.classList.add('jinji-sort-compact-ghost');ghost.textContent=(source.textContent||'').trim().slice(0,44);ghost.style.backgroundColor=cs.backgroundColor;ghost.style.color=cs.color;ghost.style.borderRadius=cs.borderRadius;d.grabX=12;d.grabY=12;}
+    else if(d.profile||!source.matches('.drag-handle,.drag-handle-sm')&&r.height<=100){
       ghost.textContent=source.textContent.trim();['backgroundColor','color','borderRadius','border','fontFamily','fontSize','fontWeight','lineHeight','paddingLeft','paddingRight','paddingTop','paddingBottom'].forEach(function(k){ghost.style[k]=cs[k];});
       if(!d.profile&&(cs.backgroundColor==='rgba(0, 0, 0, 0)'||cs.backgroundColor==='transparent'))ghost.style.backgroundColor='var(--surface)';
       ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
@@ -3849,9 +3900,28 @@ var JinjiSort=(function(){
     var oldRects=new Map();els.forEach(function(el){oldRects.set(el,el.getBoundingClientRect());});cancelAnimations(d);
     var ordered=els.slice();ordered.splice(to,0,ordered.splice(from,1)[0]);if(!place(d,ordered))return;d.to=to;
     d.slots=hosts(d).map(function(el){return {el:el,rect:el.getBoundingClientRect()};});
-    if(reduceMotion)return;d.slots.forEach(function(slot){var el=slot.el;if(el===d.host||!el.animate)return;var old=oldRects.get(el),r=slot.rect,dx=old.left-r.left,dy=old.top-r.top;if(Math.abs(dx)+Math.abs(dy)<1)return;
+    animateSlots(d,d.slots,oldRects);}
+  function animateSlots(d,slots,oldRects){
+    if(reduceMotion)return;slots.forEach(function(slot){var el=slot.el;if(el===d.host||!el.animate)return;var old=oldRects.get(el);if(!old)return;var r=slot.rect,dx=old.left-r.left,dy=old.top-r.top;if(Math.abs(dx)+Math.abs(dy)<1)return;
       d.animations.push(el.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate(0,0)'}],{duration:185,easing:'cubic-bezier(.2,.7,.25,1)'}));});}
-  function update(x,y,force){if(!drag||!drag.active)return;var d=drag;d.pointerX=x;d.pointerY=y;positionGhost(d,x,y);var rect=d.list.getBoundingClientRect();
+  function transferPreview(d,x,y){
+    var r=d.board.getBoundingClientRect(),cols=Array.from(d.board.querySelectorAll('[data-jinji-transfer-col]'));
+    var col=x>=Math.max(0,r.left)&&x<=Math.min(innerWidth,r.right)&&y>=Math.max(0,r.top)&&y<=Math.min(innerHeight,r.bottom)?cols.find(function(c){var b=c.getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;}):null;
+    d.inside=!!col;if(!col){if(d.targetCol)d.targetCol.classList.remove('jinji-transfer-target');return;}
+    if(col!==d.list)col.classList.add('jinji-transfer-target');
+    if(col===d.targetCol)return;
+    if(d.targetCol)d.targetCol.classList.remove('jinji-transfer-target');
+    var rows=Array.from(d.board.querySelectorAll('[data-jinji-transfer-id]')),oldRects=new Map();rows.forEach(function(el){oldRects.set(el,el.getBoundingClientRect());});cancelAnimations(d);
+    if(col===d.list)col.insertBefore(d.host,d.originNext);
+    else{
+      var date=d.host.dataset.jinjiTransferCreated||'',asc=!!(DATA.settings.bookSortAsc||{}).suisuinian;
+      var next=Array.from(col.children).find(function(el){if(!el.hasAttribute('data-jinji-transfer-id')||el===d.host)return false;var v=(el.dataset.jinjiTransferCreated||'').localeCompare(date);return asc?v>0:v<0;});
+      col.insertBefore(d.host,next||null);
+    }
+    d.targetCol=col;
+    animateSlots(d,rows.map(function(el){return {el:el,rect:el.getBoundingClientRect()};}),oldRects);
+  }
+  function update(x,y,force){if(!drag||!drag.active)return;var d=drag;d.pointerX=x;d.pointerY=y;positionGhost(d,x,y);if(d.cross){transferPreview(d,x,y);return;}var rect=d.list.getBoundingClientRect();
     if(d.scope==='home'&&d.slots.length){rect={left:Math.min.apply(null,d.slots.map(function(s){return s.rect.left;})),right:Math.max.apply(null,d.slots.map(function(s){return s.rect.right;})),top:Math.min.apply(null,d.slots.map(function(s){return s.rect.top;})),bottom:Math.max.apply(null,d.slots.map(function(s){return s.rect.bottom;}))};}
     d.inside=x>=rect.left-8&&x<=rect.right+8&&y>=rect.top-8&&y<=rect.bottom+8;if(!d.inside)return;
     if(!force&&Math.hypot(x-d.lastX,y-d.lastY)<5)return;d.lastX=x;d.lastY=y;
@@ -3872,9 +3942,11 @@ var JinjiSort=(function(){
   function dragEscape(e){if(e.key==='Escape'&&drag&&drag.active){e.preventDefault();e.stopImmediatePropagation();finish(false);}}
   function finish(commit){clearTimeout(timer);timer=null;if(!drag)return;var d=drag;drag=null;if(d.scrollFrame)cancelAnimationFrame(d.scrollFrame);if(observer){observer.disconnect();observer=null;}
     window.removeEventListener('keydown',dragEscape,true);cancelAnimations(d);if(d.ghost)d.ghost.remove();d.host.classList.remove('profile-tag-dragging');d.list.classList.remove('profile-tag-sorting');
-    if(d.active&&d.original&&d.list.isConnected&&d.host.isConnected)place(d,d.original);
+    if(d.cross){d.board.classList.remove('profile-tag-sorting');if(d.targetCol)d.targetCol.classList.remove('jinji-transfer-target');if(d.active&&d.list.isConnected&&d.host.isConnected)d.list.insertBefore(d.host,d.originNext);}
+    else if(d.active&&d.original&&d.list.isConnected&&d.host.isConnected)place(d,d.original);
     window.removeEventListener('pointermove',mouseMove);window.removeEventListener('pointerup',mouseEnd);window.removeEventListener('pointercancel',mouseCancel);window.removeEventListener('blur',mouseCancel);
-    if(d.active){ignoreUntil=Date.now()+350;ignoreScope=d.scope;if(commit&&d.list.isConnected&&d.host.isConnected&&d.inside&&d.from!==d.to){
+    if(d.active){ignoreUntil=Date.now()+350;ignoreScope=d.scope;if(commit&&d.list.isConnected&&d.host.isConnected&&d.inside&&d.cross&&d.targetCol!==d.list){moveSuisuinianEntryTag(d.id,d.board.dataset.jinjiTransferBoard,d.targetCol.dataset.jinjiTransferCol,d.host);}
+      else if(commit&&d.list.isConnected&&d.host.isConnected&&d.inside&&!d.cross&&d.from!==d.to){
       if(d.profile)moveProfileTag(d.kind,d.from,d.to);else jinjiSortCommit(d.scope,d.id,d.original[d.to].dataset.jinjiSortId,d.extra,d.host);
     }}
   }
@@ -3883,13 +3955,13 @@ var JinjiSort=(function(){
   function mouseCancel(){finish(false);}
   document.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'||e.button!==0)return;var h=hit(e.target);if(!h)return;start(h,e.clientX,e.clientY,false,e.pointerId);if(!drag)return;window.addEventListener('pointermove',mouseMove,{passive:false});window.addEventListener('pointerup',mouseEnd);window.addEventListener('pointercancel',mouseCancel);window.addEventListener('blur',mouseCancel);});
   document.addEventListener('touchstart',function(e){if(e.touches.length!==1){finish(false);return;}var h=hit(e.target);if(!h)return;var t=e.changedTouches[0];start(h,t.clientX,t.clientY,true,t.identifier);},{passive:true});
-  document.addEventListener('touchmove',function(e){if(!drag||!drag.touch)return;var t=Array.from(e.changedTouches).find(function(t){return t.identifier===drag.pointerId;});if(!t)return;if(!drag.active){if(Math.hypot(t.clientX-drag.x,t.clientY-drag.y)>9)finish(false);return;}if(e.cancelable)e.preventDefault();update(t.clientX,t.clientY);},{passive:false});
+  document.addEventListener('touchmove',function(e){if(!drag||!drag.touch)return;var t=Array.from(e.changedTouches).find(function(t){return t.identifier===drag.pointerId;});if(!t)return;if(!drag.active){if(Math.hypot(t.clientX-drag.x,t.clientY-drag.y)>9){if(drag.cross&&drag.holdReady)activate();else finish(false);}if(!drag||!drag.active)return;}if(e.cancelable)e.preventDefault();update(t.clientX,t.clientY);},{passive:false});
   document.addEventListener('touchend',function(e){if(!drag||!drag.touch)return;var t=Array.from(e.changedTouches).find(function(t){return t.identifier===drag.pointerId;});if(!t)return;if(drag.active){if(e.cancelable)e.preventDefault();update(t.clientX,t.clientY);}finish(true);},{passive:false});
   document.addEventListener('touchcancel',function(){finish(false);});
   document.addEventListener('contextmenu',function(e){if(hit(e.target))e.preventDefault();});
   document.addEventListener('click',function(e){if(Date.now()>=ignoreUntil)return;var h=hit(e.target);if(h&&h.scope===ignoreScope){e.preventDefault();e.stopImmediatePropagation();}},true);
   document.addEventListener('keydown',function(e){if(!e.altKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;var h=hit(e.target);if(!h||!h.profile)return;var from=Number(h.id),to=from+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1);e.preventDefault();if(moveProfileTag(h.kind,from,to)){var next=document.getElementById('profileTagChip-'+h.kind+'-'+to);if(next)next.focus();}});
-  return {cancel:function(){finish(false);}};
+  return {cancel:function(){finish(false);},isDragging:function(){return !!(drag&&drag.active);}};
 })();
 
 window.editProfileNameInline=function(button){
@@ -5524,7 +5596,7 @@ function scheduleTlTooltipHide(){tlTooltipHideTimer=JinjiPreview.hideLater(tlToo
 document.addEventListener("mouseover", function(e){
   if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".tl-tip-wrap.has-tip") : null;
-  if(!el) return;
+  if(!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
   clearTimeout(tlTooltipHideTimer);
   var tip = document.getElementById("tlTooltip");
   if(!tip) return;
@@ -6816,8 +6888,8 @@ document.addEventListener("mouseover", function(e){
   }
 });
 document.addEventListener("mouseout", function(e){
-  var grid=e.target.closest ? e.target.closest(".travel-tag-grid") : null;
-  if(grid && !(e.relatedTarget && grid.contains(e.relatedTarget))) travelTagScheduleHide();
+  var el=e.target.closest ? e.target.closest(".travel-tag[data-travel-id]") : null;
+  if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) travelTagScheduleHide();
 });
 /* 编辑框钉住的时候，点框外面（不是这个标签本身、也不是框自己）就当作"点完了"，自动收起，
    不用非得记得去点"完成"按钮 */
@@ -8382,11 +8454,11 @@ document.addEventListener("focus", function(e){
 document.addEventListener("mouseover", function(e){
   if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".ssn-remark-wrap") : null;
-  if(el) ssnRemarkShow(el.getAttribute("data-remark-kind"), el.getAttribute("data-remark-id"), el);
+  if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) ssnRemarkShow(el.getAttribute("data-remark-kind"), el.getAttribute("data-remark-id"), el);
 });
 document.addEventListener("mouseout", function(e){
   var el = e.target.closest ? e.target.closest(".ssn-remark-wrap") : null;
-  if(el) ssnRemarkScheduleHide();
+  if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) ssnRemarkScheduleHide();
 });
 (function(){
   var box = document.getElementById("ssnRemarkFloat");
@@ -8416,6 +8488,7 @@ function ssnTagContentPlace(box, anchorEl){
 }
 window.ssnTagContentShow = function(id, anchorEl){
   ssnTagContentClearHide();
+  if(typeof JinjiSort!=="undefined"&&JinjiSort.isDragging())return;
   if(!anchorEl || anchorEl.scrollHeight <= anchorEl.clientHeight + 1) return;
   var box=document.getElementById('ssnTagContentFloat');
   var m=(DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
@@ -8686,6 +8759,50 @@ function suisuinianTimeLabel(iso){
   var weekdays = ["周日","周一","周二","周三","周四","周五","周六"];
   return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())+" "+weekdays[d.getDay()];
 }
+/* Shared timestamp: compact latest known time; details never fabricate missing history. */
+function jinjiRecordTimeHtml(record,useUpdatedAt,interactive){
+  if(!record)return '';
+  var created=record.createdAt||'',edited=record.contentEditedAt||(useUpdatedAt?record.updatedAt:'')||'';
+  if(!created&&!edited)return '';
+  var changed=edited&&edited!==created&&(!created||Date.parse(edited)>Date.parse(created));
+  var value=changed?edited:created||edited;
+  var label=suisuinianTimeLabel(value);
+  var title='创建：'+(created?suisuinianTimeLabel(created):'未记录')+'\n最后编辑：'+(edited?suisuinianTimeLabel(edited):'未记录');
+  return '<span class="jinji-record-time"'+(interactive===false?'':' data-jinji-time-details="1" tabindex="0" role="button" aria-label="'+esc(title)+'"')+'>'+esc(label)+'</span>';
+}
+function hideJinjiRecordTimeDetails(){var box=document.getElementById('jinjiRecordTimeFloat');if(box)box.remove();}
+function showJinjiRecordTimeDetails(anchor,toggle){
+  if(typeof JinjiSort!=="undefined"&&JinjiSort.isDragging())return;
+  var existing=document.getElementById('jinjiRecordTimeFloat');
+  if(existing&&existing.__anchor===anchor){if(toggle)hideJinjiRecordTimeDetails();return;}
+  hideJinjiRecordTimeDetails();
+  var box=document.createElement('div');box.id='jinjiRecordTimeFloat';box.className='ssn-remark-float';box.setAttribute('role','tooltip');box.textContent=anchor.getAttribute('aria-label')||'';box.__anchor=anchor;document.body.appendChild(box);
+  if(!JinjiPreview.place(box,anchor,{maxWidth:260,minSide:200}))hideJinjiRecordTimeDetails();
+}
+/* Same custom preview on desktop hover and touch; native title tooltips linger independently. */
+document.addEventListener('mouseover',function(e){
+  if(window.jinjiMobilePreviewMode&&window.jinjiMobilePreviewMode())return;
+  var anchor=e.target.closest&&e.target.closest('[data-jinji-time-details]');
+  if(anchor&&!(e.relatedTarget&&anchor.contains(e.relatedTarget)))showJinjiRecordTimeDetails(anchor,false);
+});
+document.addEventListener('mouseout',function(e){
+  if(window.jinjiMobilePreviewMode&&window.jinjiMobilePreviewMode())return;
+  var box=document.getElementById('jinjiRecordTimeFloat');
+  if(box&&box.__anchor&&box.__anchor.contains(e.target)&&!(e.relatedTarget&&box.__anchor.contains(e.relatedTarget)))hideJinjiRecordTimeDetails();
+});
+/* Run after the shared sort click guard; a completed drag never opens a timestamp preview. */
+document.addEventListener('click',function(e){
+  var anchor=e.target.closest&&e.target.closest('[data-jinji-time-details]');
+  if(!anchor){hideJinjiRecordTimeDetails();return;}
+  e.preventDefault();e.stopPropagation();showJinjiRecordTimeDetails(anchor,!!(window.jinjiMobilePreviewMode&&window.jinjiMobilePreviewMode()));
+},true);
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&document.getElementById('jinjiRecordTimeFloat')){hideJinjiRecordTimeDetails();return;}
+  var anchor=e.target.closest&&e.target.closest('[data-jinji-time-details]');
+  if(anchor&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();showJinjiRecordTimeDetails(anchor,true);}
+},true);
+window.addEventListener('resize',hideJinjiRecordTimeDetails);
+document.addEventListener('scroll',hideJinjiRecordTimeDetails,true);
 var suisuinianComposerTopicId = null;
 /* 留言泡泡形式：新增入口改成一个"+"，点了才展开编辑框（跟标签看板的"+"一个手感）；
    这里记的是当前展开着编辑框的 topicId，没展开就是 null */
@@ -8782,7 +8899,7 @@ function renderSuisuinianBubbleList(msgs){
     var editingThisMsg=suisuinianEditingMessage===m.id;
     var contentHtml=editingThisMsg?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id]))+'" title="点击编辑">'+esc(m.content||'（没有内容）')+'</div>';
     var photo=bookPhotoBadgeHtml('suisuinian',m.id,m.images);
-    return '<div class="ssn-bubble" id="ssnStatus_'+esc(m.id)+'">'+(editingThisMsg?'':JinjiEdit.cornerDelete(ssnCall('deleteSuisuinianMessage',[m.id]),'删除'))+contentHtml+(photo?'<div class="ssn-bubble-meta">'+photo+'</div>':'')+'</div>';
+    return '<div class="ssn-bubble" id="ssnStatus_'+esc(m.id)+'">'+(editingThisMsg?'':JinjiEdit.cornerDelete(ssnCall('deleteSuisuinianMessage',[m.id]),'删除'))+contentHtml+'<div class="ssn-bubble-meta">'+jinjiRecordTimeHtml(m)+photo+'</div>'+'</div>';
   }).join('') || '<div class="sub" style="padding:8px 2px">没有匹配内容</div>';
   return '<div class="card-panel ssn-feed">'+bubbles+'</div>';
 }
@@ -8859,7 +8976,7 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
         '<button type="button" class="ssn-pin-btn'+(m.pinned?' is-pinned':'')+'" onclick="event.stopPropagation();toggleSuisuinianPinned(\''+m.id+'\')" title="'+(m.pinned?'取消置顶':'置顶这条讨论')+'" aria-label="'+(m.pinned?'取消置顶':'置顶这条讨论')+'">'+pinIcon+'</button>'+
         JinjiEdit.cornerDelete('deleteSuisuinianMessage('+JSON.stringify(m.id)+')','删除'))+
       body+
-      '<div class="ssn-bubble-meta"><span class="ssn-bubble-meta-actions"><span>'+esc(suisuinianTimeLabel(m.createdAt))+'</span>'+
+      '<div class="ssn-bubble-meta"><span class="ssn-bubble-meta-actions">'+jinjiRecordTimeHtml(m)+
       bookPhotoBadgeHtml("suisuinian",m.id,m.images)+'</span>'+
       (m.pinned?'<span style="color:var(--accent);font-size:10px">已置顶</span>':'')+'</div>'+
     '</div>';
@@ -9090,14 +9207,12 @@ function suisuinianTagEntryRowHtml(topicId, m, color){
   /* 没打过标签的老内容（比如从留言板/时间轴切过来的），在"未标记"栏里给一个小下拉，
      直接选个标签把它归类过去，选完这条就自动搬进对应的标签列了 */
   var pickHtml = (suisuinianEntryIsUnfiled(topicId, m) && !editingThis) ? suisuinianUntaggedPickHtml(topicId, m.id) : '';
-  return '<div class="ssn-tag-row" id="ssnStatus_'+esc(m.id)+'">'+
-    '<div class="ssn-tag-item'+(editingThis?' expanded':'')+'"'+itemStyle+'>'+innerHtml+delBtn+'</div>'+
-    '<div class="ssn-bubble-meta" style="align-self:stretch"><span class="ssn-bubble-meta-actions">'+
-    bookPhotoBadgeHtml("suisuinian", m.id, m.images)+
-    '</span>'+
-    '<span class="ssn-bubble-meta-actions">'+
-      pickHtml+
-    '</span></div>'+
+  var timeHtml=jinjiRecordTimeHtml(m);
+  var photoHtml=bookPhotoBadgeHtml("suisuinian",m.id,m.images);
+  return '<div class="ssn-tag-row" id="ssnStatus_'+esc(m.id)+'" data-jinji-transfer-id="'+esc(m.id)+'" data-jinji-transfer-created="'+esc(m.createdAt||'')+'">'+
+    '<div class="ssn-tag-item'+(editingThis?' expanded':'')+'"'+itemStyle+'>'+innerHtml+delBtn+
+    (timeHtml?'<div class="ssn-tag-record-time">'+timeHtml+'</div>':'')+'</div>'+
+    (photoHtml||pickHtml?'<div class="ssn-bubble-meta" style="align-self:stretch"><span class="ssn-bubble-meta-actions">'+photoHtml+'</span><span class="ssn-bubble-meta-actions">'+pickHtml+'</span></div>':'')+
   '</div>';
 }
 function suisuinianUntaggedPickHtml(topicId, entryId){
@@ -9106,6 +9221,13 @@ function suisuinianUntaggedPickHtml(topicId, entryId){
   var opts = '<option value="" selected>+ 选择标签</option>'+
     cats.map(function(c){ return '<option value="'+esc(c.key)+'">'+esc(c.label)+'</option>'; }).join('');
   return '<select class="ssn-untagged-pick" onchange="assignSuisuinianEntryTag(\''+entryId+'\',this.value)">'+opts+'</select>';
+}
+function moveSuisuinianEntryTag(id,topicId,key,anchor){
+  var m=(DATA.suisuinianEntries||[]).find(function(x){return x.id===id&&x.topic===topicId;});
+  if(!m||suisuinianTopicDisplayMode(topicId)!=='tag'||(m.tag||'')===key)return false;
+  if(key&&!getModuleCategories(suisuinianTagCatKey(topicId)).some(function(c){return c.key===key;}))return false;
+  if(JinjiContent.hasDraft()||suisuinianTagEditingId)return false;
+  JinjiEdit.commitChange(anchor,function(){m.tag=key;m.updatedAt=new Date().toISOString();return true;});render();return true;
 }
 window.assignSuisuinianEntryTag = function(id, key){
   if(!key) return;
@@ -9192,14 +9314,14 @@ function renderSuisuinianTagView(topicId, allMsgs){
        不用精确对准那颗小胶囊。"未标记"这一栏不是真标签，不参与拖动排序 */
     var colDragAttrs = col.key ? jinjiSortAttrs('category:'+suisuinianTagCatKey(topicId),col.key) : '';
     var headRow = '<div class="ssn-tag-col-headrow">'+labelHtml+countHtml+addBtnHtml+'</div>';
-    return '<div class="ssn-tag-col"'+colDragAttrs+'>'+headRow+itemsHtml+'</div>';
+    return '<div class="ssn-tag-col" data-jinji-transfer-col="'+esc(col.key)+'"'+colDragAttrs+'>'+headRow+itemsHtml+'</div>';
   }).join('');
   /* 加标签的"+"挪到最上面，跟 ⚙ 管理按钮摆一起 */
   var addTagHtml = suisuinianAddingTagFor===topicId
     ? '<input type="text" class="ssn-tag-col-add-input" placeholder="标签名称，回车创建" autofocus onkeydown="cancelAddSuisuinianTagInlineKey(event)" onblur="commitAddSuisuinianTagInline(\''+topicId+'\',this.value)">'
     : '<button type="button" class="btn small ghost ssn-tag-col-newbtn" onclick="startAddSuisuinianTagInline(\''+topicId+'\')" title="新建标签">+ 添加标签</button>';
   return '<div class="ssn-tag-pillrow" style="margin-bottom:10px">'+suisuinianTagManageBtnHtml(topicId)+addTagHtml+(cats.length?'':'<span class="sub">还没有标签，点旁边的 + 新建一个吧</span>')+'</div>'+
-    '<div class="ssn-tag-board" id="ssnTagBoard">'+colsHtml+'</div>';
+    '<div class="ssn-tag-board" id="ssnTagBoard" data-jinji-transfer-board="'+esc(topicId)+'">'+colsHtml+'</div>';
 }
 function renderSuisuinianTopicBoard(topicId){
   var topic = (DATA.suisuinianTopics||[]).filter(function(t){return t.id===topicId;})[0];
@@ -9329,11 +9451,11 @@ window.bookPhotoBadgeShow = function(moduleId, id, anchorEl){
 document.addEventListener("mouseover", function(e){
   if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
   var el = e.target.closest ? e.target.closest(".book-photo-badge") : null;
-  if(el) bookPhotoBadgeShow(el.getAttribute("data-module"), el.getAttribute("data-id"), el);
+  if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) bookPhotoBadgeShow(el.getAttribute("data-module"), el.getAttribute("data-id"), el);
 });
 document.addEventListener("mouseout", function(e){
   var el = e.target.closest ? e.target.closest(".book-photo-badge") : null;
-  if(el) bookPhotoScheduleHide();
+  if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) bookPhotoScheduleHide();
 });
 (function(){
   var box = document.getElementById("bookPhotoFloat");
@@ -9364,9 +9486,9 @@ window.uploadBookEntryImage = function(input, moduleId, id){
     var item = resolveBookRecord(moduleId, id); if(!item) return;
     item.images = item.images || [];
     item.images.push(dataUrl);
-    if(moduleId==="suisuinian"){
+    if(moduleId==="suisuinian"||moduleId==="journalChapter"){
       var now = new Date().toISOString();
-      item.contentEditedAt = now; item.updatedAt = now;
+      item.contentEditedAt = now;if(moduleId==="suisuinian")item.updatedAt = now;
     }
     try{ save(); }catch(err){ toast("保存失败：浏览器本地存储空间不足"); item.images.pop(); return; }
     render();
@@ -9378,9 +9500,9 @@ window.deleteBookEntryImage = function(moduleId, id, idx){
   confirmDelete("确定删除这张已保存的照片吗？",function(){
     var live=resolveBookRecord(moduleId,id);if(!live||!live.images||live.images[idx]!==image)return;
     live.images.splice(idx,1);
-    if(moduleId==="suisuinian"){
+    if(moduleId==="suisuinian"||moduleId==="journalChapter"){
       var now = new Date().toISOString();
-      live.contentEditedAt = now; live.updatedAt = now;
+      live.contentEditedAt = now;if(moduleId==="suisuinian")live.updatedAt = now;
     }
     save(); render();
   });
@@ -9527,13 +9649,14 @@ window.finishJournalChapterEdit=function(entryId,chapterId){
   if(!card||!card.classList.contains('is-editing'))return;
   var ta=card.querySelector('.book-chapter-content');if(!ta)return;
   JinjiContent.finishCardEdit(card,ta.value,function(value){updateJournalChapterContent(entryId,chapterId,value);},'点击写这一段…');
+  var ch=resolveBookRecord('journalChapter',entryId+'::'+chapterId),time=card.querySelector('.jinji-record-time');if(ch&&time)time.outerHTML=jinjiRecordTimeHtml(ch);
 };
 window.updateJournalChapterContent=function(entryId,chapterId,value){
   var ch=resolveBookRecord('journalChapter',entryId+'::'+chapterId);
   if(!ch)return;
   JinjiEdit.commitChange(document.getElementById('journalCard_'+entryId+'_'+chapterId),function(){
     if(ch.content===value)return false;
-    ch.content=value;return true;
+    ch.content=value;ch.contentEditedAt=new Date().toISOString();return true;
   });
 };
 window.deleteJournalChapter = function(entryId, chapterId){
@@ -9573,7 +9696,7 @@ function renderJournalChapters(entryId){
       JinjiEdit.cornerDelete(ssnCall('deleteJournalChapter',[entryId,ch.id]),'删除')+
       '<div class="book-chapter-preview" onclick="'+esc(ssnCall('startJournalChapterEdit',[entryId,ch.id]))+'" title="点击编辑">'+(ch.content?esc(ch.content):'<span class="muted">点击写这一段…</span>')+'</div>'+
       JinjiContent.existingEditor({id:taId,long:true,className:'book-chapter-content',value:ch.content,commit:finish,cancel:cancel,photo:bookImageAddButtonHtml('journalChapter',entryId+'::'+ch.id,'ssn-addimg-corner')})+
-      (photo?'<div class="ssn-bubble-meta">'+photo+'</div>':'')+'</div>';
+      '<div class="ssn-bubble-meta">'+jinjiRecordTimeHtml(ch)+photo+'</div></div>';
   }).join('') || '<div class="sub" style="padding:10px 2px">还没有内容，点上方的「+」写第一段</div>';
   var firstComposer = entry.chapters.length===0;
   var addArea = (!firstComposer && journalComposerOpen!==entryId)
@@ -9730,7 +9853,7 @@ function openModal(title, fieldsHtml, onSave){
     closeModal();
   };
 }
-window.closeModal = function(){ JinjiDelete.dismiss(false); document.getElementById("modalRoot").innerHTML=""; if(syncPending&&syncReady)setTimeout(syncOnReturn,350); };
+window.closeModal = function(){ hideJinjiRecordTimeDetails(); JinjiDelete.dismiss(false); document.getElementById("modalRoot").innerHTML=""; if(syncPending&&syncReady)setTimeout(syncOnReturn,350); };
 
 /* ================= 密码管理 ================= */
 var revealed = {};
@@ -11229,7 +11352,7 @@ boot();
     var t=e.touches[0];holdStart={x:t.clientX,y:t.clientY};
     holdTimer=setTimeout(function(){
       holdTimer=null;
-      if(!document.contains(choice.anchor))return;
+      if(!document.contains(choice.anchor)||JinjiSort.isDragging())return;
       dismiss();
       if(showPreview(choice)){current=choice;heldPreview={anchor:choice.anchor,at:Date.now()};}
     },550);
