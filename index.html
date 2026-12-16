@@ -186,7 +186,7 @@ button{font-family:inherit;cursor:pointer}
 .jinji-modal-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;}
 .modal .jinji-modal-title-row h3{margin:0;}
 .memo-modal .jinji-modal-title-row{margin-bottom:14px;}
-@media(max-width:600px){.modal.profile-whiteboard{padding:16px; height:75dvh;}}
+@media(max-width:600px){.modal.profile-whiteboard{padding:16px;height:min(440px,55vh);height:min(440px,55dvh);max-height:calc(100% - 8px);}}
 
 .name-row{flex-wrap:wrap;}
 .name-row h1{max-width:100%;overflow-wrap:anywhere;}
@@ -965,7 +965,19 @@ th.col-resizable .mini-del{margin-top:6px;}
 .memo-edit-card{position:relative; display:flex; flex:1; min-height:0; min-width:0;}
 .memo-edit-area{flex:1; min-height:0; width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:8px; padding:10px 36px 10px 12px; resize:none; font-family:inherit; font-size:14px; line-height:1.7; color:var(--text); background:var(--surface); overflow-y:auto;}
 .memo-edit-area:focus{outline:none; border-color:var(--accent);}
-@media(max-width:600px){.modal.memo-modal{min-width:0;max-width:100%;}.memo-modal .memo-sidebar{max-width:45%;}}
+@media(max-width:600px){
+  /* Responsive sizes are independent of the desktop's remembered drag dimensions. */
+  .modal-mask:has(> .memo-modal),.modal-mask:has(> .profile-whiteboard){inset:0 auto auto 0;width:100vw;height:100vh;height:100dvh;}
+  .modal.memo-modal{width:100%!important;min-width:0;max-width:100%;height:min(520px,70vh)!important;height:min(520px,70dvh)!important;min-height:0;max-height:100%;padding:16px;resize:none;overflow:hidden;}
+  .memo-modal .memo-sidebar{flex-basis:32%!important;min-width:0;max-width:110px;padding-right:8px;}
+  .memo-modal .memo-resize-handle{flex-basis:1px;cursor:default;pointer-events:none;}
+  .memo-modal .memo-resize-handle::after{left:0;}
+  .memo-modal .memo-content{padding-left:8px;}
+  .memo-modal .memo-edit-area{font-size:16px;min-width:0;padding:10px 22px 10px 10px;}
+  .memo-modal .memo-edit-head{font-size:11px;}
+  .memo-modal .memo-list-item{padding:7px 5px;}
+  .memo-modal .memo-list-date{font-size:10px;overflow-wrap:anywhere;}
+}
 .book-content-edit:focus{outline:none; background:var(--surface-2);}
 /* 日志一篇内部的"板块"：长段落，按时间一个个排列，不是留言泡泡那种短消息样式 */
 .book-chapters{display:flex; flex-direction:column; gap:14px; margin-bottom:24px;}
@@ -3035,6 +3047,7 @@ window.closeMemoModal = function(){
 /* 整个备忘录弹窗本身也能拖右下角自由调大小（浏览器原生 resize），跟头像调整大小一个做法，
    松手记住宽高，下次打开还是这个尺寸 */
 function saveMemoSize(el){
+  if(window.matchMedia("(max-width:600px)").matches)return;
   var size={w:Math.round(el.offsetWidth),h:Math.round(el.offsetHeight)},last=el.__memoMeasured;
   if(!size.w||!size.h||!last||last.w===size.w&&last.h===size.h)return;
   el.__memoMeasured=size;
@@ -3043,7 +3056,7 @@ function saveMemoSize(el){
 }
 function setupMemoModalResize(){
   var el = document.getElementById("memoModalBox");
-  if(!el || typeof ResizeObserver==="undefined") return;
+  if(!el || typeof ResizeObserver==="undefined" || window.matchMedia("(max-width:600px)").matches) return;
   el.__memoMeasured={w:Math.round(el.offsetWidth),h:Math.round(el.offsetHeight)};
   var saveTimer = null;
   var ro = new ResizeObserver(function(entries){
@@ -3991,7 +4004,8 @@ var dmWeatherOptions=[
   {id:'partly',label:'多云',path:'<path d="M12 4V2m-7 5L3.5 5.5M5 12H2m16-5 1.5-1.5M6.5 10a5 5 0 0 1 9-3M7 20a4 4 0 1 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 0 9Z"/>'},
   {id:'cloud',label:'阴',path:'<path d="M7 18a4.5 4.5 0 1 1 1-8.9 6 6 0 0 1 11 1.4A3.8 3.8 0 0 1 18 18Z"/>'},
   {id:'rain',label:'雨',path:'<path d="M7 15a4 4 0 1 1 1-7.9 5.5 5.5 0 0 1 10 1.4 3.3 3.3 0 1 1 0 6.5ZM8 18l-1 3m6-3-1 3m6-3-1 3"/>'},
-  {id:'snow',label:'雪',path:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5 12 7l3-2.5M9 19.5l3-2.5 3 2.5M4.5 11l3.5-1-.5-3.5M16.5 17.5 16 14l3.5-1M4.5 13 8 14l-.5 3.5M16.5 6.5 16 10l3.5 1"/>'}
+  {id:'snow',label:'雪',path:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5 12 7l3-2.5M9 19.5l3-2.5 3 2.5M4.5 11l3.5-1-.5-3.5M16.5 17.5 16 14l3.5-1M4.5 13 8 14l-.5 3.5M16.5 6.5 16 10l3.5 1"/>'},
+  {id:'indoors',label:'没出门',path:'<path d="M3 10.5 12 3l9 7.5M5.5 9v12h13V9M10 10a2 2 0 1 1 3.3 1.5c-1 .8-1.3 1.2-1.3 2.5m0 3h.01"/>'}
 ];
 function dmWeatherOf(rec){return rec&&dmWeatherOptions.find(function(w){return w.id===rec.weather;})||null;}
 function dmWeatherIcon(w){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(w?w.path:'<path d="M9 12h6"/>')+'</svg>';}
