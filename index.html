@@ -184,6 +184,13 @@ button{font-family:inherit;cursor:pointer}
 .profile-whiteboard .profile-todo-card .book-chapter-preview{flex:1;min-height:0;overflow:auto;}
 .profile-whiteboard .jinji-content-editor{flex:1;min-height:0;width:100%;}
 .profile-whiteboard .profile-todo-time{flex:none;min-height:15px;font-size:10.5px;line-height:1.35;}
+/* To Do 白板专用：小按钮划去选中文字，或光标所在的一行；不影响其他编辑框。 */
+.profile-whiteboard .profile-todo-strike-btn{position:absolute;top:6px;right:6px;z-index:3;width:25px;height:25px;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.profile-whiteboard .profile-todo-strike-btn:hover,.profile-whiteboard .profile-todo-strike-btn:focus-visible{color:var(--accent);border-color:var(--accent);}
+.profile-whiteboard .profile-todo-strike-btn s{text-decoration:line-through;text-decoration-thickness:1.4px;}
+.profile-whiteboard #profileTodoEditor{padding-right:39px!important;}
+.profile-todo-card .book-chapter-preview del,.profile-todo-float .ssn-remark-view del{color:var(--text-dim);text-decoration:line-through;text-decoration-thickness:1px;}
+
 .jinji-modal-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;}
 .modal .jinji-modal-title-row h3{margin:0;}
 .memo-modal .jinji-modal-title-row{margin-bottom:14px;}
@@ -1792,6 +1799,18 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 @media(max-width:600px){
   .ssn-feed > .ssn-bubble > .ssn-bubble-content,.jinji-content-journal > .book-chapter-preview{font-size:16px;}
 }
+/* 仅编辑状态：阅读卡片维持原来的自动高度；打开编辑后不再把输入区锁在阅读高度。 */
+.jinji-content-compose .jinji-content-editor:not(.is-long) textarea{min-height:160px;}
+.jinji-content-editor.jinji-stable-editor.jinji-edit-spacious{
+  height:auto!important;min-height:164px;overflow:visible;
+}
+.jinji-content-editor.jinji-stable-editor.jinji-edit-spacious textarea{
+  height:auto!important;min-height:152px!important;max-height:none;
+  overflow:hidden!important;resize:none;
+  padding:8px 8px 34px 4px!important;
+}
+.ssn-axis .ssn-bubble .jinji-stable-editor.jinji-edit-spacious textarea{padding-right:66px!important;}
+.ssn-bubble .jinji-stable-editor.jinji-edit-spacious textarea{padding-right:30px!important;}
 /* On narrow screens the whiteboard uses the same 16px text in both states. */
 @media(max-width:600px){.profile-todo-card .book-chapter-preview{font-size:16px;}}
 @media (hover:hover) and (pointer:fine){
@@ -2954,6 +2973,38 @@ function profileTodoText(){
   var record=profileTodoRecord();
   return record && typeof record.content==='string' ? record.content : '';
 }
+/* 仅 To Do 阅读状态识别 ~~文字~~，数据仍是普通文本，不改变原有保存结构。 */
+function profileTodoDisplayHtml(value,placeholder){
+  return esc(value||placeholder||'').replace(/~~([^\r\n]+?)~~/g,'<del>$1</del>');
+}
+/* 编辑中：选中部分划线；没有选中时直接划去光标所在行。再次点击取消。 */
+window.toggleProfileTodoStrike=function(){
+  var ta=document.getElementById('profileTodoEditor');
+  var card=document.getElementById('profileTodoCard');
+  if(!ta||!card||!card.classList.contains('is-editing'))return;
+  var value=ta.value,start=ta.selectionStart,end=ta.selectionEnd;
+  if(start===end){
+    start=value.lastIndexOf('\n',Math.max(0,start-1))+1;
+    var next=value.indexOf('\n',end);
+    end=next<0?value.length:next;
+  }
+  if(start===end)return;
+  var selected=value.slice(start,end),lines=selected.split('\n');
+  var marked=/^(\s*)~~(.+?)~~(\s*)$/;
+  var nonempty=lines.filter(function(line){return line.trim();});
+  if(!nonempty.length)return;
+  var remove=nonempty.every(function(line){return marked.test(line);});
+  var result=lines.map(function(line){
+    if(!line.trim())return line;
+    if(remove)return line.replace(marked,'$1$2$3');
+    if(marked.test(line))return line;
+    var match=line.match(/^(\s*)(.*?)(\s*)$/);
+    return match[1]+'~~'+match[2]+'~~'+match[3];
+  }).join('\n');
+  ta.setRangeText(result,start,end,'select');
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+  JinjiEdit.focusStable(ta);
+};
 function saveProfileTodo(value){
   return JinjiEdit.commitChange(document.getElementById('profileTodoCard'),function(){
     if(value===profileTodoText())return false;
@@ -2982,7 +3033,7 @@ function showProfileTodoFloat(anchor,event){
   if(!f){f=document.createElement('div');f.id='profileTodoFloat';f.setAttribute('role','tooltip');f.addEventListener('pointerenter',function(){clearTimeout(profileTodoFloatTimer);});f.addEventListener('pointerleave',delayHideProfileTodoFloat);document.body.appendChild(f);}
   var value=profileTodoText();f.className='ssn-remark-float profile-todo-float';
   f.style.display='block';
-  var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.textContent=value.trim()?value:'暂无待办';
+  var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.innerHTML=profileTodoDisplayHtml(value.trim()?value:'','暂无待办');
   var hint=document.createElement('div');hint.className='jinji-preview-hint';hint.textContent='滚动查看全文 · 点击 To Do 编辑';
   f.replaceChildren(inner,hint);
   positionProfileTodoFloat();
@@ -2993,9 +3044,10 @@ window.addEventListener('resize',positionProfileTodoFloat);
 window.openProfileTodo=function(){
   hideProfileTodoFloat();
   var root=document.getElementById('modalRoot'),value=profileTodoText();
-  var editorHtml=JinjiContent.existingEditor({id:'profileTodoEditor',long:true,className:'profile-todo-editor',value:value,commit:'finishProfileTodoEdit(value)',cancel:'cancelProfileTodoEdit()',extra:' aria-label="To Do"'});
+  var strikeButton='<button type="button" class="profile-todo-strike-btn" title="划线：选中文字，或将光标放在需要划去的行" aria-label="划线" onpointerdown="event.preventDefault()" onclick="toggleProfileTodoStrike()"><s aria-hidden="true">S</s></button>';
+  var editorHtml=JinjiContent.existingEditor({id:'profileTodoEditor',long:true,className:'profile-todo-editor',value:value,commit:'finishProfileTodoEdit(value)',cancel:'cancelProfileTodoEdit()',extra:' aria-label="To Do"',photo:strikeButton});
   root.innerHTML='<div class="modal-mask" id="mmask"><div class="modal profile-whiteboard" role="dialog" aria-label="To Do"><div class="jinji-modal-title-row"><h3>To Do</h3>'+jinjiModalCloseButton('closeProfileTodo()')+'</div><div id="profileTodoCard" class="book-chapter profile-todo-card">'+
-    '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit()" title="点击编辑">'+esc(value||'点击编辑…')+'</div>'+editorHtml+'</div><div class="profile-todo-time jinji-record-time-footer" id="profileTodoTime">'+jinjiRecordTimeHtml(profileTodoRecord(),true)+'</div></div></div>';
+    '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit()" title="点击编辑">'+profileTodoDisplayHtml(value,'点击编辑…')+'</div>'+editorHtml+'</div><div class="profile-todo-time jinji-record-time-footer" id="profileTodoTime">'+jinjiRecordTimeHtml(profileTodoRecord(),true)+'</div></div></div>';
   document.getElementById('mmask').addEventListener('click',function(e){if(e.target===this)closeProfileTodo();});
 };
 window.startProfileTodoEdit=function(){
@@ -3006,6 +3058,8 @@ window.startProfileTodoEdit=function(){
 window.finishProfileTodoEdit=function(value){
   var card=document.getElementById('profileTodoCard');if(!card||!card.classList.contains('is-editing'))return;
   JinjiContent.finishCardEdit(card,value,saveProfileTodo,'点击编辑…');
+  var preview=card.querySelector('.book-chapter-preview');
+  if(preview)preview.innerHTML=profileTodoDisplayHtml(value,'点击编辑…');
   var time=document.getElementById('profileTodoTime');if(time)time.innerHTML=jinjiRecordTimeHtml(profileTodoRecord(),true);
 };
 window.cancelProfileTodoEdit=function(){
@@ -8389,11 +8443,19 @@ window.blurElementById = function(id){
 // Shared content editors grow to their text; the To Do whiteboard fills its fixed panel.
 var jinjiAutoGrowEditorSelector = '.jinji-content-editor textarea:not(#profileTodoEditor), .book-content-edit, .book-chapter-content:not(#profileTodoEditor)';
 function autoGrowBookTextarea(el){
-  if(!el || el.id==='profileTodoEditor' || el.closest('.jinji-stable-editor') || !el.getClientRects().length) return;
+  if(!el || el.id==='profileTodoEditor' || !el.getClientRects().length) return;
+  var spacious=el.closest('.jinji-edit-spacious');
+  if(el.closest('.jinji-stable-editor')&&!spacious)return;
   var width=el.clientWidth,min=el.style.minHeight;
   if(el.__jinjiGrowValue===el.value&&el.__jinjiGrowWidth===width&&el.__jinjiGrowMin===min&&el.style.height!=='auto')return;
-  el.style.height = "auto";
-  el.style.height = el.scrollHeight + "px";
+  if(spacious){
+    // 编辑时随内容展开，底部发送/相机按钮仍在卡片内；查看时不受影响。
+    el.style.setProperty('height','auto','important');
+    el.style.setProperty('height',Math.max(152,el.scrollHeight+1)+'px','important');
+  }else{
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+  }
   el.__jinjiGrowValue=el.value;el.__jinjiGrowWidth=el.clientWidth;el.__jinjiGrowMin=min;
 }
 /* 文本框自己不滚动（overflow:hidden，交给整页滚），浏览器也就不会在长文章越写越长的时候
@@ -8446,7 +8508,7 @@ function scrollCaretIntoView(el){
 document.addEventListener("input", function(e){
   if(e.target.matches && e.target.matches(jinjiAutoGrowEditorSelector)){
     autoGrowBookTextarea(e.target);
-    if(!e.target.closest('.jinji-stable-editor')&&e.target.matches('.book-content-edit, .book-chapter-content')) scrollCaretIntoView(e.target);
+    if(e.target.closest('.jinji-edit-spacious')||(!e.target.closest('.jinji-stable-editor')&&e.target.matches('.book-content-edit, .book-chapter-content'))) scrollCaretIntoView(e.target);
   }
 });
 document.addEventListener("focus", function(e){
@@ -8546,18 +8608,19 @@ var JinjiContent = (function(){
   function setEditorFloor(ta,height){
     if(!ta||ta.id==='profileTodoEditor'||!height)return;
     var surface=ta.closest('.jinji-content-editor');if(!surface)return;
-    surface.classList.add('jinji-stable-editor');
+    surface.classList.add('jinji-stable-editor','jinji-edit-spacious');
     surface.classList.toggle('is-compact',height<60);
-    surface.style.height=height+'px';
+    surface.style.height=''; // 仅记录初始阅读高度，不再固定编辑区的高度
     ta.style.height='';ta.style.minHeight='';
+    autoGrowBookTextarea(ta);
   }
   function clearEditorFloor(ta){
     var surface=ta&&ta.closest('.jinji-stable-editor');if(!surface)return;
-    surface.classList.remove('jinji-stable-editor','is-compact');surface.style.height='';
+    surface.classList.remove('jinji-stable-editor','jinji-edit-spacious','is-compact');surface.style.height='';
   }
   function restoreRecordGeometry(ta,height,cardHeight){
     if(!ta||!height)return;
-    var card=ta.closest('.ssn-tag-item');if(card&&cardHeight)card.style.height=cardHeight+'px';
+    var card=ta.closest('.ssn-tag-item');if(card&&cardHeight){card.classList.add('expanded');card.style.height='';}
     setEditorFloor(ta,height);
   }
   function openRecordEditor(card,html,tag){
@@ -8566,7 +8629,7 @@ var JinjiContent = (function(){
     if(tag){var cs=getComputedStyle(card);height=Math.max(height,cardHeight-parseFloat(cs.borderTopWidth)-parseFloat(cs.borderBottomWidth)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));}
     var tpl=document.createElement('template');tpl.innerHTML=html;
     var surface=tpl.content.firstElementChild;if(!surface)return false;
-    if(tag){card.classList.add('expanded');card.style.height=cardHeight+'px';}
+    if(tag){card.classList.add('expanded');card.style.height='';}
     card.querySelectorAll(':scope > .entry-del-top,:scope > .ssn-pin-btn').forEach(function(el){el.remove();});
     preview.replaceWith(surface);
     var ta=surface.querySelector('textarea');setEditorFloor(ta,height);JinjiEdit.focusStable(ta);
@@ -8770,7 +8833,7 @@ function jinjiRecordTimeHtml(record,useUpdatedAt,interactive){
   var changed=edited&&edited!==created&&(!created||Date.parse(edited)>Date.parse(created));
   var value=changed?edited:created||edited;
   var label=suisuinianTimeLabel(value);
-  var title='创建：'+(created?suisuinianTimeLabel(created):'未记录')+'\n最后编辑：'+(edited?suisuinianTimeLabel(edited):'未记录');
+  var title='创建：'+(created?suisuinianTimeLabel(created):'未记录')+(changed?'\n最后编辑：'+suisuinianTimeLabel(edited):'');
   return '<span class="jinji-record-time"'+(interactive===false?'':' data-jinji-time-details="1" tabindex="0" role="button" aria-label="'+esc(title)+'"')+'>'+esc(label)+'</span>';
 }
 function hideJinjiRecordTimeDetails(){var box=document.getElementById('jinjiRecordTimeFloat');if(box)box.remove();}
