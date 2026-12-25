@@ -184,7 +184,7 @@ button{font-family:inherit;cursor:pointer}
 .profile-whiteboard .profile-todo-card .book-chapter-preview{flex:1;min-height:0;overflow:auto;}
 .profile-whiteboard .jinji-content-editor{flex:1;min-height:0;width:100%;}
 .profile-whiteboard .profile-todo-time{flex:none;min-height:15px;font-size:10.5px;line-height:1.35;}
-/* To Do 白板专用：小按钮划去选中文字，或光标所在的一行；不影响其他编辑框。 */
+/* To Do 白板专用：仅对选中文字切换删除线；不影响其他编辑框。 */
 .profile-whiteboard .profile-todo-strike-btn{position:absolute;bottom:0;left:0;z-index:3;width:25px;height:25px;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 .profile-whiteboard .profile-todo-strike-btn:hover,.profile-whiteboard .profile-todo-strike-btn:focus-visible{color:var(--accent);border-color:var(--accent);}
 /* 白板的文字由原生输入框绘制。透明层只画线，不占字符、也不接收点击。 */
@@ -3060,11 +3060,7 @@ window.toggleProfileTodoStrike=function(){
   var ta=document.getElementById('profileTodoEditor');
   if(!ta||!ta._todo||!ta.closest('.is-editing')||ta.__sendIMEActive)return;
   var draft=ta._todo,text=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
-  if(a===b){
-    a=text.slice(0,a).lastIndexOf('\n')+1;
-    b=text.indexOf('\n',b);
-    if(b<0)b=text.length;
-  }
+  if(a===b)return;
   var parts=[];
   text.slice(a,b).replace(/[^\n]+/g,function(line,i){
     if(line.trim())parts.push([a+i+line.length-line.trimStart().length,a+i+line.trimEnd().length]);
@@ -3128,7 +3124,7 @@ window.addEventListener('resize',positionProfileTodoFloat);
 window.openProfileTodo=function(){
   hideProfileTodoFloat();
   var root=document.getElementById('modalRoot'),draft=profileTodoDraft(),value=draft.text;
-  var strikeButton='<button type="button" class="profile-todo-strike-btn" title="划线：选中文字，或将光标放在需要划去的行" aria-label="划线" onpointerdown="event.preventDefault()" onclick="toggleProfileTodoStrike()"><s aria-hidden="true">S</s></button>';
+  var strikeButton='<button type="button" class="profile-todo-strike-btn" title="选中文字后点此划线，再点取消" aria-label="切换选中文字的删除线" onpointerdown="event.preventDefault()" onclick="toggleProfileTodoStrike()"><s aria-hidden="true">S</s></button>';
   var editorHtml=JinjiContent.existingEditor({id:'profileTodoEditor',long:true,className:'profile-todo-editor',value:value,commit:'finishProfileTodoEdit(value)',cancel:'cancelProfileTodoEdit()',extra:' aria-label="To Do" spellcheck="false"',photo:'<div class="profile-todo-lines" aria-hidden="true"></div>'+strikeButton});
   root.innerHTML='<div class="modal-mask" id="mmask"><div class="modal profile-whiteboard" role="dialog" aria-label="To Do"><div class="jinji-modal-title-row"><h3>To Do</h3>'+jinjiModalCloseButton('closeProfileTodo()')+'</div><div id="profileTodoCard" class="book-chapter profile-todo-card">'+
     '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit(event)" title="点击编辑">'+profileTodoDisplayHtml(draft,'点击编辑…')+'</div>'+editorHtml+'</div><div class="profile-todo-time jinji-record-time-footer" id="profileTodoTime">'+jinjiRecordTimeHtml(profileTodoRecord(),true)+'</div></div></div>';
