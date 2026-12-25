@@ -185,11 +185,26 @@ button{font-family:inherit;cursor:pointer}
 .profile-whiteboard .jinji-content-editor{flex:1;min-height:0;width:100%;}
 .profile-whiteboard .profile-todo-time{flex:none;min-height:15px;font-size:10.5px;line-height:1.35;}
 /* To Do 白板专用：小按钮划去选中文字，或光标所在的一行；不影响其他编辑框。 */
-.profile-whiteboard .profile-todo-strike-btn{position:absolute;top:6px;right:6px;z-index:3;width:25px;height:25px;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.profile-whiteboard .profile-todo-strike-btn{position:absolute;bottom:0;left:0;z-index:3;width:25px;height:25px;padding:0;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-dim);font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
 .profile-whiteboard .profile-todo-strike-btn:hover,.profile-whiteboard .profile-todo-strike-btn:focus-visible{color:var(--accent);border-color:var(--accent);}
-.profile-whiteboard .profile-todo-strike-btn s{text-decoration:line-through;text-decoration-thickness:1.4px;}
-.profile-whiteboard #profileTodoEditor{padding-right:39px!important;}
-.profile-todo-card .book-chapter-preview del,.profile-todo-float .ssn-remark-view del{color:var(--text-dim);text-decoration:line-through;text-decoration-thickness:1px;}
+/* 白板的文字由原生输入框绘制。透明层只画线，不占字符、也不接收点击。 */
+.profile-whiteboard .profile-todo-strike-btn s,
+.profile-todo-card del,.profile-todo-float .ssn-remark-view del{
+  text-decoration:line-through solid currentColor 1px;text-decoration-skip-ink:none;
+}
+.profile-todo-card .book-chapter-preview del,.profile-todo-float .ssn-remark-view del{color:var(--text-dim);}
+.profile-whiteboard .profile-todo-card .book-chapter-preview{padding-bottom:var(--jinji-record-footer-height);}
+.profile-whiteboard #profileTodoEditor,.profile-whiteboard .profile-todo-lines{
+  font-family:inherit;font-size:14px;line-height:1.7;letter-spacing:normal;white-space:pre-wrap;word-break:break-word;
+  overflow-wrap:break-word;padding:8px 4px 0!important;margin:0;tab-size:8;
+}
+@media(max-width:600px){.profile-whiteboard #profileTodoEditor,.profile-whiteboard .profile-todo-lines{font-size:16px;}}
+.profile-whiteboard .profile-todo-lines{
+  position:absolute;inset:0 0 var(--content-controls-height);overflow:hidden;
+  pointer-events:none;user-select:none;-webkit-user-select:none;color:transparent;-webkit-text-fill-color:transparent;
+}
+.profile-whiteboard .profile-todo-lines del{text-decoration-color:var(--text);}
+.profile-whiteboard .profile-todo-card .book-chapter-preview::after,.profile-whiteboard .profile-todo-lines::after{content:"\200b";}
 
 .jinji-modal-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;}
 .modal .jinji-modal-title-row h3{margin:0;}
@@ -1787,7 +1802,6 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .jinji-content-editor.jinji-stable-editor .ssn-addimg-corner{bottom:0;left:0;}
 /* Match each reading view's text metrics, independent of the shared controls. */
 .ssn-bubble .jinji-stable-editor textarea{padding-right:30px!important;}
-.ssn-axis .ssn-bubble .jinji-stable-editor textarea{padding-right:66px!important;}
 .ssn-tag-item .jinji-stable-editor textarea{line-height:1.35;}
 .jinji-content-journal .jinji-stable-editor textarea,.profile-todo-card .jinji-content-editor textarea{line-height:1.7;padding:8px 4px 0!important;}
 /* Full-text reading cards reserve the shared editor footer before editing.
@@ -1805,12 +1819,21 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   height:auto!important;min-height:164px;overflow:visible;
 }
 .jinji-content-editor.jinji-stable-editor.jinji-edit-spacious textarea{
-  height:auto!important;min-height:152px!important;max-height:none;
+  height:auto!important;min-height:calc(152px / var(--edit-scale,1))!important;max-height:none;
   overflow:hidden!important;resize:none;
-  padding:8px 8px 34px 4px!important;
+  padding:0 0 calc(34px / var(--edit-scale,1))!important;
+  white-space:pre-wrap;word-break:break-word;
 }
-.ssn-axis .ssn-bubble .jinji-stable-editor.jinji-edit-spacious textarea{padding-right:66px!important;}
-.ssn-bubble .jinji-stable-editor.jinji-edit-spacious textarea{padding-right:30px!important;}
+.jinji-content-journal .jinji-stable-editor.jinji-edit-spacious textarea{padding:8px 4px 34px!important;}
+/* 时间轴、标签卡片沿用各自阅读时的字号，避免切换时整段重新换行。 */
+.ssn-axis .ssn-bubble .jinji-edit-spacious textarea,.ssn-tag-item .jinji-edit-spacious textarea{font-size:13.5px;}
+@media(max-width:600px) and (pointer:coarse){
+  /* 手机保持 16px 的输入字号，视觉大小仍与 13.5px 的阅读文字相同。 */
+  .ssn-axis .ssn-bubble .jinji-edit-spacious textarea,.ssn-tag-item .jinji-edit-spacious textarea{
+    --edit-scale:.84375;zoom:var(--edit-scale);font-size:16px;
+  }
+}
+.ssn-bubble .jinji-stable-editor.jinji-edit-spacious textarea{padding-right:calc(30px / var(--edit-scale,1))!important;}
 /* On narrow screens the whiteboard uses the same 16px text in both states. */
 @media(max-width:600px){.profile-todo-card .book-chapter-preview{font-size:16px;}}
 @media (hover:hover) and (pointer:fine){
@@ -2961,6 +2984,19 @@ var JinjiPreview = (function(){
   return {place:place,textWidth:textWidth,hideLater:hideLater};
 })();
 
+/* 点击浏览中的文字时，先取纯文本偏移，避免长文聚焦后从首行重新定位。 */
+function jinjiPreviewCaret(preview,e){
+  if(!preview||!e||!e.detail)return null;
+  var pos=document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX,e.clientY);
+  var fallback=!pos && document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX,e.clientY);
+  var node=pos?pos.offsetNode:fallback&&fallback.startContainer;
+  if(!node||!preview.contains(node))return null;
+  var range=document.createRange();
+  range.selectNodeContents(preview);
+  range.setEnd(node,pos?pos.offset:fallback.startOffset);
+  return range.toString().length;
+}
+
 /* ---- 姓名旁独立 To Do 白板，不修改备忘录 ---- */
 /* Shared close control: panel-specific pre-close save is kept in the supplied handler. */
 function jinjiModalCloseButton(onClose,label){
@@ -2969,47 +3005,95 @@ function jinjiModalCloseButton(onClose,label){
 function profileTodoRecord(){
   return (DATA.profileTodoBoard||[]).find(function(r){return r.id==='board';});
 }
-function profileTodoText(){
-  var record=profileTodoRecord();
-  return record && typeof record.content==='string' ? record.content : '';
+/* 兼容旧白板的 ~~文字~~。编辑时只保留正文，划线按 UTF-16 偏移与原生选区对应。 */
+function profileTodoDraft(){
+  var record=profileTodoRecord()||{}, text=typeof record.content==='string'?record.content:'';
+  text=text.replace(/\r\n?/g,'\n');
+  var marks='';
+  if(Array.isArray(record.strikeRanges)){
+    var bits=new Array(text.length).fill('0');
+    record.strikeRanges.forEach(function(r){
+      if(Array.isArray(r)&&Number.isInteger(r[0])&&Number.isInteger(r[1])&&r[0]>=0&&r[1]>r[0])bits.fill('1',r[0],r[1]);
+    });
+    marks=bits.join('');
+  }else{
+    var last=0;
+    text=text.replace(/~~([^\r\n]+?)~~/g,function(all,part,index){
+      marks+='0'.repeat(index-last)+'1'.repeat(part.length);
+      last=index+all.length;
+      return part;
+    });
+    marks=marks.padEnd(text.length,'0');
+  }
+  return {text:text,marks:marks};
 }
-/* 仅 To Do 阅读状态识别 ~~文字~~，数据仍是普通文本，不改变原有保存结构。 */
-function profileTodoDisplayHtml(value,placeholder){
-  return esc(value||placeholder||'').replace(/~~([^\r\n]+?)~~/g,'<del>$1</del>');
+function profileTodoDisplayHtml(draft,placeholder){
+  if(!draft.text)return esc(placeholder||'');
+  var html='',last=0;
+  draft.marks.replace(/1+/g,function(run,i){
+    html+=esc(draft.text.slice(last,i))+'<del>'+esc(draft.text.slice(i,i+run.length))+'</del>';
+    last=i+run.length;
+  });
+  return html+esc(draft.text.slice(last));
 }
-/* 编辑中：选中部分划线；没有选中时直接划去光标所在行。再次点击取消。 */
+function paintProfileTodo(ta){
+  var layer=ta.parentNode.querySelector('.profile-todo-lines');
+  layer.innerHTML=ta._todo.marks.includes('1')?profileTodoDisplayHtml(ta._todo):'';
+  layer.scrollTop=ta.scrollTop;
+}
+/* 仅更新文字发生变动的范围。选区用于区分连续相同的文字，兼容粘贴、换行和输入法。 */
+function updateProfileTodo(ta){
+  var draft=ta._todo,old=draft.text,next=ta.value,sel=ta._beforeTodo;
+  ta._beforeTodo=null;
+  if(old===next)return;
+  var a=0,b=old.length,c=next.length,limit=Math.min(ta.selectionStart,sel?sel[0]:b,c);
+  while(a<limit&&old[a]===next[a])a++;
+  while(b>a&&c>a&&old[b-1]===next[c-1]){b--;c--;}
+  while(a<b&&a<c&&old[a]===next[a])a++;
+  var marked=draft.marks[a-1]==='1'&&draft.marks[b]==='1';
+  var inserted=next.slice(a,c).replace(/[^\n]/g,marked?'1':'0').replace(/\n/g,'0');
+  draft.marks=draft.marks.slice(0,a)+inserted+draft.marks.slice(b);
+  draft.text=next;
+  paintProfileTodo(ta);
+}
 window.toggleProfileTodoStrike=function(){
   var ta=document.getElementById('profileTodoEditor');
-  var card=document.getElementById('profileTodoCard');
-  if(!ta||!card||!card.classList.contains('is-editing'))return;
-  var value=ta.value,start=ta.selectionStart,end=ta.selectionEnd;
-  if(start===end){
-    start=value.lastIndexOf('\n',Math.max(0,start-1))+1;
-    var next=value.indexOf('\n',end);
-    end=next<0?value.length:next;
+  if(!ta||!ta._todo||!ta.closest('.is-editing')||ta.__sendIMEActive)return;
+  var draft=ta._todo,text=ta.value,a=ta.selectionStart,b=ta.selectionEnd;
+  if(a===b){
+    a=text.slice(0,a).lastIndexOf('\n')+1;
+    b=text.indexOf('\n',b);
+    if(b<0)b=text.length;
   }
-  if(start===end)return;
-  var selected=value.slice(start,end),lines=selected.split('\n');
-  var marked=/^(\s*)~~(.+?)~~(\s*)$/;
-  var nonempty=lines.filter(function(line){return line.trim();});
-  if(!nonempty.length)return;
-  var remove=nonempty.every(function(line){return marked.test(line);});
-  var result=lines.map(function(line){
-    if(!line.trim())return line;
-    if(remove)return line.replace(marked,'$1$2$3');
-    if(marked.test(line))return line;
-    var match=line.match(/^(\s*)(.*?)(\s*)$/);
-    return match[1]+'~~'+match[2]+'~~'+match[3];
-  }).join('\n');
-  ta.setRangeText(result,start,end,'select');
-  ta.dispatchEvent(new Event('input',{bubbles:true}));
-  JinjiEdit.focusStable(ta);
+  var parts=[];
+  text.slice(a,b).replace(/[^\n]+/g,function(line,i){
+    if(line.trim())parts.push([a+i+line.length-line.trimStart().length,a+i+line.trimEnd().length]);
+  });
+  if(!parts.length)return;
+  var remove=parts.every(function(r){return !draft.marks.slice(r[0],r[1]).includes('0');});
+  var bits=draft.marks.split('');
+  parts.forEach(function(r){bits.fill(remove?'0':'1',r[0],r[1]);});
+  draft.marks=bits.join('');
+  paintProfileTodo(ta);
+  if(document.activeElement!==ta)JinjiEdit.focusStable(ta);
 };
 function saveProfileTodo(value){
+  var ta=document.getElementById('profileTodoEditor'),draft=ta._todo;
   return JinjiEdit.commitChange(document.getElementById('profileTodoCard'),function(){
-    if(value===profileTodoText())return false;
+    var previous=profileTodoDraft();
+    if(value===previous.text&&draft.marks===previous.marks)return false;
     var old=profileTodoRecord(),now=new Date().toISOString();
-    DATA.profileTodoBoard=[Object.assign({},old||{id:'board',createdAt:now},{content:value,updatedAt:now})];return true;
+    var record=Object.assign({},old||{id:'board',createdAt:now},{content:value,updatedAt:now});
+    // 沿用旧版保存格式。正文含有可能与旧标记混淆的波浪号时才单独记录范围。
+    var ranges=[],encoded='',last=0;
+    draft.marks.replace(/1+/g,function(run,i){
+      ranges.push([i,i+run.length]);
+      encoded+=value.slice(last,i)+'~~'+value.slice(i,i+run.length)+'~~';
+      last=i+run.length;
+    });
+    if(value.includes('~~')||(ranges.length&&value.includes('~')))record.strikeRanges=ranges;
+    else{record.content=encoded+value.slice(last);delete record.strikeRanges;}
+    DATA.profileTodoBoard=[record];return true;
   });
 }
 var profileTodoFloatAnchor=null,profileTodoFloatTimer=null;
@@ -3023,7 +3107,7 @@ function positionProfileTodoFloat(){
   if(!f)return;if(!a||!a.isConnected){hideProfileTodoFloat();return;}
   var r=a.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight,margin=8,gap=5;
   if(r.bottom<0||r.top>vh||r.right<0||r.left>vw){hideProfileTodoFloat();return;}
-  JinjiPreview.place(f,a,{text:true,minWidth:180,maxWidth:JinjiPreview.textWidth(profileTodoText())});
+  JinjiPreview.place(f,a,{text:true,minWidth:180,maxWidth:JinjiPreview.textWidth(profileTodoDraft().text)});
 }
 function showProfileTodoFloat(anchor,event){
   if(event&&((window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode())||event.pointerType==='touch'))return;
@@ -3031,9 +3115,9 @@ function showProfileTodoFloat(anchor,event){
   clearTimeout(profileTodoFloatTimer);profileTodoFloatAnchor=anchor;
   var f=document.getElementById('profileTodoFloat');
   if(!f){f=document.createElement('div');f.id='profileTodoFloat';f.setAttribute('role','tooltip');f.addEventListener('pointerenter',function(){clearTimeout(profileTodoFloatTimer);});f.addEventListener('pointerleave',delayHideProfileTodoFloat);document.body.appendChild(f);}
-  var value=profileTodoText();f.className='ssn-remark-float profile-todo-float';
+  var draft=profileTodoDraft();f.className='ssn-remark-float profile-todo-float';
   f.style.display='block';
-  var inner=document.createElement('div');inner.className='ssn-remark-view'+(value.trim()?'':' placeholder');inner.innerHTML=profileTodoDisplayHtml(value.trim()?value:'','暂无待办');
+  var inner=document.createElement('div');inner.className='ssn-remark-view'+(draft.text.trim()?'':' placeholder');inner.innerHTML=draft.text.trim()?profileTodoDisplayHtml(draft):'暂无待办';
   var hint=document.createElement('div');hint.className='jinji-preview-hint';hint.textContent='滚动查看全文 · 点击 To Do 编辑';
   f.replaceChildren(inner,hint);
   positionProfileTodoFloat();
@@ -3043,28 +3127,38 @@ window.addEventListener('scroll',function(e){var f=document.getElementById('prof
 window.addEventListener('resize',positionProfileTodoFloat);
 window.openProfileTodo=function(){
   hideProfileTodoFloat();
-  var root=document.getElementById('modalRoot'),value=profileTodoText();
+  var root=document.getElementById('modalRoot'),draft=profileTodoDraft(),value=draft.text;
   var strikeButton='<button type="button" class="profile-todo-strike-btn" title="划线：选中文字，或将光标放在需要划去的行" aria-label="划线" onpointerdown="event.preventDefault()" onclick="toggleProfileTodoStrike()"><s aria-hidden="true">S</s></button>';
-  var editorHtml=JinjiContent.existingEditor({id:'profileTodoEditor',long:true,className:'profile-todo-editor',value:value,commit:'finishProfileTodoEdit(value)',cancel:'cancelProfileTodoEdit()',extra:' aria-label="To Do"',photo:strikeButton});
+  var editorHtml=JinjiContent.existingEditor({id:'profileTodoEditor',long:true,className:'profile-todo-editor',value:value,commit:'finishProfileTodoEdit(value)',cancel:'cancelProfileTodoEdit()',extra:' aria-label="To Do" spellcheck="false"',photo:'<div class="profile-todo-lines" aria-hidden="true"></div>'+strikeButton});
   root.innerHTML='<div class="modal-mask" id="mmask"><div class="modal profile-whiteboard" role="dialog" aria-label="To Do"><div class="jinji-modal-title-row"><h3>To Do</h3>'+jinjiModalCloseButton('closeProfileTodo()')+'</div><div id="profileTodoCard" class="book-chapter profile-todo-card">'+
-    '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit()" title="点击编辑">'+profileTodoDisplayHtml(value,'点击编辑…')+'</div>'+editorHtml+'</div><div class="profile-todo-time jinji-record-time-footer" id="profileTodoTime">'+jinjiRecordTimeHtml(profileTodoRecord(),true)+'</div></div></div>';
+    '<div class="book-chapter-preview'+(value?'':' placeholder')+'" onclick="startProfileTodoEdit(event)" title="点击编辑">'+profileTodoDisplayHtml(draft,'点击编辑…')+'</div>'+editorHtml+'</div><div class="profile-todo-time jinji-record-time-footer" id="profileTodoTime">'+jinjiRecordTimeHtml(profileTodoRecord(),true)+'</div></div></div>';
+  var ta=document.getElementById('profileTodoEditor');
+  ta.addEventListener('beforeinput',function(){ta._beforeTodo=[ta.selectionStart,ta.selectionEnd];});
+  ta.addEventListener('input',function(){updateProfileTodo(ta);});
+  ta.addEventListener('scroll',function(){ta.parentNode.querySelector('.profile-todo-lines').scrollTop=ta.scrollTop;},{passive:true});
   document.getElementById('mmask').addEventListener('click',function(e){if(e.target===this)closeProfileTodo();});
 };
-window.startProfileTodoEdit=function(){
+window.startProfileTodoEdit=function(e){
   var card=document.getElementById('profileTodoCard');if(!card||card.classList.contains('is-editing'))return;
-  card.querySelector('textarea').value=profileTodoText();
-  JinjiContent.startCardEdit(card,false);
+  var ta=card.querySelector('textarea'),preview=card.querySelector('.book-chapter-preview'),scroll=preview.scrollTop;
+  ta._todo=profileTodoDraft();ta._beforeTodo=null;ta.value=ta._todo.text;
+  JinjiContent.startCardEdit(card,false,e);
+  ta.scrollTop=scroll;paintProfileTodo(ta);
 };
 window.finishProfileTodoEdit=function(value){
   var card=document.getElementById('profileTodoCard');if(!card||!card.classList.contains('is-editing'))return;
+  var ta=card.querySelector('textarea'),scroll=ta.scrollTop,draft=ta._todo;
+  if(draft.text!==value)updateProfileTodo(ta);
   JinjiContent.finishCardEdit(card,value,saveProfileTodo,'点击编辑…');
   var preview=card.querySelector('.book-chapter-preview');
-  if(preview)preview.innerHTML=profileTodoDisplayHtml(value,'点击编辑…');
+  if(preview){preview.innerHTML=profileTodoDisplayHtml(draft,'点击编辑…');preview.scrollTop=scroll;}
   var time=document.getElementById('profileTodoTime');if(time)time.innerHTML=jinjiRecordTimeHtml(profileTodoRecord(),true);
 };
 window.cancelProfileTodoEdit=function(){
   var card=document.getElementById('profileTodoCard');if(!card)return;
-  JinjiContent.cancelCardEdit(card,profileTodoText());
+  var scroll=card.querySelector('textarea').scrollTop;
+  JinjiContent.cancelCardEdit(card,profileTodoDraft().text);
+  card.querySelector('.book-chapter-preview').scrollTop=scroll;
 };
 window.closeProfileTodo=function(){
   var editor=document.getElementById('profileTodoEditor');
@@ -8206,10 +8300,10 @@ function renderBookCategoryEntries(compoundId){
    那个标签页，不是把子主题直接摊在栏里——不然点子主题会直接跳到留言板，就变回两层了 */
 var suisuinianRenamingTopic = null;
 var suisuinianEditingMessage = null; /* 当前正在编辑内容的留言 id，点气泡文字进入编辑，失焦保存 */
-window.startEditSuisuinianMessage = function(id){
-  startSuisuinianRecordEditor(id,false);
+window.startEditSuisuinianMessage = function(id,e){
+  startSuisuinianRecordEditor(id,false,e);
 };
-function startSuisuinianRecordEditor(id,tag){
+function startSuisuinianRecordEditor(id,tag,e){
   var m=(DATA.suisuinianEntries||[]).find(function(x){return x.id===id;});
   var row=document.getElementById('ssnStatus_'+id);
   var card=tag&&row?row.querySelector('.ssn-tag-item'):row;
@@ -8217,7 +8311,7 @@ function startSuisuinianRecordEditor(id,tag){
   if(tag)suisuinianTagEditingId=id;else suisuinianEditingMessage=id;
   // Reuse the existing editor without replacing the surrounding page or scroll container.
   if(tag){var pick=row.querySelector('.ssn-untagged-pick');if(pick)pick.style.visibility='hidden';}
-  if(!JinjiContent.openRecordEditor(card,ssnExistingEditor(m,tag),tag))render();
+  if(!JinjiContent.openRecordEditor(card,ssnExistingEditor(m,tag),tag,e))render();
 }
 function commitSuisuinianContent(id,value,tag){
   if((tag?suisuinianTagEditingId:suisuinianEditingMessage)!==id)return;
@@ -8442,79 +8536,75 @@ window.blurElementById = function(id){
    按内容实际高度撑开，短文章就矮、长文章就一直往下长，不会平白留一大截空白，也不会显得挤 */
 // Shared content editors grow to their text; the To Do whiteboard fills its fixed panel.
 var jinjiAutoGrowEditorSelector = '.jinji-content-editor textarea:not(#profileTodoEditor), .book-content-edit, .book-chapter-content:not(#profileTodoEditor)';
+var jinjiHeightProbe=null, _caretMirrorEl=null;
+function matchJinjiTextStyle(node,cs){
+  ['width','padding','boxSizing','borderWidth','borderStyle','fontFamily','fontSize','fontStyle','fontWeight',
+   'lineHeight','letterSpacing','wordSpacing','tabSize','whiteSpace','overflowWrap','wordBreak','direction'].forEach(function(p){
+    node.style[p]=cs[p];
+  });
+}
 function autoGrowBookTextarea(el){
-  if(!el || el.id==='profileTodoEditor' || !el.getClientRects().length) return;
+  if(!el || el.id==='profileTodoEditor' || !el.getClientRects().length)return;
   var spacious=el.closest('.jinji-edit-spacious');
   if(el.closest('.jinji-stable-editor')&&!spacious)return;
-  var width=el.clientWidth,min=el.style.minHeight;
-  if(el.__jinjiGrowValue===el.value&&el.__jinjiGrowWidth===width&&el.__jinjiGrowMin===min&&el.style.height!=='auto')return;
-  if(spacious){
-    // 编辑时随内容展开，底部发送/相机按钮仍在卡片内；查看时不受影响。
-    el.style.setProperty('height','auto','important');
-    el.style.setProperty('height',Math.max(152,el.scrollHeight+1)+'px','important');
-  }else{
-    el.style.height = "auto";
-    el.style.height = el.scrollHeight + "px";
+  var cs=getComputedStyle(el),key=[cs.width,cs.fontSize,cs.lineHeight,cs.padding,cs.minHeight].join('|');
+  if(el.__jinjiGrowValue===el.value&&el.__jinjiGrowKey===key&&el.style.height)return;
+  if(!jinjiHeightProbe){
+    jinjiHeightProbe=document.createElement('textarea');
+    jinjiHeightProbe.tabIndex=-1;
+    jinjiHeightProbe.setAttribute('aria-hidden','true');
+    jinjiHeightProbe.style.cssText='position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;height:0;min-height:0;max-height:none;overflow:hidden;resize:none;margin:0;';
+    document.body.appendChild(jinjiHeightProbe);
   }
-  el.__jinjiGrowValue=el.value;el.__jinjiGrowWidth=el.clientWidth;el.__jinjiGrowMin=min;
+  var probe=jinjiHeightProbe;
+  matchJinjiTextStyle(probe,cs);
+  probe.style.zoom=cs.zoom||'1';
+  probe.value=el.value;
+  var height=Math.ceil(Math.max(parseFloat(cs.minHeight)||0,probe.scrollHeight+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth)));
+  if(el.style.height!==height+'px')el.style.setProperty('height',height+'px',spacious?'important':'');
+  el.__jinjiGrowValue=el.value;el.__jinjiGrowKey=key;
 }
-/* 文本框自己不滚动（overflow:hidden，交给整页滚），浏览器也就不会在长文章越写越长的时候
-   自动帮你把光标滚回可见区域——写到后面每换一行，光标就悄悄跑到视口下方看不见了。
-   这里用一个同宽同字体、隐藏在屏幕外的"镜子" div，把光标前的文字原样排一遍（含自动换行），
-   量出光标大概落在第几行、对应屏幕上的Y坐标，跑出可视范围就把页面滚一点点，让光标和刚打的字
-   一直露在看得见的地方。 */
-var _caretMirrorEl = null;
+/* 只在输入完成且光标确实离开可见区时才移动页面，不跟着每个按键滚动。 */
 function scrollCaretIntoView(el){
-  try{
-    if(typeof el.selectionEnd !== "number") return;
-    if(!_caretMirrorEl){
-      _caretMirrorEl = document.createElement("div");
-      _caretMirrorEl.style.position = "absolute";
-      _caretMirrorEl.style.visibility = "hidden";
-      _caretMirrorEl.style.left = "-9999px";
-      _caretMirrorEl.style.top = "0";
-      _caretMirrorEl.style.whiteSpace = "pre-wrap";
-      _caretMirrorEl.style.wordWrap = "break-word";
-      _caretMirrorEl.style.wordBreak = "break-word";
-      document.body.appendChild(_caretMirrorEl);
-    }
-    var mirror = _caretMirrorEl;
-    var cs = getComputedStyle(el);
-    ["boxSizing","width","paddingTop","paddingRight","paddingBottom","paddingLeft",
-     "borderTopWidth","borderLeftWidth","borderRightWidth",
-     "fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing"].forEach(function(p){
-      mirror.style[p] = cs[p];
-    });
-    var caretPos = el.selectionEnd;
-    mirror.textContent = el.value.substring(0, caretPos);
-    var marker = document.createElement("span");
-    marker.textContent = el.value.substring(caretPos) || ".";
-    mirror.appendChild(marker);
-    var rect = el.getBoundingClientRect();
-    var borderTop = parseFloat(cs.borderTopWidth) || 0;
-    var paddingTop = parseFloat(cs.paddingTop) || 0;
-    var lh = parseFloat(cs.lineHeight);
-    if(!lh || isNaN(lh)) lh = (parseFloat(cs.fontSize) || 14) * 1.4;
-    var caretY = rect.top + borderTop + paddingTop + marker.offsetTop;
-    var viewH = window.innerHeight || document.documentElement.clientHeight;
-    var margin = 90;
-    if(caretY + lh > viewH - margin){
-      window.scrollBy(0, (caretY + lh) - (viewH - margin));
-    } else if(caretY < margin){
-      window.scrollBy(0, caretY - margin);
-    }
-  }catch(err){ /* 算不出来就算了，至少别报错 */ }
+  if(!el.isConnected||el!==document.activeElement||el.__sendIMEActive)return;
+  var rect=el.getBoundingClientRect(),view=window.visualViewport;
+  var top=view?view.offsetTop:0,bottom=top+(view?view.height:window.innerHeight);
+  var tabs=document.getElementById('topTabs');
+  if(tabs)top=Math.max(top,tabs.getBoundingClientRect().bottom);
+  if(rect.top>=top&&rect.bottom<=bottom)return;
+  if(!_caretMirrorEl){
+    _caretMirrorEl=document.createElement('div');
+    _caretMirrorEl.setAttribute('aria-hidden','true');
+    _caretMirrorEl.style.cssText='position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;';
+    document.body.appendChild(_caretMirrorEl);
+  }
+  var mirror=_caretMirrorEl,cs=getComputedStyle(el);
+  matchJinjiTextStyle(mirror,cs);
+  mirror.style.zoom=cs.zoom||'1';
+  mirror.textContent=el.value.slice(0,el.selectionEnd);
+  var marker=document.createElement('span');
+  marker.textContent=el.value.slice(el.selectionEnd)||'\u200b';
+  mirror.appendChild(marker);
+  var scale=rect.width/parseFloat(cs.width)||1;
+  var y=rect.top+(marker.offsetTop-el.scrollTop)*scale;
+  var line=(parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4)*scale;
+  if(y+line>bottom+1)window.scrollBy(0,Math.ceil(y+line-bottom+12));
+  else if(y<top-1)window.scrollBy(0,Math.floor(y-top-12));
 }
-document.addEventListener("input", function(e){
-  if(e.target.matches && e.target.matches(jinjiAutoGrowEditorSelector)){
-    autoGrowBookTextarea(e.target);
-    if(e.target.closest('.jinji-edit-spacious')||(!e.target.closest('.jinji-stable-editor')&&e.target.matches('.book-content-edit, .book-chapter-content'))) scrollCaretIntoView(e.target);
+function resizeJinjiEditor(e){
+  var el=e.target;
+  if(!el.matches||!el.matches(jinjiAutoGrowEditorSelector))return;
+  autoGrowBookTextarea(el);
+  if(e.isComposing||el.__sendIMEActive)return;
+  if(el.closest('.jinji-edit-spacious')||(!el.closest('.jinji-stable-editor')&&el.matches('.book-content-edit, .book-chapter-content'))){
+    cancelAnimationFrame(el.__jinjiCaretFrame);
+    el.__jinjiCaretFrame=requestAnimationFrame(function(){scrollCaretIntoView(el);});
   }
-});
+}
+document.addEventListener("input",resizeJinjiEditor);
+document.addEventListener("compositionend",resizeJinjiEditor);
 document.addEventListener("focus", function(e){
-  if(e.target.matches && e.target.matches(jinjiAutoGrowEditorSelector)){
-    autoGrowBookTextarea(e.target);
-  }
+  if(e.target.matches && e.target.matches(jinjiAutoGrowEditorSelector))autoGrowBookTextarea(e.target);
 }, true);
 document.addEventListener("mouseover", function(e){
   if(window.jinjiMobilePreviewMode && window.jinjiMobilePreviewMode()) return;
@@ -8604,7 +8694,7 @@ var JinjiContent = (function(){
     var send='JinjiEdit.finishContent('+el+',function(value){'+o.commit+';},function(){'+o.cancel+';},false)';
     return editor(Object.assign({},o,{send:send,attrs:JinjiEdit.contentAttrs(o.commit,o.cancel,o.extra||'')}));
   }
-  // Existing content has a stable reading footprint. Never auto-grow it on focus.
+  // Existing content keeps its text origin while the editor expands downwards.
   function setEditorFloor(ta,height){
     if(!ta||ta.id==='profileTodoEditor'||!height)return;
     var surface=ta.closest('.jinji-content-editor');if(!surface)return;
@@ -8623,8 +8713,9 @@ var JinjiContent = (function(){
     var card=ta.closest('.ssn-tag-item');if(card&&cardHeight){card.classList.add('expanded');card.style.height='';}
     setEditorFloor(ta,height);
   }
-  function openRecordEditor(card,html,tag){
+  function openRecordEditor(card,html,tag,e){
     var preview=card.querySelector('.ssn-bubble-content');if(!preview)return false;
+    var caret=jinjiPreviewCaret(preview,e);
     var height=preview.getBoundingClientRect().height,cardHeight=card.getBoundingClientRect().height;
     if(tag){var cs=getComputedStyle(card);height=Math.max(height,cardHeight-parseFloat(cs.borderTopWidth)-parseFloat(cs.borderBottomWidth)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));}
     var tpl=document.createElement('template');tpl.innerHTML=html;
@@ -8632,15 +8723,19 @@ var JinjiContent = (function(){
     if(tag){card.classList.add('expanded');card.style.height='';}
     card.querySelectorAll(':scope > .entry-del-top,:scope > .ssn-pin-btn').forEach(function(el){el.remove();});
     preview.replaceWith(surface);
-    var ta=surface.querySelector('textarea');setEditorFloor(ta,height);JinjiEdit.focusStable(ta);
+    var ta=surface.querySelector('textarea');setEditorFloor(ta,height);
+    if(caret!==null)ta.setSelectionRange(caret,caret);
+    JinjiEdit.focusStable(ta);
     return true;
   }
-  function startCardEdit(card,grow){
+  function startCardEdit(card,grow,e){
     if(!card||card.classList.contains('is-editing'))return;
     var ta=card.querySelector('textarea'),preview=card.querySelector('.book-chapter-preview');if(!ta)return;
-    var height=preview?preview.getBoundingClientRect().height:0;
+    var height=preview?preview.getBoundingClientRect().height:0,caret=jinjiPreviewCaret(preview,e);
     card.classList.add('is-editing');ta.__jinjiContentFinish=null;
-    if(grow)setEditorFloor(ta,height);JinjiEdit.focusStable(ta);
+    if(grow)setEditorFloor(ta,height);
+    if(caret!==null)ta.setSelectionRange(caret,caret);
+    JinjiEdit.focusStable(ta);
   }
   function finishCardEdit(card,value,commit,placeholder){
     if(!card||!card.classList.contains('is-editing'))return;
@@ -8667,7 +8762,7 @@ var JinjiContent = (function(){
 })();
 var suisuinianComposerImages = [];
 var suisuinianComposerTarget = ''; /* '' = ungrouped / simple; group:<id> or tag:<key> */
-function ssnCall(name,args){return name+'('+args.map(function(x){return JSON.stringify(x);}).join(',')+')';}
+function ssnCall(name,args,passEvent){return name+'('+args.map(function(x){return JSON.stringify(x);}).join(',')+(passEvent?',event':'')+')';}
 function ssnComposerIsOpen(topicId,target){return suisuinianComposerOpen===topicId && suisuinianComposerTarget===target;}
 function ssnComposerHtml(topicId,target,first,color){
   var send=ssnCall('addSuisuinianMessage',[topicId,target]);
@@ -8963,7 +9058,7 @@ window.openSuisuinianDisplaySettings = function(topicId){
 function renderSuisuinianBubbleList(msgs){
   var bubbles = msgs.map(function(m){
     var editingThisMsg=suisuinianEditingMessage===m.id;
-    var contentHtml=editingThisMsg?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id]))+'" title="点击编辑">'+esc(m.content||'（没有内容）')+'</div>';
+    var contentHtml=editingThisMsg?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id],true))+'" title="点击编辑">'+esc(m.content||'（没有内容）')+'</div>';
     var photo=bookPhotoBadgeHtml('suisuinian',m.id,m.images);
     return '<div class="ssn-bubble" id="ssnStatus_'+esc(m.id)+'">'+(editingThisMsg?'':JinjiEdit.cornerDelete(ssnCall('deleteSuisuinianMessage',[m.id]),'删除'))+contentHtml+'<div class="ssn-bubble-meta">'+jinjiRecordTimeHtml(m)+photo+'</div>'+'</div>';
   }).join('') || '<div class="sub" style="padding:8px 2px">没有匹配内容</div>';
@@ -9034,7 +9129,7 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
   function itemHtml(m){
     var editing = suisuinianEditingMessage === m.id;
     var displayText=m.content||'';
-    var body=editing?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id]))+'" title="点击编辑">'+(displayText?esc(displayText):'<span style="color:var(--text-faint)">点击写内容…</span>')+'</div>';
+    var body=editing?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id],true))+'" title="点击编辑">'+(displayText?esc(displayText):'<span style="color:var(--text-faint)">点击写内容…</span>')+'</div>';
     var pinIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
       '<path d="M16 3l5 5-3 1-3 5v3l-2 2-8-8 2-2h3l5-3z"/><path d="M9 15l-5 6"/></svg>';
     var bubble = '<div class="ssn-bubble'+(m.pinned?' is-pinned':'')+'" id="ssnStatus_'+esc(m.id)+'">'+
@@ -9156,9 +9251,9 @@ function renderSuisuinianAxis(msgs, searchQ, allMsgs){
    标签本身按子主题各自管理（存在 DATA.moduleCategories["suisuinian_tag_"+topicId] 里），
    跟资产的"账户类型列表"是同一套通用分类管理器，不用另外做一套，只是展示成泡泡而已。 */
 var suisuinianTagEditingId = null; /* 当前正在就地编辑内容的留言 id（标签只在写的时候选一次，写完不能再改） */
-window.startEditSuisuinianTagEntry = function(id){
+window.startEditSuisuinianTagEntry = function(id,e){
   ssnTagContentHideNow();
-  startSuisuinianRecordEditor(id,true);
+  startSuisuinianRecordEditor(id,true,e);
 };
 window.commitEditSuisuinianTagEntry=function(id,value){commitSuisuinianContent(id,value,true);};
 /* 果冻色系：每个标签固定分到一个颜色（新建时按当前已有标签数量顺位分配，存在 colorIdx 里，
@@ -9261,7 +9356,7 @@ function suisuinianTagEntryRowHtml(topicId, m, color){
     /* 加照片按钮也跟"发送"一样嵌进卡片内部（左下角），不用再去下面那排小图标里找 */
     innerHtml=ssnExistingEditor(m,true);
   } else {
-    innerHtml = '<div class="ssn-bubble-content ssn-tag-clamp" data-entry-id="'+m.id+'" onclick="startEditSuisuinianTagEntry(\''+m.id+'\')" title="点击编辑，悬停查看全部">'+esc(m.content||"（没有内容）")+'</div>';
+    innerHtml = '<div class="ssn-bubble-content ssn-tag-clamp" data-entry-id="'+m.id+'" onclick="startEditSuisuinianTagEntry(\''+m.id+'\',event)" title="点击编辑，悬停查看全部">'+esc(m.content||"（没有内容）")+'</div>';
   }
   /* 气泡固定大小：没在编辑的时候用固定高度+3行截断；点一下直接就地编辑内容，跟留言板其他
      展现形式一个手感，不弹编辑框。标签只在写的时候选一次，写完不能再改，编辑框里不再带
@@ -9701,9 +9796,9 @@ function journalComposerHtml(entryId,firstComposer){
 }
 /* 文章板块：默认只读。点击正文就地编辑；完成后只替换这一张卡的文字，
    不做全站 render()，避免整页重绘导致「发送」卡顿。 */
-window.startJournalChapterEdit = function(entryId, chapterId){
+window.startJournalChapterEdit = function(entryId, chapterId,e){
   var card = document.getElementById("journalCard_"+entryId+"_"+chapterId);
-  JinjiContent.startCardEdit(card,true);
+  JinjiContent.startCardEdit(card,true,e);
 };
 window.cancelJournalChapterEdit=function(entryId,chapterId){
   var card=document.getElementById('journalCard_'+entryId+'_'+chapterId),ch=resolveBookRecord('journalChapter',entryId+'::'+chapterId);
@@ -9760,7 +9855,7 @@ function renderJournalChapters(entryId){
     var photo=bookPhotoBadgeHtml('journalChapter',entryId+'::'+ch.id,ch.images);
     return '<div class="book-chapter jinji-content-journal" id="journalCard_'+entryId+'_'+ch.id+'" data-entry-id="'+entryId+'" data-chapter-id="'+ch.id+'">'+
       JinjiEdit.cornerDelete(ssnCall('deleteJournalChapter',[entryId,ch.id]),'删除')+
-      '<div class="book-chapter-preview" onclick="'+esc(ssnCall('startJournalChapterEdit',[entryId,ch.id]))+'" title="点击编辑">'+(ch.content?esc(ch.content):'<span class="muted">点击写这一段…</span>')+'</div>'+
+      '<div class="book-chapter-preview" onclick="'+esc(ssnCall('startJournalChapterEdit',[entryId,ch.id],true))+'" title="点击编辑">'+(ch.content?esc(ch.content):'<span class="muted">点击写这一段…</span>')+'</div>'+
       JinjiContent.existingEditor({id:taId,long:true,className:'book-chapter-content',value:ch.content,commit:finish,cancel:cancel,photo:bookImageAddButtonHtml('journalChapter',entryId+'::'+ch.id,'ssn-addimg-corner')})+
       '<div class="ssn-bubble-meta">'+jinjiRecordTimeHtml(ch)+photo+'</div></div>';
   }).join('') || '<div class="sub" style="padding:10px 2px">还没有内容，点上方的「+」写第一段</div>';
