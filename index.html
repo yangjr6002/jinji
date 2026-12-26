@@ -1476,7 +1476,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 /* 记录操作与卡片右边缘对齐。加号由全局 JinjiContent.plus 渲染。 */
 .travel-place{--travel-card-width:460px;}
 .travel-place .jinji-content-page-title h2{max-width:100%;min-width:0;overflow-wrap:anywhere;}
-.travel-place .module-head{max-width:var(--travel-card-width);margin-bottom:14px;}
+.travel-place .module-head{max-width:var(--travel-card-width);min-height:32px;margin-bottom:14px;}
 .travel-place .travel-detail-title-input{width:min(220px,70vw);padding:4px 7px;font-size:16px;text-align:left;}
 .travel-place-actions{display:flex;align-items:center;gap:10px;max-width:100%;}
 .travel-place-actions>.add-circle-btn{position:relative;}
@@ -1533,8 +1533,12 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   position:absolute;inset:0;width:100%;min-width:0;height:100%;border:0;padding:0;
   opacity:0;font:inherit;color:var(--text);background:transparent;cursor:text;
 }
-.travel-meta-value:focus-within span{visibility:hidden;}
-.travel-meta-value input:focus{opacity:1;outline:none;border-radius:0;border-bottom:1px solid var(--accent);}
+.travel-meta-value:not(:has([data-jinji-date])):focus-within span{visibility:hidden;}
+.travel-meta-value input:not([data-jinji-date]):focus{opacity:1;outline:none;border-radius:0;border-bottom:1px solid var(--accent);}
+.travel-record-meta label:has([data-jinji-date]){cursor:pointer;}
+.travel-record-meta label:has([data-jinji-date]:focus-visible){outline:1px solid var(--float-border);outline-offset:2px;border-radius:5px;}
+.travel-place-archive{width:min(100%,var(--travel-card-width));}
+.travel-place-archive>summary{width:fit-content;font-size:12px;color:var(--text-dim);cursor:pointer;margin-bottom:10px;}
 .travel-record-card .book-chapter-preview{
   padding:0;min-height:22px;line-height:1.75;white-space:pre-wrap;
   -webkit-line-clamp:6;line-clamp:6;outline-offset:4px;
@@ -1780,6 +1784,81 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 }
 
 
+
+/* 标题旁就地输入城市，窄屏给地点名留出足够位置。 */
+.travel-place .module-head:has(.travel-add-inline) .jinji-content-page-title{flex-basis:72px;}
+.travel-place-actions .travel-add-inline input{width:min(170px,49vw);}
+.travel-place-actions .travel-add-inline input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);}
+/* 全站日期输入。旅行卡沿用原来的日历图标。 */
+[data-jinji-date]{cursor:pointer!important;caret-color:transparent;}
+:is(input,textarea)[data-jinji-date]:not([data-travel-field]){
+  padding-right:28px!important;background-position:right 7px center!important;background-repeat:no-repeat!important;
+  background-size:14px 14px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' stroke='%23496e62' stroke-width='1.45' fill='none' stroke-linecap='round'%3E%3Crect x='2.5' y='4' width='15' height='13.5' rx='2'/%3E%3Cpath d='M6 2v4m8-4v4M3 8.5h14'/%3E%3C/svg%3E")!important;
+}
+.book-detail-date[data-jinji-date]{width:132px;max-width:100%;}
+.jinji-calendar{
+  position:fixed;inset:auto;z-index:11000;box-sizing:border-box;margin:0;
+  width:min(308px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);
+  padding:12px;background:var(--surface,#fff);color:var(--text);font:inherit;font-size:13px;line-height:1.45;
+  border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 38px rgba(25,42,35,.14),0 2px 6px rgba(25,42,35,.04);
+  font-variant-numeric:tabular-nums;overscroll-behavior:contain;overflow:auto;outline:none;
+}
+.jinji-calendar::backdrop{background:transparent;}
+body:has(.jinji-calendar[open]){overscroll-behavior:none;}
+.jinji-calendar.jc-dual{width:570px;}
+.jinji-calendar button{display:inline-flex;justify-content:center;align-items:center;min-width:0;padding:0;background:none;color:inherit;cursor:pointer;font:inherit;letter-spacing:normal;border:0;box-shadow:none;line-height:1.2;border-radius:7px;transition:none;touch-action:manipulation;}
+.jinji-calendar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-index:1;}
+.jinji-calendar .jc-mode,.jinji-calendar .jc-foot,.jinji-calendar .jc-mode>div{display:flex;align-items:center;}
+.jinji-calendar .jc-mode{justify-content:space-between;margin:0 1px 7px;font-size:12px;color:var(--float-muted);}
+.jinji-calendar .jc-mode>div{padding:2px;gap:1px;background:var(--accent-soft);border-radius:9px;}
+.jinji-calendar .jc-mode button{width:33px;height:25px;font-size:12px;}
+.jinji-calendar .jc-mode button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #264d4020;font-weight:600;color:var(--accent);}
+.jinji-calendar .jc-panels{display:flex;}
+.jinji-calendar .jc-panel{flex:1;min-width:0;}
+.jinji-calendar.jc-dual .jc-panel:first-child{border-right:1px solid var(--border-soft);padding-right:10px;}
+.jinji-calendar.jc-dual .jc-panel:last-child{padding-left:10px;}
+.jinji-calendar .jc-head{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;margin:0 0 4px;font-weight:600;text-align:center;height:32px;}
+.jinji-calendar .jc-head button{height:32px;padding:0 5px;color:var(--text);}
+.jinji-calendar .jc-head .jc-arrow{width:32px;color:var(--accent);}
+.jinji-calendar .jc-grid,.jinji-calendar .jc-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;}
+.jinji-calendar .jc-week{font-size:11px;color:var(--text-dim);line-height:26px;}
+.jinji-calendar .jc-week span:first-child{color:#b2645d;}
+.jinji-calendar .jc-week span:last-child{color:#506f9a;}
+.jinji-calendar .jc-days{grid-auto-rows:34px;min-height:170px;}
+.jinji-calendar .jc-grid button{align-self:center;position:relative;font-size:13px;height:32px;isolation:isolate;}
+.jinji-calendar .jc-grid button span{display:grid;place-items:center;min-width:0;width:min(100%,32px);height:32px;border-radius:8px;}
+.jinji-calendar .jc-large{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:48px;padding:3px 0;}
+.jinji-calendar .jc-large button span{width:76px;}
+.jinji-calendar .jc-grid [aria-current] span{box-shadow:inset 0 0 0 1px var(--float-border);color:var(--accent);font-weight:600;}
+.jinji-calendar .jc-grid button.jc-middle{background:var(--accent-soft);border-radius:0;color:var(--accent);}
+.jinji-calendar .jc-grid button:is(.jc-start,.jc-end):before{content:'';position:absolute;inset:0 0 0 50%;background:var(--accent-soft);z-index:-1;}
+.jinji-calendar .jc-grid button.jc-end:before{inset:0 50% 0 0;}
+.jinji-calendar .jc-grid button.jc-mark span,.jinji-calendar .jc-foot .jc-solid{background:var(--accent);color:white;font-weight:600;}
+.jinji-calendar .jc-foot{gap:1px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border-soft);color:var(--float-muted);}
+.jinji-calendar .jc-foot span{flex:1;}
+.jinji-calendar .jc-foot button{height:31px;font-size:12px;padding:0 9px;}
+.jinji-calendar .jc-today{color:var(--accent);font-weight:600;}
+.jinji-calendar .jc-manual{display:grid;gap:8px;color:var(--float-muted);font-size:12px;}
+.jinji-calendar .jc-manual input{padding:8px 10px;font:inherit;font-size:15px;background:white;border:1px solid var(--border);color:var(--text);border-radius:7px;min-width:0;width:100%;}
+.jinji-calendar .jc-manual input:focus{outline:1px solid var(--accent);}
+.jinji-calendar .jc-manual [role=alert]{color:#a34338;}
+.jinji-calendar .jc-manual [role=alert]:empty{display:none;}
+@media(hover:hover){
+  .jinji-calendar .jc-head button:hover,.jinji-calendar .jc-grid button:not(.jc-mark):hover span,.jinji-calendar .jc-foot button:not(.jc-solid):hover{background:var(--accent-soft);color:var(--accent);}
+}
+@media(max-width:619px){
+  .modal-mask:has([data-jinji-date]){inset:0 auto auto 0;width:100vw;height:100vh;height:100dvh;padding:12px;}
+  .modal-mask:has([data-jinji-date])>.modal{min-width:0;}
+  .jinji-calendar{width:min(354px,calc(100vw - 16px));}
+  .jinji-calendar::backdrop{background:rgba(25,35,30,.10);}
+  .jinji-calendar .jc-mode button{height:29px;}
+  .jinji-calendar .jc-days{grid-auto-rows:39px;min-height:195px;}
+  .jinji-calendar .jc-grid button,.jinji-calendar .jc-grid button span{height:36px;font-size:14px;}
+  .jinji-calendar .jc-days button span{width:min(100%,36px);}
+  .jinji-calendar .jc-foot button{height:35px;font-size:13px;}
+  .jinji-calendar .jc-manual input{font-size:16px;}
+}
 
 </style>
 </head>
@@ -2473,7 +2552,7 @@ function syncWriteLocal(payload){
 }
 function syncUiBusy(){
   var el=document.activeElement,root=document.getElementById('modalRoot');
-  return !!((root&&root.children.length)||(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable))||
+  return !!(document.querySelector('.jinji-calendar[open]')||(root&&root.children.length)||(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.isContentEditable))||
     (typeof dmPopup!=='undefined'&&dmPopup)||(typeof suisuinianComposerOpen!=='undefined'&&suisuinianComposerOpen)||(typeof journalComposerOpen!=='undefined'&&journalComposerOpen)||(typeof inlineAddOpen!=='undefined'&&inlineAddOpen));
 }
 function syncMaybeRender(){if(syncRenderPending&&!syncUiBusy()){syncRenderPending=false;render();applyBackgroundImage();}}
@@ -3426,7 +3505,7 @@ var __lastRenderedView = null;
 var __lastRenderedTabKey = null;
 function render(){
   // A blur commit must not replace the button that the same tap is about to click.
-  if(JinjiEdit.deferRender())return;
+  if(JinjiEdit.deferRender()||(JinjiCalendar&&JinjiCalendar.holdRender()))return;
   var app=document.getElementById("app");
   /* 同一个页面里编辑一次东西不该把滚动位置弹回顶部/开头——只在视图没变（说明是编辑触发的刷新，不是主动跳转）时才保留 */
   var __sameView = (__lastRenderedView === VIEW);
@@ -4415,7 +4494,7 @@ function renderBasicInfoPage(){
     return '<tr class="bi-row"'+jinjiSortAttrs('basic',f.id)+'>'+
       '<td class="bi-handle-cell"><span class="drag-handle-sm" data-jinji-sort-handle="1" title="拖动排序">⠿</span></td>'+
       '<th><input type="text" class="bi-input bi-label" value="'+esc(f.label)+'" placeholder="字段名" onkeydown="JinjiEdit.shortKey(event,this)" onchange="inlineUpdateBasicInfo(\''+f.id+'\',\'label\',this.value)"></th>'+
-      '<td><input type="text" class="bi-input bi-value" value="'+esc(f.value)+'" onkeydown="JinjiEdit.shortKey(event,this)" onchange="inlineUpdateBasicInfo(\''+f.id+'\',\'value\',this.value)"></td>'+
+      '<td><input type="text" class="bi-input bi-value"'+JinjiCalendar.forLabel(f.label)+' value="'+esc(f.value)+'" onkeydown="JinjiEdit.shortKey(event,this)" onchange="inlineUpdateBasicInfo(\''+f.id+'\',\'value\',this.value)"></td>'+
       '<td class="bi-del">'+JinjiEdit.deleteButton('inlineRemoveBasicInfo(\''+f.id+'\')','删除这一行')+'</td>'+
     '</tr>';
   }).join('');
@@ -5385,6 +5464,291 @@ function parseFlexibleDate(str){
   return null;
 }
 function pad2(n){ n=String(n); return n.length<2 ? "0"+n : n; }
+/* 公用日历。用本地年月日计算，不转换时区。直到点选完成才通知字段原有的保存处理器。 */
+var JinjiCalendar=(function(){
+  var state=null, box=null, levels=['year','month','day'], units={day:'日',month:'月',year:'年'};
+  function attrs(kind){
+    return kind?' data-jinji-date="'+kind+'" readonly aria-haspopup="dialog" autocomplete="off"':'';
+  }
+  // 只匹配日期类字段名，不根据正文、号码等内容猜测。
+  function classify(label){
+    var s=String(label||'').toLowerCase().replace(/[\s:：]+/g,'').replace(/[（(](?:选填|可选|必填|公历|阳历)[）)]$/,'');
+    if(/(时间段|日期段|时间范围|日期范围|起止时间|起止日期|时间区间|日期区间|有效期|有效期限|旅行时间|旅游时间|出行时间|游玩时间|daterange)$/.test(s))return 'range';
+    if(/(年份|出生年|年度|^year$)$/.test(s))return 'year';
+    if(/(年月|月份|^month$)$/.test(s))return 'month';
+    if(/(生日|出生|日期|纪念日|到期日|发证日|签发日|有效至|截止日|开始日|结束日|到期时间|入职时间|离职时间|入学时间|毕业时间|开始时间|结束时间|出生时间|申请时间|签发时间|过期时间|^时间$|^date$|^dob$|^birthday$|^birthdate$|^dateofbirth$|^expirydate$|^startdate$|^enddate$)$/.test(s))return 'partial';
+    return '';
+  }
+  function forLabel(label){
+    var kind=classify(label);
+    return kind?attrs(kind)+' aria-label="'+esc(label)+'"':'';
+  }
+  function key(y,m,d){return String(y).padStart(4,'0')+(m?'-'+pad2(m):'')+(d?'-'+pad2(d):'');}
+  function localKey(date){return key(date.getFullYear(),date.getMonth()+1,date.getDate());}
+  function monthStart(y,m){return new Date(y,m-1,1,12);}
+  function readOne(raw){
+    if(!raw||!/^\d[\d年月日.\s\/-]*$/.test(raw))return '';
+    var p=parseFlexibleDate(raw);
+    if(!p||p.y<1000||p.y>9999||p.m<1||p.m>12||p.d<1||p.d>new Date(p.y,p.m,0).getDate())return '';
+    return key(p.y,p.precision==='year'?0:p.m,p.precision==='day'?p.d:0);
+  }
+  function readPair(value){
+    var s=String(value||'').trim(),parts=s.split(/\s*(?:至|到|~|～|—|–|\s+-\s+|-(?=\d{4}[.\/年-]))\s*/);
+    var a=readOne(parts[0]),b=(parts[1]||'').trim();
+    if(a&&/^\d{1,2}[.\/-]\d{1,2}$/.test(b)&&a.length===10)b=a.slice(0,5)+b;
+    if(a&&/^\d{1,2}$/.test(b)&&a.length===10)b=a.slice(0,8)+b;
+    return [a,readOne(b)];
+  }
+  function travelSortKey(value){
+    var date=readPair(value)[0];
+    return dateSortKey(date||value);
+  }
+  function format(a,b){
+    if(state.kind!=='travel')return b&&a!==b?a+' 至 '+b:a;
+    var end=b&&b!==a?(a.length===10&&a.slice(0,4)===b.slice(0,4)?b.slice(5):b):'';
+    return (a+(end?' — '+end:'')).replace(/-/g,'.');
+  }
+  // 切换焦点会触发上一字段的延迟刷新。让日历先写回原控件，再刷新同一页面。
+  function holdRender(){
+    if(!state||!state.el.isConnected||state.page!==VIEW||state.tab!==activeTabKey)return false;
+    state.refresh=true;return true;
+  }
+  function close(value){
+    if(!state)return;
+    var refresh=state.refresh,el=state.el, cell=el.id==='assetCellEditInput', changed=value!==undefined&&value!==el.value;
+    state=null;
+    box.close();box.remove();box=null;
+    if(!el.isConnected)return;
+    if(changed){
+      el.value=value;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+      if(el.dataset.travelField==='travelDate')travelMetaBlur(el);
+    }else if(cell){assetCellEditing=null;render();}
+    if(refresh&&el.isConnected)render();
+  }
+  function jumpTo(iso,asLast){
+    var date=monthStart(+iso.slice(0,4),(+iso.slice(5,7)||1)-(asLast?1:0));
+    state.y=date.getFullYear();state.m=date.getMonth()+1;
+  }
+  function open(el){
+    if(state||!el.isConnected||el.disabled)return;
+    var kind=el.dataset.jinjiDate;
+    if(!kind)return;
+    var pair=readPair(el.value),today=localKey(new Date()),base=pair[0]||today;
+    var unit=levels.includes(kind)?kind:base.length===4?'year':base.length===7?'month':'day';
+    state={el:el,kind:kind,page:VIEW,tab:activeTabKey,range:kind==='range'||kind==='travel',unit:unit,view:unit,manual:false,
+      y:+base.slice(0,4),m:+base.slice(5,7)||1,today:today,a:pair[0],b:pair[1],waiting:false};
+    // 旅行多为回顾记录，空白时在桌面显示上月和本月。
+    if(state.range&&unit==='day'&&innerWidth>=620&&base.slice(0,7)===today.slice(0,7)&&(!pair[1]||pair[1].slice(0,7)===base.slice(0,7)))jumpTo(base,true);
+    box=document.createElement('dialog');
+    box.className='jinji-calendar';
+    box.setAttribute('aria-label',state.range?'选择日期范围':'选择日期');
+    box.setAttribute('aria-modal','true');
+    box.addEventListener('cancel',function(e){e.preventDefault();close();});
+    box.addEventListener('click',click);
+    box.addEventListener('keydown',keys);
+    box.addEventListener('pointerover',function(e){
+      if(!state||!state.waiting||e.pointerType!=='mouse')return;
+      var cell=e.target.closest('[data-jc-pick]');
+      highlight(cell?cell.dataset.jcPick:'');
+    });
+    box.addEventListener('pointerleave',function(){if(state&&state.waiting)highlight('');});
+    document.body.appendChild(box);
+    paint();
+    box.showModal();position();
+    focusGrid();
+  }
+  function position(){
+    if(!state||!box.open)return;
+    if(!state.el.isConnected){close();return;}
+    var vv=window.visualViewport,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;
+    var ox=vv?vv.offsetLeft:0,oy=vv?vv.offsetTop:0;
+    var a=state.el.getBoundingClientRect(),width=box.offsetWidth,height=box.offsetHeight;
+    var card=state.el.closest('.travel-record-card');
+    var left=(card?card.getBoundingClientRect().left:a.left)-ox,top=a.bottom+9-oy;
+    if(w<620)left=(w-width)/2;
+    if(top+height>h-9)top=a.top-oy-height-9;
+    if(top<8)top=(h-height)/2;
+    box.style.left=ox+Math.max(8,Math.min(left,w-width-8))+'px';
+    box.style.top=oy+Math.max(8,Math.min(top,h-height-8))+'px';
+  }
+  function button(action,label,html,extra){
+    return '<button type="button" data-jc="'+action+'" aria-label="'+label+'"'+(extra||'')+'>'+html+'</button>';
+  }
+  function nav(step,visible){
+    if(!visible)return '<span></span>';
+    var prev=step<0;
+    return button(prev?'prev':'next',(prev?'上一':'下一')+({day:'个月',month:'年',year:'组年份'})[state.view],
+      '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="'+(prev?'M10 3 5 8l5 5':'M6 3l5 5-5 5')+'"/></svg>',' class="jc-arrow"');
+  }
+  function cell(k,txt){
+    var current=state.today.slice(0,k.length)===k;
+    var label=k.replace(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/,function(_,y,m,d){return y+'年'+(m?(+m)+'月':'')+(d?(+d)+'日':'');});
+    return '<button type="button" tabindex="-1" data-jc-pick="'+k+'" aria-label="'+label+'"'+(current?' aria-current="date"':'')+'><span>'+txt+'</span></button>';
+  }
+  function panel(i){
+    var s=state,d=monthStart(s.y,s.m+i),y=d.getFullYear(),m=d.getMonth()+1,title='',grid='';
+    if(s.view==='day'){
+      title=button('years','选择年份',y+'年',' data-year="'+y+'"')+button('months','选择月份',m+'月',' data-year="'+y+'"');
+      grid='<div class="jc-week">'+'日一二三四五六'.split('').map(function(t){return '<span>'+t+'</span>';}).join('')+'</div>';
+      var len=new Date(y,m,0).getDate();
+      grid+='<div class="jc-grid jc-days">'+'<span></span>'.repeat(d.getDay());
+      for(var j=1;j<=len;j++)grid+=cell(key(y,m,j),j);
+    }else{
+      var first=Math.max(1000,Math.min(9988,Math.floor(y/12)*12));
+      title=s.view==='year'?first+' – '+(first+11):button('years','选择年份',y+'年',' data-year="'+y+'"');
+      grid='<div class="jc-grid jc-large">';
+      for(var n=0;n<12;n++)grid+=s.view==='year'?cell(key(first+n),first+n):cell(key(y,n+1),(n+1)+'月');
+    }
+    return '<section class="jc-panel"><div class="jc-head">'+nav(-1,i===0)+'<div>'+title+'</div>'+nav(1,!s.dual||i===1)+'</div>'+grid+'</div></section>';
+  }
+  function highlight(hover){
+    var s=state,first=s.a,last=hover||s.b||first;
+    if(!first)return;
+    if(last<first){var t=last;last=first;first=t;}
+    box.querySelectorAll('[data-jc-pick]').forEach(function(el){
+      var k=el.dataset.jcPick,lo=first.slice(0,k.length),hi=last.slice(0,k.length);
+      var active=k===lo||k===hi;
+      el.classList.toggle('jc-mark',active);
+      el.classList.toggle('jc-middle',k>lo&&k<hi);
+      el.classList.toggle('jc-start',lo<hi&&k===lo);
+      el.classList.toggle('jc-end',lo<hi&&k===hi);
+      el.setAttribute('aria-pressed',String(k===s.a||k===s.b));
+    });
+  }
+  function paint(){
+    var s=state,html='';
+    s.dual=s.range&&!s.manual&&s.view==='day'&&innerWidth>=620;
+    box.classList.toggle('jc-dual',s.dual);
+    if(s.manual){
+      html='<div class="jc-manual"><label for="jcTyped">手动填写</label><input id="jcTyped" type="text" autocomplete="off"><div role="alert"></div></div>';
+    }else{
+      if(!levels.includes(s.kind)){
+        var tip=s.range?(s.waiting?s.a.replace(/-/g,'.')+' → 选结束'+units[s.unit]:'选择起止'+({day:'日期',month:'月份',year:'年份'})[s.unit]):'';
+        html='<div class="jc-mode"><div>'+['day','month','year'].map(function(u){
+          return button('unit-'+u,'按'+units[u]+'选择',units[u],' aria-pressed="'+(u===s.unit)+'"');
+        }).join('')+'</div><span aria-live="polite">'+tip+'</span></div>';
+      }
+      html+='<div class="jc-panels">'+panel(0)+(s.dual?panel(1):'')+'</div>';
+    }
+    var todayName={day:'今天',month:'本月',year:'今年'}[s.unit];
+    var single={day:'只选这天',month:'只选该月',year:'只选该年'}[s.unit];
+    html+='<div class="jc-foot">'+(s.manual?button('back','返回日历','返回日历'):
+        button('clear','清空日期','清空')+button('manual','手动填写','手填'))+
+      '<span></span>'+button('cancel','取消','取消')+(s.manual?button('ok','确定','确定',' class="jc-solid"'):
+        s.waiting?button('single',single,single,' class="jc-solid"'):button('today',todayName,todayName,' class="jc-today"'))+'</div>';
+    box.innerHTML=html;
+    if(s.manual)box.querySelector('#jcTyped').value=s.el.value;
+    else highlight('');
+    position();
+  }
+  function focusGrid(target){
+    var el=box.querySelector('#jcTyped')||(target&&box.querySelector('[data-jc-pick="'+target+'"]'))||
+      box.querySelector('.jc-mark')||box.querySelector('[aria-current]')||box.querySelector('[data-jc-pick]');
+    if(el){el.tabIndex=0;JinjiEdit.focusStable(el);if(state.manual)el.select();}
+  }
+  function redraw(target){paint();focusGrid(target);}
+  function move(n){
+    var s=state,d=monthStart(s.y,s.m+(s.view==='day'?n:0));
+    var y=d.getFullYear()+(s.view==='year'?12*n:s.view==='month'?n:0);
+    if(y<1000||y>9999)return;
+    s.y=y;s.m=d.getMonth()+1;redraw();
+  }
+  function pick(k){
+    var s=state;
+    if(s.view!==s.unit){
+      s.y=+k.slice(0,4);
+      if(s.view==='month')s.m=+k.slice(5,7);
+      s.view=levels[levels.indexOf(s.view)+1];redraw();return;
+    }
+    if(!s.range){close(format(k));return;}
+    if(!s.waiting){
+      s.a=k;s.b='';s.waiting=true;redraw(k);return;
+    }
+    close(k<s.a?format(k,s.a):format(s.a,k));
+  }
+  function acceptTyped(){
+    var input=box.querySelector('#jcTyped'),v=input.value.trim();
+    if(state.kind==='day'&&v){
+      var parsed=readOne(v);
+      if(parsed.length!==10){box.querySelector('[role=alert]').textContent='请填入完整日期，如 2026-12-24';input.focus();return;}
+      v=parsed;
+    }
+    close(v);
+  }
+  function click(e){
+    if(!state)return;
+    if(e.target===box){
+      var r=box.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)close();
+      return;
+    }
+    var el=e.target.closest('button');if(!el)return;
+    e.preventDefault();e.stopPropagation();
+    var s=state,op=el.dataset.jc;
+    if(el.dataset.jcPick){pick(el.dataset.jcPick);return;}
+    if(op==='prev'||op==='next'){move(op==='prev'?-1:1);return;}
+    if(op==='cancel'){close();return;}
+    if(op==='clear'){close('');return;}
+    if(op==='single'){close(format(s.a));return;}
+    if(op==='today'){s.view=s.unit;jumpTo(s.today,s.dual);pick(s.today.slice(0,{day:10,month:7,year:4}[s.unit]));return;}
+    if(op==='ok'){acceptTyped();return;}
+    if(op==='manual'||op==='back')s.manual=op==='manual';
+    if(op==='months'||op==='years'){s.view=op==='months'?'month':'year';s.y=+el.dataset.year;}
+    if(op.indexOf('unit-')===0){
+      var next=op.slice(5);
+      if(next!==s.unit){s.waiting=false;s.a='';s.b='';}
+      s.unit=s.view=next;
+    }
+    redraw();
+  }
+  function keys(e){
+    e.stopPropagation();
+    if(e.isComposing||e.keyCode===229)return;
+    if(e.key==='Escape'){e.preventDefault();close();return;}
+    if(e.target.id==='jcTyped'){if(e.key==='Enter'){e.preventDefault();acceptTyped();}return;}
+    var k=e.target.dataset.jcPick;if(!k)return;
+    var s=state,cols=s.view==='day'?7:3,delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];
+    if(!delta)return;
+    e.preventDefault();
+    var y=+k.slice(0,4),m=+k.slice(5,7)||1,d=+k.slice(8,10)||1;
+    var date=new Date(y+(s.view==='year'?delta:0),m-1+(s.view==='month'?delta:0),d+(s.view==='day'?delta:0),12);
+    var target=localKey(date).slice(0,k.length),to=box.querySelector('[data-jc-pick="'+target+'"]');
+    if(to){e.target.tabIndex=-1;focusGrid(target);}else{s.y=date.getFullYear();s.m=date.getMonth()+1;redraw(target);}
+    if(s.waiting)highlight(target);
+  }
+  // 新增自定义字段时，字段名改为“生日”等后即可选日历，不需要刷新。
+  document.addEventListener('input',function(e){
+    var label=e.target;
+    if(!label.matches||!label.matches('.bi-label,.tl-field-label,.idph-field-label,.travel-tag-field-row input:first-child'))return;
+    var row=label.closest('.bi-row,.tl-field-row,.idph-field-row,.travel-tag-field-row');
+    var field=row&&row.querySelector('.bi-value,.tl-field-value,.idph-field-value,.travel-tag-field-row input:nth-child(2)');
+    if(!field)return;
+    var kind=classify(label.value);
+    field.readOnly=!!kind;
+    if(kind){field.dataset.jinjiDate=kind;field.setAttribute('aria-haspopup','dialog');field.setAttribute('aria-label',label.value);}
+    else ['data-jinji-date','aria-haspopup','aria-label'].forEach(function(k){field.removeAttribute(k);});
+  });
+  document.addEventListener('click',function(e){
+    if(e.target.matches&&e.target.matches('[data-jinji-date]')){e.preventDefault();open(e.target);}
+  });
+  document.addEventListener('keydown',function(e){
+    if(!state&&e.target.matches&&e.target.matches('[data-jinji-date]')&&['Enter',' ','ArrowDown'].includes(e.key)){
+      e.preventDefault();e.stopPropagation();open(e.target);
+    }
+  },true);
+  window.addEventListener('resize',function(){
+    if(!state)return;
+    if(!state.manual&&state.range&&state.view==='day'&&state.dual!==(innerWidth>=620)){
+      jumpTo(state.a||state.today,!state.a&&innerWidth>=620);redraw();
+    }
+    else position();
+  });
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',position);
+  return {attrs:attrs,forLabel:forLabel,open:open,travelSortKey:travelSortKey,holdRender:holdRender};
+})();
+
 function dateSortKey(str){
   var p = parseFlexibleDate(str);
   if(!p) return "99999999";
@@ -6171,24 +6535,17 @@ function travelWriteField(el){
   var t=travelRecordGet(host.dataset.travelCardFor),key=card.dataset.visitKey,field=el.dataset.travelField;
   if(!t||!['travelDate','travelCompanions','travelStory'].includes(field))return;
   var visit=travelVisitFor(t,key);
-  // “再记一次”先打开本地空卡，有实际输入才把这次旅行写入原数组。
-  if(!visit&&card.dataset.newVisit==='1'&&el.value.trim()){
-    visit={id:key,travelDate:'',travelCompanions:'',travelStory:''};
-    (t.travelVisits||(t.travelVisits=[])).push(visit);
-    delete card.dataset.newVisit;
-  }
   if(!visit||visit[field]===el.value)return;
   visit[field]=el.value;
   travelRecordAutosave.schedule(el);
-  var place=host.closest('.travel-place');
-  var btn=place.querySelector('.travel-place-actions>.add-circle-btn');
-  if(btn && place.dataset.placeId===host.dataset.travelCardFor){
-    var label=travelHasExplicitRecord(t)?'再记一次':'记录旅行';
-    if(btn.title!==label){btn.title=label;btn.setAttribute('aria-label',label);}
-  }
+
 }
 function travelMetaBlur(el){
   el.previousElementSibling.textContent=el.value;
+  if(el.dataset.travelField==='travelDate'){
+    var picker=el.closest('.travel-place').querySelector('.travel-visit-picker select');
+    if(picker&&picker.selectedIndex>=0)picker.options[picker.selectedIndex].textContent='第 '+(picker.selectedIndex+1)+' 次'+(el.value?' · '+el.value:'');
+  }
   travelRecordSaveNow();
 }
 function travelMetaKey(e,el){
@@ -6213,6 +6570,8 @@ function finishTravelStory(domId,discard){
 window.openTravelRecord=function(id){
   if(!travelRecordGet(id))return;
   travelRecordSaveNow();travelTagCloseEdit();
+  var current=document.querySelector('.travel-place');
+  if(current&&current.dataset.placeId===id&&!current.hasAttribute('data-single-visit'))return;
   if(!travelLocationElement(id)){travelDetailOpenId=id;render();}
   var group=travelLocationElement(id);
   if(!group)return;
@@ -6228,25 +6587,19 @@ window.addTravelVisit=function(id){
   if(!t)return;
   if(!group){openTravelRecord(id);return;}
   travelRecordSaveNow();ssnTagContentHideNow();travelTagCloseEdit();
-  var place=group.closest('.travel-place'),single=place.hasAttribute('data-single-visit');
-  // 末级的所有入口都复用当前那张卡，包括旧详情页及已填写过的卡片。
-  var card=single?place.querySelector('.travel-record-card'):
-    Array.from(group.querySelectorAll('.travel-record-card')).find(function(c){
-      return !Array.from(c.querySelectorAll('[data-travel-field]')).some(function(el){return el.value.trim();});
-    });
+  var place=group.closest('.travel-place');
+  if(!place.hasAttribute('data-single-visit'))return;
+  var card=place.querySelector('.travel-record-card');
   if(!card){
-    var hasCard=group.querySelector('.travel-record-card');
-    var key=(!single&&hasCard)?uid():'base';
     var notes=group.querySelector('.travel-record-original');
-    (notes||group).insertAdjacentHTML(notes?'beforebegin':'beforeend',travelRecordOneCard(t,key,key==='base'?t:{},true));
-    card=notes?notes.previousElementSibling:group.lastElementChild;
-  }
-  if(single){
-    var plus=place.querySelector('.travel-place-actions>.add-circle-btn');
-    if(plus)plus.remove();
+    (notes||group).insertAdjacentHTML(notes?'beforebegin':'beforeend',travelRecordOneCard(t,'base',t,true));
+    card=group.querySelector('.travel-record-card');
+    // 已选择记录旅行，不重绘正在编辑的卡片。取消空卡后恢复两个选项。
+    var actions=place.querySelector('.travel-place-actions');
+    if(actions)actions.remove();
   }
   card.scrollIntoView({block:'nearest'});
-  JinjiEdit.focusStable(card.querySelector('input'));
+  JinjiEdit.focusStable(card.querySelector('[data-travel-field="travelDate"]'));
 };
 function removeTravelCard(btn){
   var card=btn.closest('.travel-record-card'),group=card.closest('.travel-journal-location');
@@ -6284,7 +6637,7 @@ function travelOtherFieldsHtml(t){
 function travelMetaHtml(field,label,value,path){
   return '<label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>'+
     '<span class="travel-meta-value"><span data-placeholder="'+esc(label)+'">'+esc(value)+'</span>'+
-    '<input type="text" aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'" data-travel-field="'+field+'" autocomplete="off" enterkeyhint="done" oninput="travelWriteField(this)" onkeydown="travelMetaKey(event,this)" onblur="travelMetaBlur(this)"></span></label>';
+    '<input type="text"'+(field==='travelDate'?JinjiCalendar.attrs('travel'):'')+' aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'" data-travel-field="'+field+'" autocomplete="off" enterkeyhint="done" oninput="travelWriteField(this)" onkeydown="travelMetaKey(event,this)" onblur="travelMetaBlur(this)"></span></label>';
 }
 function travelRecordOneCard(t,key,v,draft){
   var date=key==='base'?travelDisplayDate(t):(v.travelDate||'');
@@ -6298,7 +6651,7 @@ function travelRecordOneCard(t,key,v,draft){
     extra:' aria-label="旅行经过" data-travel-field="travelStory" oninput="travelWriteField(this)"'
   });
   return '<section class="travel-record-card book-chapter" data-visit-key="'+esc(key)+'"'+
-    (draft?' data-draft="1"':'')+(draft&&key!=='base'?' data-new-visit="1"':'')+'>'+
+    (draft?' data-draft="1"':'')+'>'+
     JinjiEdit.cornerDelete('removeTravelCard(this)','删除这一次旅行记录')+
     '<div class="travel-record-meta">'+travelMetaHtml('travelDate','旅行时间',date,calendar)+travelMetaHtml('travelCompanions','同行人',people,person)+'</div>'+
     '<div class="book-chapter-preview ssn-tag-clamp'+(story?'':' placeholder')+'" data-entry-id="'+esc(domId)+'" data-travel-story role="button" tabindex="0" aria-label="编辑旅行经过" onclick="startTravelStory(this,event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'+esc(story||'写下这次旅行…')+'</div>'+
@@ -6343,16 +6696,17 @@ function renderTravelRecordCard(id,name,list){
   return '<div class="travel-journal-location" data-travel-card-for="'+esc(id)+'">'+caption+cards+
     (extra?'<details class="travel-record-original"><summary>以前的自定义备注</summary>'+extra+'</details>':'')+'</div>';
 }
-function travelPlaceHeading(t,name,back,addKind,action){
+function travelPlaceHeading(t,name,back,addKind,action,single,recorded){
   var rename=travelTagRenamingId===t.id;
   var title=rename?'<input class="travel-tag-rename-input travel-detail-title-input" aria-label="修改地名" value="'+esc(t.keyword||'')+'" onkeydown="JinjiEdit.shortKey(event,this,function(){travelTagRenamingId=null;render();})" onblur="'+esc('commitRenameTravelTag('+JSON.stringify(t.id)+',this.value)')+'">':esc(name);
   var tools='';
   if(!rename){
-    if(addKind&&travelAddingKind===addKind)tools=travelAddButtonHtml(addKind);
+    if(recorded)tools=action;
+    else if(addKind&&travelAddingKind===addKind)tools=travelAddButtonHtml(addKind);
     else{
       tools=action+
         '<details class="travel-more"><summary title="地点操作" aria-label="地点操作">⋯</summary><div class="travel-more-items" onclick="this.parentNode.open=false">'+
-        (addKind?travelAddButtonHtml(addKind):'')+
+        (single&&addKind?travelAddButtonHtml(addKind):'')+
         (!t.folderPath?'<button type="button" onclick="'+esc(ssnCall('startRenameTravelTag',[t.id]))+'">修改地名</button>':'')+
         '<button type="button" onclick="'+esc(ssnCall('refreshTravelGeo',[t.id]))+'">重新定位</button></div></details>';
     }
@@ -6360,18 +6714,27 @@ function travelPlaceHeading(t,name,back,addKind,action){
   return JinjiContent.pageHead('<h2>'+title+'</h2>',back,tools?'<div class="travel-place-actions">'+tools+'</div>':'');
 }
 function renderTravelPlace(t,name,back,addKind,children,records){
-  var single=!children,list=travelSavedCards(records),action='';
-  if(single&&list.length){
+  // 普通省份/国家即使尚无城市，也始终提供添加城市。城邦等可直接成为终点。
+  var single=addKind!=='city'&&!children,list=travelSavedCards(records),action='';
+  var recorded=single&&list.length>0;
+  if(!single){
+    action=JinjiContent.plus(ssnCall('startAddTravelTag',[addKind]),
+      addKind==='city'?'添加城市':addKind==='sgplace'?'添加地点':'添加下级地点');
+  }else if(recorded){
     var choice=travelVisitChoice.get(String(t.id));
     var selected=list.find(function(entry){return entry.ref===choice;})||list[0];
     if(list.length>1)action=travelVisitPicker(list,selected);
     list=[selected];
   }else{
-    action=JinjiContent.plus(ssnCall('addTravelVisit',[t.id]),list.length?'再记一次':'记录旅行');
+    action=JinjiContent.plus(ssnCall('addTravelVisit',[t.id]),'记录旅行');
+  }
+  var zone='<div class="travel-journal-zone">'+records.map(function(id){return renderTravelRecordCard(id,name,list);}).join('')+'</div>';
+  if(!single){
+    var hasOld=list.length||records.some(function(id){return !!travelOtherFieldsHtml(travelRecordGet(id));});
+    zone=hasOld?'<details class="travel-place-archive"><summary>以前的记录</summary>'+zone+'</details>':'';
   }
   return '<section class="travel-place" data-place-id="'+esc(t.id)+'"'+(single?' data-single-visit':'')+'>'+
-    travelPlaceHeading(t,name,back,addKind,action)+(children||'')+
-    '<div class="travel-journal-zone">'+records.map(function(id){return renderTravelRecordCard(id,name,list);}).join('')+'</div></section>';
+    travelPlaceHeading(t,name,back,addKind,action,single,recorded)+(children||'')+zone+'</section>';
 }
 function renderTravelDetailView(id,back){
   var t=travelRecordGet(id);
@@ -6959,7 +7322,7 @@ function travelTagFieldsFormHtml(t, id){
   return (t.fields||[]).map(function(f){
     return '<div class="travel-tag-field-row">'+
       '<input type="text" class="asset-inline-input" value="'+esc(f.label)+'" placeholder="字段名" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateTravelFieldLabel(\''+id+'\',\''+f.id+'\',this.value)">'+
-      '<input type="text" class="asset-inline-input" value="'+esc(f.value)+'" placeholder="内容" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateTravelFieldValue(\''+id+'\',\''+f.id+'\',this.value)">'+
+      '<input type="text" class="asset-inline-input" value="'+esc(f.value)+'" placeholder="内容"'+JinjiCalendar.forLabel(f.label)+' onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateTravelFieldValue(\''+id+'\',\''+f.id+'\',this.value)">'+
       ''+JinjiEdit.deleteButton('deleteTravelField(\''+id+'\',\''+f.id+'\')','删除')+''+
     '</div>';
   }).join('');
@@ -7005,7 +7368,7 @@ window.travelTagShow=function(id,anchorEl){
   }
   // 日期能识别时按日期从近到远；任意自定义日期依旧显示，不强制格式。
   rows.sort(function(a,b){
-    var ka=dateSortKey(a.date),kb=dateSortKey(b.date);
+    var ka=JinjiCalendar.travelSortKey(a.date),kb=JinjiCalendar.travelSortKey(b.date);
     if(ka==="99999999")ka="00000000";
     if(kb==="99999999")kb="00000000";
     return kb.localeCompare(ka) || b.order-a.order || b.index-a.index;
@@ -7038,7 +7401,7 @@ window.travelTagShow=function(id,anchorEl){
     '<div class="travel-preview-place">'+esc(r.place)+'</div>'+valueRow('旅行时间',r.date)+valueRow('同行人',r.people)+'</div>';}).join('');
   box.innerHTML='<div class="travel-tip-title">'+esc(topFolderPreview?p.path[0]:(t.keyword||"未命名地点"))+'</div>'+
     (count ? '<div class="travel-preview-list">'+cards+'</div>' : '<div class="travel-preview-empty">'+
-      (directPreview ? '还没有旅行记录。进入地点后，点右侧「＋」记录。' : topFolderPreview ? '还没有添加城市。' : '还没有旅行记录。进入地点后，点右侧「＋」记录。')+'</div>');
+      (topFolderPreview&&!directPreview?'还没有添加城市。':'还没有旅行记录。')+'</div>');
   box.dataset.travelPreviewId=id;
   box.style.display="block";
   travelTagPositionNear(box,anchorEl);
@@ -7516,13 +7879,13 @@ function renderTimelineEditModal(){
         '<input type="text" class="tl-field-label" placeholder="小标题，如：心情" value="'+esc(f.label)+'" onchange="updateDraftField(\''+f.id+'\',\'label\',this.value)">'+
         ''+JinjiEdit.deleteButton('removeDraftField(\''+f.id+'\')','删除这个字段')+''+
       '</div>'+
-      '<textarea class="tl-field-value" placeholder="内容" onkeydown="enterSubmitKeydown(event,this)" onchange="updateDraftField(\''+f.id+'\',\'value\',this.value)">'+esc(f.value)+'</textarea>'+
+      '<textarea class="tl-field-value"'+JinjiCalendar.forLabel(f.label)+' placeholder="内容" onkeydown="enterSubmitKeydown(event,this)" onchange="updateDraftField(\''+f.id+'\',\'value\',this.value)">'+esc(f.value)+'</textarea>'+
     '</div>';
   }).join('');
   var travelFieldsHtml = "";
   if(d.category==="travel"){
     travelFieldsHtml =
-      '<div class="field"><label>时间段（可选，如：2023-10-03 至 2023-10-07）</label><input type="text" value="'+esc(d.timeRange)+'" onchange="updateDraftBasic(\'timeRange\',this.value)"></div>';
+      '<div class="field"><label>旅行时间段（可选）</label><input type="text"'+JinjiCalendar.attrs('range')+' aria-label="旅行时间段" placeholder="选择起止日期" value="'+esc(d.timeRange)+'" onchange="updateDraftBasic(\'timeRange\',this.value)"></div>';
   }
   var jobTypeFieldHtml = "";
   if(d.category==="work"){
@@ -7551,8 +7914,8 @@ function renderTimelineEditModal(){
     '</div>';
   root.innerHTML = '<div class="modal-mask" id="mmask"><div class="modal">'+
     '<h3>'+(d.id?"编辑经历":"添加经历")+'</h3>'+
-    '<div class="field"><label>时间（必填，如 1997-06-10 或 2024-03）</label><input type="text" value="'+esc(d.date)+'" onchange="updateDraftBasic(\'date\',this.value)"></div>'+
-    '<div class="field"><label>结束时间（可选，填了这条经历会在时间轴上显示成一个跨年份的括弧，比如在读哪所学校）</label><input type="text" placeholder="如 2020-06，留空则是单个时间点" value="'+esc(d.dateEnd)+'" onchange="updateDraftBasic(\'dateEnd\',this.value)"></div>'+
+    '<div class="field"><label>开始时间（必填）</label><input type="text"'+JinjiCalendar.attrs('partial')+' aria-label="开始时间" placeholder="选择年、月或日期" value="'+esc(d.date)+'" onchange="updateDraftBasic(\'date\',this.value)"></div>'+
+    '<div class="field"><label>结束时间（可选）</label><input type="text"'+JinjiCalendar.attrs('partial')+' aria-label="结束时间" placeholder="留空表示单个时间点" value="'+esc(d.dateEnd)+'" onchange="updateDraftBasic(\'dateEnd\',this.value)"></div>'+
     '<div class="field"><label>关键词（必填，会直接显示在时间轴上'+(d.category==="travel"?"；旅游类别下也会用它去世界版图上定位":"")+'）</label><input type="text" value="'+esc(d.keyword)+'" onchange="updateDraftBasic(\'keyword\',this.value)"></div>'+
     travelFieldsHtml+
     jobTypeFieldHtml+
@@ -9715,7 +10078,7 @@ function renderBookDetailPage(moduleId, id){
        碎碎念共用这个页面，保持原样 */
     (moduleId==="journal" ? '' :
       '<div class="book-detail-meta">'+
-        '<input type="date" class="book-detail-date" value="'+esc(sel.date||"")+'" onchange="updateBookField(\''+moduleId+'\',\''+sel.id+'\',\'date\',this.value)">'+
+        '<input type="text"'+JinjiCalendar.attrs('day')+' aria-label="日期" class="book-detail-date" placeholder="选择日期"  value="'+esc(sel.date||"")+'" onchange="updateBookField(\''+moduleId+'\',\''+sel.id+'\',\'date\',this.value)">'+
         catSelect+
       '</div>')+
     '',jinjiPageBackCall('bookCategory',moduleId+'::'+(sel.category||''),moduleId+':'+sel.id),
@@ -10361,7 +10724,7 @@ function assetFieldCellHtml(scopeKey, colId, cellKey, value, placeholder, update
   if(assetEncryptedCols(scopeKey).indexOf(colId)!==-1 && !assetColRevealed(scopeKey, colId)){
     return '<div class="asset-cell-view" style="cursor:default">'+(value?'<span class="pw-mask">••••••••••</span>':'')+'</div>';
   }
-  return assetCellHtml(cellKey, value, placeholder, updateCall);
+  return assetCellHtml(cellKey, value, placeholder, updateCall, colId);
 }
 
 /* 资产表格/密码表格列宽可拖拽调整，宽度存进 settings 里持久化，跟着这张表（资产按地点+类型区分，密码全局共用）走。
@@ -10582,10 +10945,12 @@ window.startEditAssetCell = function(key){
   assetCellEditing = key;
   render();
   var input = document.getElementById("assetCellEditInput");
-  if(input){ input.focus(); input.select(); } /* autofocus 属性在 innerHTML 重绘后不可靠，手动 focus 才稳 */
+  if(input){ if(input.hasAttribute('data-jinji-date'))JinjiCalendar.open(input);else{input.focus();input.select();} } /* autofocus 属性在 innerHTML 重绘后不可靠，手动 focus 才稳 */
 };
-function assetCellHtml(cellKey, value, placeholder, updateCall){
+function assetCellHtml(cellKey, value, placeholder, updateCall, colId){
   if(assetCellEditing===cellKey){
+    var calendar=JinjiCalendar.forLabel(colId);
+    if(calendar)return '<textarea id="assetCellEditInput" class="asset-inline-input asset-multiline" rows="2"'+calendar+' onchange="'+updateCall+'">\n'+esc(value||"")+'</textarea>';
     return '<textarea id="assetCellEditInput" class="asset-inline-input asset-multiline" rows="2" placeholder="'+esc(placeholder)+'" onkeydown="JinjiEdit.assetKey(event,this)" onblur="'+updateCall+'">\n'+esc(value||"")+'</textarea>';
   }
   var copyBtn = value ? '<button type="button" class="asset-cell-copy" data-copy="'+esc(value)+'" onclick="event.stopPropagation();copyTextToClipboard(this.getAttribute(\'data-copy\'))" title="复制">⧉</button>' : '';
@@ -10663,7 +11028,7 @@ function renderAssetDetailPage(id){
     var fEncrypted = f.label && encCols.indexOf(f.label)!==-1;
     var fValCell = (fEncrypted && !show)
       ? '<span class="pw-mask">••••••••••</span><button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">显示</button>'
-      : '<textarea class="asset-inline-input asset-multiline" rows="2" onkeydown="JinjiEdit.multilineFieldKey(event,this)" onchange="updateAssetFieldValue(\''+a.id+'\',\''+esc(f.label||"")+'\',this.value)">\n'+esc(f.value||"")+'</textarea>'+(fEncrypted?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':'');
+      : '<textarea class="asset-inline-input asset-multiline"'+JinjiCalendar.forLabel(f.label)+' rows="2" onkeydown="JinjiEdit.multilineFieldKey(event,this)" onchange="updateAssetFieldValue(\''+a.id+'\',\''+esc(f.label||"")+'\',this.value)">\n'+esc(f.value||"")+'</textarea>'+(fEncrypted?'<button class="reveal-btn" onclick="togglePw(\''+a.id+'\')">隐藏</button>':'');
     return '<tr><th>'+esc(f.label||"（未命名字段）")+'</th><td>'+fValCell+'</td></tr>';
   }).join('');
   var accountEncrypted = encCols.indexOf("account")!==-1;
@@ -10920,7 +11285,7 @@ function renderIdOfficialDocList(branch,personId, catKey){
         (d.frontDataUrl ? '<img class="thumb" src="'+d.frontDataUrl+'">' : '<div class="thumb placeholder">🪪</div>')+
       '</div>'+
       '<div class="idph-foot">'+
-        '<input type="text" class="idph-year-input" value="'+esc(d.year||"")+'" placeholder="年份" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdOfficialDocField(\''+d.id+'\',\'year\',this.value)">'+
+        '<input type="text" class="idph-year-input" value="'+esc(d.year||"")+'" placeholder="年份"'+JinjiCalendar.attrs('year')+' aria-label="年份" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdOfficialDocField(\''+d.id+'\',\'year\',this.value)">'+
         ''+JinjiEdit.deleteButton('deleteIdOfficialDoc(\''+d.id+'\')','删除')+''+
       '</div>'+
     '</div>';
@@ -10969,7 +11334,7 @@ function renderIdOfficialDocDetail(docId){
     '</div>';
   }
   return jinjiPageHead('<h2>'+esc(catLabel)+' · '+esc(d.year||"未填年份")+'</h2><div class="sub">正反面全景图，点「下载原图」拿到没有压缩过的原始文件。</div>','idOfficialCloseDoc()',''+JinjiEdit.deleteButton('deleteIdOfficialDoc(\''+d.id+'\')','删除')+'')+
-    '<div class="field" style="max-width:160px"><label>年份</label><input type="text" class="asset-inline-input" value="'+esc(d.year||"")+'" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdOfficialDocField(\''+d.id+'\',\'year\',this.value)"></div>'+
+    '<div class="field" style="max-width:160px"><label>年份</label><input type="text" class="asset-inline-input"'+JinjiCalendar.attrs('year')+' aria-label="年份"  value="'+esc(d.year||"")+'" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdOfficialDocField(\''+d.id+'\',\'year\',this.value)"></div>'+
     '<div class="idph-detail-grid">'+sideBlock("frontDataUrl","正面")+sideBlock("backDataUrl","反面")+'</div>'+
     renderIdFieldsEditor("official", d);
 }
@@ -10994,7 +11359,7 @@ function renderIdRegularPhotoList(branch,personId){
         (cover ? '<img class="thumb" src="'+cover+'">' : '<div class="thumb placeholder">📸</div>')+
       '</div>'+
       '<div class="idph-foot">'+
-        '<input type="text" class="idph-year-input" value="'+esc(p.year||"")+'" placeholder="年份" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdRegularPhotoField(\''+p.id+'\',\'year\',this.value)">'+
+        '<input type="text" class="idph-year-input" value="'+esc(p.year||"")+'" placeholder="年份"'+JinjiCalendar.attrs('year')+' aria-label="年份" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdRegularPhotoField(\''+p.id+'\',\'year\',this.value)">'+
         ''+JinjiEdit.deleteButton('deleteIdRegularPhoto(\''+p.id+'\')','删除')+''+
       '</div>'+
     '</div>';
@@ -11037,7 +11402,7 @@ function renderIdRegularPhotoDetail(photoId){
   }).join('');
   var uploadTile = '<div class="idph-variant-card"><label class="upload-tile" style="height:140px">📤 上传新尺寸<input type="file" accept="image/*" onchange="uploadIdRegularVariant(this,\''+p.id+'\')"></label></div>';
   return jinjiPageHead('<h2>'+esc(person?person.name:"")+' · '+esc(p.year||"未填年份")+'</h2><div class="sub">同一张证件照的不同尺寸文件，各自下载原图（不压缩、不改变实际尺寸）。</div>','idRegularClosePhoto()','<button class="btn danger" onclick="deleteIdRegularPhoto(\''+p.id+'\')">删除整条记录</button>')+
-    '<div class="field" style="max-width:160px"><label>年份</label><input type="text" class="asset-inline-input" value="'+esc(p.year||"")+'" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdRegularPhotoField(\''+p.id+'\',\'year\',this.value)"></div>'+
+    '<div class="field" style="max-width:160px"><label>年份</label><input type="text" class="asset-inline-input"'+JinjiCalendar.attrs('year')+' aria-label="年份"  value="'+esc(p.year||"")+'" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdRegularPhotoField(\''+p.id+'\',\'year\',this.value)"></div>'+
     '<div class="idph-variant-grid">'+cards+uploadTile+'</div>'+
     renderIdFieldsEditor("regular", p);
 }
@@ -11082,7 +11447,7 @@ function renderIdFieldsEditor(kind, rec){
   var rows = (rec.fields||[]).map(function(f){
     return '<div class="idph-field-row">'+
       '<input type="text" class="asset-inline-input idph-field-label" value="'+esc(f.label)+'" placeholder="字段名，比如「有效期」" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdFieldLabel(\''+kind+'\',\''+rec.id+'\',\''+f.id+'\',this.value)">'+
-      '<input type="text" class="asset-inline-input idph-field-value" value="'+esc(f.value)+'" placeholder="内容，比如「证件号码」" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdFieldValue(\''+kind+'\',\''+rec.id+'\',\''+f.id+'\',this.value)">'+
+      '<input type="text" class="asset-inline-input idph-field-value"'+JinjiCalendar.forLabel(f.label)+' value="'+esc(f.value)+'" placeholder="内容，比如「证件号码」" onkeydown="JinjiEdit.shortKey(event,this)" onchange="updateIdFieldValue(\''+kind+'\',\''+rec.id+'\',\''+f.id+'\',this.value)">'+
       ''+JinjiEdit.deleteButton('deleteIdField(\''+kind+'\',\''+rec.id+'\',\''+f.id+'\')','删除')+''+
     '</div>';
   }).join('');
@@ -11324,7 +11689,7 @@ function field(name,label,type,value,required){
   return '<div class="field"><label>'+esc(label)+'</label><input name="'+name+'" type="text" value="'+esc(value||"")+'" '+(required?"required":"")+'></div>';
 }
 function fieldDate(name,label,value,required){
-  return '<div class="field"><label>'+esc(label)+'</label><input name="'+name+'" type="date" value="'+esc(value||"")+'" '+(required?"required":"")+'></div>';
+  return '<div class="field"><label>'+esc(label)+'</label><input name="'+name+'" type="text"'+JinjiCalendar.attrs('day')+' aria-label="'+esc(label)+'" placeholder="选择日期" value="'+esc(value||"")+'" '+(required?"required":"")+'></div>';
 }
 function fieldSelect(name,label,options,value){
   return '<div class="field"><label>'+esc(label)+'</label><select name="'+name+'">'+options.map(function(o){
