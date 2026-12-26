@@ -1808,7 +1808,9 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
    The existing geometry lock can then preserve the entire text area. */
 .ssn-feed > .ssn-bubble > .ssn-bubble-content{min-height:48px;padding-bottom:var(--jinji-record-footer-height);}
 .jinji-content-journal > .book-chapter-preview{padding-bottom:calc(8px + var(--jinji-record-footer-height));min-height:48px;}
-.ssn-feed > .ssn-bubble > .ssn-bubble-content::after,.jinji-content-journal > .book-chapter-preview::after{content:"\200b";}
+/* 普通留言只折叠正文，保留原来的底部间距和完整编辑区。 */
+.ssn-feed > .ssn-bubble > .ssn-bubble-content > .ssn-tag-clamp{-webkit-line-clamp:6;line-clamp:6;}
+.ssn-feed > .ssn-bubble > .ssn-bubble-content > .ssn-tag-clamp::after,.jinji-content-journal > .book-chapter-preview::after{content:"\200b";}
 /* Match the existing mobile editor font, including its anti-zoom sizing. */
 @media(max-width:600px){
   .ssn-feed > .ssn-bubble > .ssn-bubble-content,.jinji-content-journal > .book-chapter-preview{font-size:16px;}
@@ -8304,6 +8306,7 @@ function startSuisuinianRecordEditor(id,tag,e){
   var row=document.getElementById('ssnStatus_'+id);
   var card=tag&&row?row.querySelector('.ssn-tag-item'):row;
   if(!m||!card||card.querySelector('textarea[data-jinji-existing-editor]'))return;
+  if(card.closest('.ssn-feed'))ssnTagContentHideNow();
   if(tag)suisuinianTagEditingId=id;else suisuinianEditingMessage=id;
   // Reuse the existing editor without replacing the surrounding page or scroll container.
   if(tag){var pick=row.querySelector('.ssn-untagged-pick');if(pick)pick.style.visibility='hidden';}
@@ -8640,7 +8643,10 @@ function ssnTagContentPlace(box, anchorEl){
 window.ssnTagContentShow = function(id, anchorEl){
   ssnTagContentClearHide();
   if(typeof JinjiSort!=="undefined"&&JinjiSort.isDragging())return;
-  if(!anchorEl || anchorEl.scrollHeight <= anchorEl.clientHeight + 1) return;
+  if(!anchorEl || anchorEl.scrollHeight <= anchorEl.clientHeight + 1){
+    if(anchorEl&&anchorEl.closest('.ssn-feed'))ssnTagContentHideNow();
+    return;
+  }
   var box=document.getElementById('ssnTagContentFloat');
   var m=(DATA.suisuinianEntries||[]).filter(function(x){return x.id===id;})[0];
   if(!box||!m)return;
@@ -9054,7 +9060,9 @@ window.openSuisuinianDisplaySettings = function(topicId){
 function renderSuisuinianBubbleList(msgs){
   var bubbles = msgs.map(function(m){
     var editingThisMsg=suisuinianEditingMessage===m.id;
-    var contentHtml=editingThisMsg?ssnExistingEditor(m,false):'<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id],true))+'" title="点击编辑">'+esc(m.content||'（没有内容）')+'</div>';
+    var contentHtml=editingThisMsg?ssnExistingEditor(m,false):
+      '<div class="ssn-bubble-content" onclick="'+esc(ssnCall('startEditSuisuinianMessage',[m.id],true))+'" title="点击编辑">'+
+      '<span class="ssn-tag-clamp" data-entry-id="'+esc(m.id)+'">'+esc(m.content||'（没有内容）')+'</span></div>';
     var photo=bookPhotoBadgeHtml('suisuinian',m.id,m.images);
     return '<div class="ssn-bubble" id="ssnStatus_'+esc(m.id)+'">'+(editingThisMsg?'':JinjiEdit.cornerDelete(ssnCall('deleteSuisuinianMessage',[m.id]),'删除'))+contentHtml+'<div class="ssn-bubble-meta">'+jinjiRecordTimeHtml(m)+photo+'</div>'+'</div>';
   }).join('') || '<div class="sub" style="padding:8px 2px">没有匹配内容</div>';
