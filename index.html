@@ -1473,34 +1473,29 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 /* 手机无 hover：删除保持可见，编辑控件在编辑状态可直接触摸。 */
 @media (hover:none){.entry-del-top.mini-del{opacity:.65;}}
 
-/* 各层地点使用同一个标题和操作区，保留公共的返回栏。 */
-.travel-place .jinji-content-page-title{
-  display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;min-width:0;
-}
+/* 记录操作与卡片右边缘对齐。加号由全局 JinjiContent.plus 渲染。 */
+.travel-place{--travel-card-width:460px;}
 .travel-place .jinji-content-page-title h2{max-width:100%;min-width:0;overflow-wrap:anywhere;}
-.travel-place .module-head{margin-bottom:14px;}
+.travel-place .module-head{max-width:var(--travel-card-width);margin-bottom:14px;}
 .travel-place .travel-detail-title-input{width:min(220px,70vw);padding:4px 7px;font-size:16px;text-align:left;}
-.travel-place-actions{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;max-width:100%;}
-/* 首次记录、追加一次、地点管理，分别使用实心、浅底和无边框操作。 */
-.travel-place-actions .travel-write,.travel-more summary{
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  border:0;border-radius:999px;min-height:29px;white-space:nowrap;
-  cursor:pointer;font:inherit;font-size:12px;font-weight:500;line-height:1.4;padding:4px 11px;
-}
-.travel-place-actions .travel-write{background:var(--accent);color:#fff;}
-.travel-place-actions .travel-write.is-repeat{background:var(--accent-soft);color:var(--accent);}
-.travel-write svg{width:14px;height:14px;flex:none;}
-.travel-write:not(.is-repeat) .travel-plus,.travel-write.is-repeat .travel-pen{display:none;}
+.travel-place-actions{display:flex;align-items:center;gap:10px;max-width:100%;}
+.travel-place-actions>.add-circle-btn{position:relative;}
+.travel-place-actions>.add-circle-btn::after{content:'';position:absolute;inset:-7px;}
 .travel-more{position:relative;}
-.travel-more summary{list-style:none;width:29px;padding:0;background:transparent;color:#686e68;font-size:18px;line-height:1;}
+.travel-more summary{
+  display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer;
+  width:29px;height:29px;border-radius:50%;color:#686e68;font-size:18px;line-height:1;
+}
 .travel-more summary::-webkit-details-marker{display:none;}
 @media(hover:hover){
-  .travel-place-actions .travel-write:hover{background:#244c41;}
-  .travel-place-actions .travel-write.is-repeat:hover{background:#d8e9e0;}
   .travel-more summary:hover{background:var(--accent-soft);color:var(--accent);}
 }
 .travel-more[open] summary{background:var(--accent-soft);color:var(--accent);}
-.travel-place-actions :is(button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.travel-place-actions :is(button,summary,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.travel-visit-picker{position:relative;display:flex;align-items:center;font-size:12px;line-height:1.4;color:var(--accent);gap:8px;min-height:30px;padding:0 6px;font-variant-numeric:tabular-nums;}
+.travel-visit-picker::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.4px 1.4px 0;transform:translateY(-1px) rotate(45deg);}
+.travel-visit-picker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;}
+.travel-visit-picker:focus-within{outline:2px solid var(--accent);outline-offset:1px;border-radius:5px;}
 .travel-more-items{
   position:absolute;right:0;top:calc(100% + 5px);z-index:30;
   width:128px;display:grid;gap:2px;padding:5px;border:1px solid var(--border-soft);
@@ -1518,7 +1513,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .travel-place-actions .travel-add-inline{min-width:0;max-width:100%;}
 .travel-place-actions .travel-add-inline input{width:min(170px,55vw);min-width:0;}
 .travel-place .travel-tag-grid{margin-bottom:14px;}
-.travel-journal-zone{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(100%,460px);}
+.travel-journal-zone{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:min(100%,var(--travel-card-width));}
 .travel-journal-location{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;}
 .travel-journal-location:empty{display:none;}
 /* 地点摘要、正文阅读和原地编辑共用同一张卡。 */
@@ -1558,8 +1553,7 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
   .travel-record-meta{column-gap:12px;}
   .travel-meta-value{line-height:26px;}
   .travel-record-meta svg{margin-top:6px;}
-  .travel-place-actions .travel-write,.travel-more summary{min-height:32px;}
-  .travel-more summary{width:32px;}
+  .travel-more summary{width:32px;height:32px;}
   .travel-more-items button{padding:10px 8px;}
 }
 
@@ -6126,8 +6120,8 @@ function travelDisplayPeople(t){
   if(travelHasOwn(t,"travelCompanions")) return (t.travelCompanions||"").trim();
   return travelLegacyField(t,["同行人","旅伴","同行","一起旅行","一起去的人","人物","同伴"]);
 }
-/* 一个地点可去很多次：保留原 travelDate/travelCompanions/travelStory 作为第一次旅行，
-   以后只往 travelVisits 数组追加，不删除/迁移旧字段；列表卡片不需要先点「记录」才出现。 */
+/* 保留首次记录和旧版 travelVisits。末级地点一次只展示一张，切换选择仅留在当前会话。 */
+var travelVisitChoice=new Map();
 var travelDetailOpenId=null, travelRecordAutosave=JinjiEdit.autoSave(800,function(){return save();}), travelRegionRecordCollapsed=false;
 function travelRecordGet(id){return DATA.lifeTimeline.filter(function(t){return t.id===id && t.category==="travel";})[0];}
 function travelVisitHasContent(v){return !!(String(v.travelDate||"").trim() || String(v.travelCompanions||"").trim() || String(v.travelStory||"").trim());}
@@ -6186,13 +6180,11 @@ function travelWriteField(el){
   if(!visit||visit[field]===el.value)return;
   visit[field]=el.value;
   travelRecordAutosave.schedule(el);
-  var btn=host.closest('.travel-place').querySelector('.travel-write');
-  if(btn && btn.dataset.placeId===host.dataset.travelCardFor){
-    var repeat=travelHasExplicitRecord(t);
-    if(btn.classList.contains('is-repeat')!==repeat){
-      btn.classList.toggle('is-repeat',repeat);
-      btn.querySelector('span').textContent=travelWriteLabel(repeat);
-    }
+  var place=host.closest('.travel-place');
+  var btn=place.querySelector('.travel-place-actions>.add-circle-btn');
+  if(btn && place.dataset.placeId===host.dataset.travelCardFor){
+    var label=travelHasExplicitRecord(t)?'再记一次':'记录旅行';
+    if(btn.title!==label){btn.title=label;btn.setAttribute('aria-label',label);}
   }
 }
 function travelMetaBlur(el){
@@ -6236,16 +6228,22 @@ window.addTravelVisit=function(id){
   if(!t)return;
   if(!group){openTravelRecord(id);return;}
   travelRecordSaveNow();ssnTagContentHideNow();travelTagCloseEdit();
-  // 连点按钮时复用空卡，旧版留下的空记录不再逐个占位。
-  var card=Array.from(group.querySelectorAll('.travel-record-card')).find(function(c){
-    return !Array.from(c.querySelectorAll('[data-travel-field]')).some(function(el){return el.value.trim();});
-  });
+  var place=group.closest('.travel-place'),single=place.hasAttribute('data-single-visit');
+  // 末级的所有入口都复用当前那张卡，包括旧详情页及已填写过的卡片。
+  var card=single?place.querySelector('.travel-record-card'):
+    Array.from(group.querySelectorAll('.travel-record-card')).find(function(c){
+      return !Array.from(c.querySelectorAll('[data-travel-field]')).some(function(el){return el.value.trim();});
+    });
   if(!card){
     var hasCard=group.querySelector('.travel-record-card');
-    var key=hasCard?uid():'base';
+    var key=(!single&&hasCard)?uid():'base';
     var notes=group.querySelector('.travel-record-original');
     (notes||group).insertAdjacentHTML(notes?'beforebegin':'beforeend',travelRecordOneCard(t,key,key==='base'?t:{},true));
     card=notes?notes.previousElementSibling:group.lastElementChild;
+  }
+  if(single){
+    var plus=place.querySelector('.travel-place-actions>.add-circle-btn');
+    if(plus)plus.remove();
   }
   card.scrollIntoView({block:'nearest'});
   JinjiEdit.focusStable(card.querySelector('input'));
@@ -6254,7 +6252,9 @@ function removeTravelCard(btn){
   var card=btn.closest('.travel-record-card'),group=card.closest('.travel-journal-location');
   var id=group.dataset.travelCardFor,key=card.dataset.visitKey;
   if(card.dataset.draft==='1'&&!Array.from(card.querySelectorAll('[data-travel-field]')).some(function(el){return el.value.trim();})){
-    card.remove();return;
+    if(card.closest('[data-single-visit]'))render();
+    else card.remove();
+    return;
   }
   deleteTravelVisit(id,key);
 }
@@ -6304,39 +6304,74 @@ function travelRecordOneCard(t,key,v,draft){
     '<div class="book-chapter-preview ssn-tag-clamp'+(story?'':' placeholder')+'" data-entry-id="'+esc(domId)+'" data-travel-story role="button" tabindex="0" aria-label="编辑旅行经过" onclick="startTravelStory(this,event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'+esc(story||'写下这次旅行…')+'</div>'+
     editor+'</section>';
 }
-function renderTravelRecordCard(id,name){
+function travelSavedCards(ids){
+  var list=[];
+  ids.forEach(function(id){
+    var t=travelRecordGet(id);if(!t)return;
+    function add(key,v){
+      list.push({id:id,key:key,value:v,ref:JSON.stringify([id,key]),
+        date:key==='base'?travelDisplayDate(t):v.travelDate});
+    }
+    if(travelHasExplicitRecord(t)&&travelBaseHasContent(t))add('base',t);
+    (t.travelVisits||[]).forEach(function(v){if(travelVisitHasContent(v))add(v.id,v);});
+  });
+  return list;
+}
+function switchTravelVisit(select){
+  var place=select.closest('.travel-place');
+  travelRecordSaveNow();ssnTagContentHideNow();
+  travelVisitChoice.set(place.dataset.placeId,select.value);
+  render();
+}
+function travelVisitPicker(list,selected){
+  var index=list.indexOf(selected);
+  return '<label class="travel-visit-picker" title="切换已有旅行记录">'+
+    '<span aria-hidden="true">'+(index+1)+' / '+list.length+'</span>'+
+    '<select aria-label="切换已有旅行记录" onchange="switchTravelVisit(this)">'+
+    list.map(function(entry,i){
+      var date=String(entry.date||'').trim();
+      return '<option value="'+esc(entry.ref)+'"'+(entry===selected?' selected':'')+'>第 '+(i+1)+' 次'+(date?' · '+esc(date):'')+'</option>';
+    }).join('')+'</select></label>';
+}
+function renderTravelRecordCard(id,name,list){
   var t=travelRecordGet(id);if(!t)return '';
-  var extra=travelOtherFieldsHtml(t),cards='';
-  if(travelHasExplicitRecord(t)&&travelBaseHasContent(t))cards=travelRecordOneCard(t,'base',t,false);
-  (t.travelVisits||[]).forEach(function(v){if(travelVisitHasContent(v))cards+=travelRecordOneCard(t,v.id,v,false);});
+  var extra=travelOtherFieldsHtml(t);
+  var cards=list.filter(function(entry){return entry.id===id;}).map(function(entry){
+    return travelRecordOneCard(t,entry.key,entry.value,false);
+  }).join('');
   var caption=t.keyword&&t.keyword!==name&&(cards||extra)?'<div class="travel-record-location">'+esc(t.keyword)+'</div>':'';
   return '<div class="travel-journal-location" data-travel-card-for="'+esc(id)+'">'+caption+cards+
     (extra?'<details class="travel-record-original"><summary>以前的自定义备注</summary>'+extra+'</details>':'')+'</div>';
 }
-function travelWriteLabel(repeat){return repeat?'再记一次':'记录旅行';}
-function travelPlaceHeading(t,name,back,addKind){
+function travelPlaceHeading(t,name,back,addKind,action){
   var rename=travelTagRenamingId===t.id;
   var title=rename?'<input class="travel-tag-rename-input travel-detail-title-input" aria-label="修改地名" value="'+esc(t.keyword||'')+'" onkeydown="JinjiEdit.shortKey(event,this,function(){travelTagRenamingId=null;render();})" onblur="'+esc('commitRenameTravelTag('+JSON.stringify(t.id)+',this.value)')+'">':esc(name);
   var tools='';
   if(!rename){
     if(addKind&&travelAddingKind===addKind)tools=travelAddButtonHtml(addKind);
     else{
-      var repeat=travelHasExplicitRecord(t);
-      tools='<button type="button" class="travel-write'+(repeat?' is-repeat':'')+'" data-place-id="'+esc(t.id)+'" onclick="'+esc(ssnCall('addTravelVisit',[t.id]))+'">'+
-        '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
-        '<path class="travel-pen" stroke-width="1.65" d="M3 16.8l1-4.3L13.7 2.8a1.5 1.5 0 0 1 2.1 0l1.4 1.4a1.5 1.5 0 0 1 0 2.1L7.5 16 3 16.8Zm9-12.2 3.4 3.4"/>'+
-        '<path class="travel-plus" stroke-width="1.8" d="M10 3v14M3 10h14"/></svg><span>'+travelWriteLabel(repeat)+'</span></button>'+
+      tools=action+
         '<details class="travel-more"><summary title="地点操作" aria-label="地点操作">⋯</summary><div class="travel-more-items" onclick="this.parentNode.open=false">'+
         (addKind?travelAddButtonHtml(addKind):'')+
         (!t.folderPath?'<button type="button" onclick="'+esc(ssnCall('startRenameTravelTag',[t.id]))+'">修改地名</button>':'')+
         '<button type="button" onclick="'+esc(ssnCall('refreshTravelGeo',[t.id]))+'">重新定位</button></div></details>';
     }
   }
-  return JinjiContent.pageHead('<h2>'+title+'</h2><div class="travel-place-actions">'+tools+'</div>',back,'');
+  return JinjiContent.pageHead('<h2>'+title+'</h2>',back,tools?'<div class="travel-place-actions">'+tools+'</div>':'');
 }
 function renderTravelPlace(t,name,back,addKind,children,records){
-  return '<section class="travel-place">'+travelPlaceHeading(t,name,back,addKind)+(children||'')+
-    '<div class="travel-journal-zone">'+records.map(function(id){return renderTravelRecordCard(id,name);}).join('')+'</div></section>';
+  var single=!children,list=travelSavedCards(records),action='';
+  if(single&&list.length){
+    var choice=travelVisitChoice.get(String(t.id));
+    var selected=list.find(function(entry){return entry.ref===choice;})||list[0];
+    if(list.length>1)action=travelVisitPicker(list,selected);
+    list=[selected];
+  }else{
+    action=JinjiContent.plus(ssnCall('addTravelVisit',[t.id]),list.length?'再记一次':'记录旅行');
+  }
+  return '<section class="travel-place" data-place-id="'+esc(t.id)+'"'+(single?' data-single-visit':'')+'>'+
+    travelPlaceHeading(t,name,back,addKind,action)+(children||'')+
+    '<div class="travel-journal-zone">'+records.map(function(id){return renderTravelRecordCard(id,name,list);}).join('')+'</div></section>';
 }
 function renderTravelDetailView(id,back){
   var t=travelRecordGet(id);
@@ -7003,7 +7038,7 @@ window.travelTagShow=function(id,anchorEl){
     '<div class="travel-preview-place">'+esc(r.place)+'</div>'+valueRow('旅行时间',r.date)+valueRow('同行人',r.people)+'</div>';}).join('');
   box.innerHTML='<div class="travel-tip-title">'+esc(topFolderPreview?p.path[0]:(t.keyword||"未命名地点"))+'</div>'+
     (count ? '<div class="travel-preview-list">'+cards+'</div>' : '<div class="travel-preview-empty">'+
-      (directPreview ? '还没有旅行记录。进入地点后，点击「记录旅行」。' : topFolderPreview ? '还没有添加城市。' : '还没有旅行记录。进入地点后，点击「记录旅行」。')+'</div>');
+      (directPreview ? '还没有旅行记录。进入地点后，点右侧「＋」记录。' : topFolderPreview ? '还没有添加城市。' : '还没有旅行记录。进入地点后，点右侧「＋」记录。')+'</div>');
   box.dataset.travelPreviewId=id;
   box.style.display="block";
   travelTagPositionNear(box,anchorEl);
