@@ -1546,6 +1546,12 @@ html{-webkit-text-size-adjust:100%; text-size-adjust:100%;}
 .travel-record-card .book-chapter-preview.placeholder{color:var(--text-faint);font-size:13px;}
 .travel-record-card .book-chapter-preview:hover,.travel-record-card>.jinji-content-editor{background:transparent;}
 .travel-record-card>.jinji-content-editor{border-radius:0;}
+/* 新增时整卡共用一个发送按钮，仅填写日期、同行人也能发送。 */
+.travel-record-card[data-draft]>.jinji-content-editor{display:block;border:0;contain:inline-size;}
+.travel-record-card[data-draft]>.jinji-content-editor textarea{
+  padding:0 0 34px!important;min-height:64px;resize:none;overflow:hidden;overflow-wrap:anywhere;
+}
+.travel-record-card[data-draft]>.jinji-content-editor .ssn-send-corner{right:0;bottom:0;}
 .travel-record-card .entry-del-top{top:10px;right:8px;}
 /* 末级只有一张卡。按最长一行取宽，文字超过舒适的阅读宽度后自然换行。 */
 .travel-place[data-single-visit] .travel-journal-zone{width:100%;max-width:744px;}
@@ -3519,7 +3525,7 @@ function hideAllFloats(){
 }
 /* 旅行正文沿用公共编辑器，宽度变化时同步重算编辑高度。 */
 window.addEventListener('resize',function(){
-  document.querySelectorAll('.travel-record-card.is-editing textarea').forEach(autoGrowBookTextarea);
+  document.querySelectorAll('.travel-record-card.is-editing textarea,.travel-record-card[data-draft] textarea').forEach(autoGrowBookTextarea);
 });
 var __lastRenderedView = null;
 var __lastRenderedTabKey = null;
@@ -6549,10 +6555,69 @@ function travelVisitFor(t,key){
 function travelLocationElement(id){
   return Array.from(document.querySelectorAll('.travel-journal-location')).find(function(el){return el.dataset.travelCardFor===id;});
 }
+// 新旅行先暂存，发送或点到卡片外时整张提交。已有记录继续沿用原来的编辑方式。
+var travelDrafts=new Map();
+function endTravelDraft(id){
+  travelDrafts.delete(id);
+  if(!travelDrafts.size)window.removeEventListener('beforeunload',flushTravelDraft);
+}
+function travelDraftValues(card){
+  var v={};
+  card.querySelectorAll('[data-travel-field]').forEach(function(el){v[el.dataset.travelField]=el.value;});
+  return v;
+}
+function sendTravelDraft(domId){
+  var ta=document.getElementById(domId),card=ta&&ta.closest('.travel-record-card[data-draft]');
+  if(card&&commitTravelDraft(card))render();
+}
+function commitTravelDraft(card){
+  var ta=card.querySelector('textarea');
+  if(ta.__sendIMEActive)return false;
+  var id=card.closest('.travel-journal-location').dataset.travelCardFor;
+  var t=travelRecordGet(id),v=travelDraftValues(card);
+  if(!t||!travelDrafts.has(id))return false;
+  if(!travelVisitHasContent(v)){endTravelDraft(id);return true;}
+  // 同步期间如该地点已新增记录，保留原记录，不覆盖。
+  if(travelSavedCards([id]).length){toast('这个地点已有记录，请先核对内容');return false;}
+  return JinjiEdit.commitChange(ta,function(){
+    t.travelDate=v.travelDate.trim();
+    t.travelCompanions=v.travelCompanions.trim();
+    t.travelStory=v.travelStory.trim()?v.travelStory:'';
+    endTravelDraft(id);
+    return true;
+  });
+}
+function cancelTravelDraft(card){
+  var id=card.closest('.travel-journal-location').dataset.travelCardFor;
+  function discard(){endTravelDraft(id);render();}
+  if(!travelVisitHasContent(travelDraftValues(card))){discard();return;}
+  confirmDelete('这张旅行卡片还没有发送，放弃已填写的内容吗？',discard,'放弃草稿','放弃');
+}
+// 以整张卡为边界。日历挂在 body 上，选日期或取消日历都不算离开卡片。
+// 等真正的点击再判断，避免滑动页面、切换字段或收起手机键盘时误取消。
+document.addEventListener('click',function(e){
+  if(!travelDrafts.size||!e.target.closest||e.target.closest('.travel-record-card,.jinji-calendar,.modal-mask'))return;
+  flushTravelDraft();
+},true);
+function flushTravelDraft(){
+  if(!travelDrafts.size)return;
+  var card=document.querySelector('.travel-record-card[data-draft]');
+  if(!card||!commitTravelDraft(card))return;
+  // 先提交，等点击目标处理完才重绘，避免「返回」等按钮需要点两次。
+  setTimeout(function(){if(card.isConnected)render();},0);
+}
+// 有草稿才监听 beforeunload，给本地异步存储留出时间。部分手机浏览器只触发 pagehide。
+window.addEventListener('pagehide',flushTravelDraft);
 function travelWriteField(el){
   var card=el.closest('.travel-record-card'),host=el.closest('.travel-journal-location');
   if(!card||!host)return;
-  var t=travelRecordGet(host.dataset.travelCardFor),key=card.dataset.visitKey,field=el.dataset.travelField;
+  var id=host.dataset.travelCardFor,key=card.dataset.visitKey,field=el.dataset.travelField;
+  if(card.dataset.draft==='1'){
+    var draft=travelDrafts.get(id);
+    if(draft)draft[field]=el.value;
+    return;
+  }
+  var t=travelRecordGet(id);
   if(!t||!['travelDate','travelCompanions','travelStory'].includes(field))return;
   var visit=travelVisitFor(t,key);
   if(!visit||visit[field]===el.value)return;
@@ -6562,6 +6627,7 @@ function travelWriteField(el){
 }
 function travelMetaBlur(el){
   el.previousElementSibling.textContent=el.value;
+  if(el.closest('.travel-record-card[data-draft]'))return;
   if(el.dataset.travelField==='travelDate'){
     var picker=el.closest('.travel-place').querySelector('.travel-visit-picker select');
     if(picker&&picker.selectedIndex>=0)picker.options[picker.selectedIndex].textContent='第 '+(picker.selectedIndex+1)+' 次'+(el.value?' · '+el.value:'');
@@ -6569,6 +6635,8 @@ function travelMetaBlur(el){
   travelRecordSaveNow();
 }
 function travelMetaKey(e,el){
+  var draft=el.closest('.travel-record-card[data-draft]');
+  if(draft&&e.key==='Escape'){JinjiEdit.keyAction(e,null,function(){cancelTravelDraft(draft);});return;}
   JinjiEdit.keyAction(e,function(){el.blur();},function(){
     el.value=el.previousElementSibling.textContent;
     travelWriteField(el);el.blur();
@@ -6611,12 +6679,14 @@ window.addTravelVisit=function(id){
   if(!place.hasAttribute('data-single-visit'))return;
   var card=place.querySelector('.travel-record-card');
   if(!card){
-    var notes=group.querySelector('.travel-record-original');
-    (notes||group).insertAdjacentHTML(notes?'beforebegin':'beforeend',travelRecordOneCard(t,'base',t,true));
-    card=group.querySelector('.travel-record-card');
-    // 已选择记录旅行，不重绘正在编辑的卡片。取消空卡后恢复两个选项。
-    var actions=place.querySelector('.travel-place-actions');
-    if(actions)actions.remove();
+    if(!travelDrafts.has(id)){
+      travelDrafts.set(id,{travelDate:'',travelCompanions:'',travelStory:''});
+      window.addEventListener('beforeunload',flushTravelDraft);
+    }
+    render();
+    var current=travelLocationElement(id);
+    card=current&&current.querySelector('.travel-record-card');
+    if(!card)return;
   }
   card.scrollIntoView({block:'nearest'});
   JinjiEdit.focusStable(card.querySelector('[data-travel-field="travelDate"]'));
@@ -6624,11 +6694,7 @@ window.addTravelVisit=function(id){
 function removeTravelCard(btn){
   var card=btn.closest('.travel-record-card'),group=card.closest('.travel-journal-location');
   var id=group.dataset.travelCardFor,key=card.dataset.visitKey;
-  if(card.dataset.draft==='1'&&!Array.from(card.querySelectorAll('[data-travel-field]')).some(function(el){return el.value.trim();})){
-    if(card.closest('[data-single-visit]'))render();
-    else card.remove();
-    return;
-  }
+  if(card.dataset.draft==='1'){cancelTravelDraft(card);return;}
   deleteTravelVisit(id,key);
 }
 window.deleteTravelVisit=function(id,visitKey){
@@ -6660,21 +6726,26 @@ function travelMetaHtml(field,label,value,path){
     '<input type="text"'+(field==='travelDate'?JinjiCalendar.attrs('travel'):'')+' aria-label="'+esc(label)+'" placeholder="'+esc(label)+'" value="'+esc(value)+'" data-travel-field="'+field+'" autocomplete="off" enterkeyhint="done" oninput="travelWriteField(this)" onkeydown="travelMetaKey(event,this)" onblur="travelMetaBlur(this)"></span></label>';
 }
 function travelRecordOneCard(t,key,v,draft){
-  var date=key==='base'?travelDisplayDate(t):(v.travelDate||'');
-  var people=key==='base'?travelDisplayPeople(t):(v.travelCompanions||'');
+  var base=!draft&&key==='base';
+  var date=base?travelDisplayDate(t):(v.travelDate||'');
+  var people=base?travelDisplayPeople(t):(v.travelCompanions||'');
   var story=v.travelStory||'',domId='travelStory_'+t.id.length+'_'+t.id+'_'+key;
   var calendar='<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>';
   var person='<circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6"/>';
-  var editor=JinjiContent.existingEditor({
+  var send=ssnCall('sendTravelDraft',[domId]);
+  var editor=draft?JinjiContent.editor({
+    id:domId,long:true,value:story.replace(/^\n/,'\n\n'),placeholder:'写下这次旅行…',send:send,
+    attrs:JinjiContent.attrs(domId,send,'','',false,' aria-label="旅行经过" data-travel-field="travelStory" oninput="travelWriteField(this)"')
+  }):JinjiContent.existingEditor({
     id:domId,long:true,value:story.replace(/^\n/,'\n\n'),placeholder:'写下这次旅行…',
     commit:ssnCall('finishTravelStory',[domId,false]),cancel:ssnCall('finishTravelStory',[domId,true]),
     extra:' aria-label="旅行经过" data-travel-field="travelStory" oninput="travelWriteField(this)"'
   });
   return '<section class="travel-record-card book-chapter" data-visit-key="'+esc(key)+'"'+
-    (draft?' data-draft="1"':'')+'>'+
-    JinjiEdit.cornerDelete('removeTravelCard(this)','删除这一次旅行记录')+
+    (draft?' data-draft="1" onkeydown="JinjiEdit.keyAction(event,null,()=>cancelTravelDraft(this))"':'')+'>'+
+    JinjiEdit.cornerDelete('removeTravelCard(this)',draft?'取消添加':'删除这一次旅行记录')+
     '<div class="travel-record-meta">'+travelMetaHtml('travelDate','旅行时间',date,calendar)+travelMetaHtml('travelCompanions','同行人',people,person)+'</div>'+
-    '<div class="book-chapter-preview ssn-tag-clamp'+(story?'':' placeholder')+'" data-entry-id="'+esc(domId)+'" data-travel-story role="button" tabindex="0" aria-label="编辑旅行经过" onclick="startTravelStory(this,event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'+esc(story||'写下这次旅行…')+'</div>'+
+    (draft?'':'<div class="book-chapter-preview ssn-tag-clamp'+(story?'':' placeholder')+'" data-entry-id="'+esc(domId)+'" data-travel-story role="button" tabindex="0" aria-label="编辑旅行经过" onclick="startTravelStory(this,event)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'+esc(story||'写下这次旅行…')+'</div>')+
     editor+'</section>';
 }
 function travelSavedCards(ids){
@@ -6706,10 +6777,10 @@ function travelVisitPicker(list,selected){
       return '<option value="'+esc(entry.ref)+'"'+(entry===selected?' selected':'')+'>第 '+(i+1)+' 次'+(date?' · '+esc(date):'')+'</option>';
     }).join('')+'</select></label>';
 }
-function renderTravelRecordCard(id,name,list){
+function renderTravelRecordCard(id,name,list,draft){
   var t=travelRecordGet(id);if(!t)return '';
   var extra=travelOtherFieldsHtml(t);
-  var cards=list.filter(function(entry){return entry.id===id;}).map(function(entry){
+  var cards=draft?travelRecordOneCard(t,'base',draft,true):list.filter(function(entry){return entry.id===id;}).map(function(entry){
     return travelRecordOneCard(t,entry.key,entry.value,false);
   }).join('');
   var caption=t.keyword&&t.keyword!==name&&(cards||extra)?'<div class="travel-record-location">'+esc(t.keyword)+'</div>':'';
@@ -6737,6 +6808,7 @@ function renderTravelPlace(t,name,back,addKind,children,records){
   // 普通省份/国家即使尚无城市，也始终提供添加城市。城邦等可直接成为终点。
   var single=addKind!=='city'&&!children,list=travelSavedCards(records),action='';
   var recorded=single&&list.length>0;
+  var draft=single&&!recorded&&travelDrafts.get(t.id);
   if(!single){
     action=JinjiContent.plus(ssnCall('startAddTravelTag',[addKind]),
       addKind==='city'?'添加城市':addKind==='sgplace'?'添加地点':'添加下级地点');
@@ -6745,16 +6817,16 @@ function renderTravelPlace(t,name,back,addKind,children,records){
     var selected=list.find(function(entry){return entry.ref===choice;})||list[0];
     if(list.length>1)action=travelVisitPicker(list,selected);
     list=[selected];
-  }else{
+  }else if(!draft){
     action=JinjiContent.plus(ssnCall('addTravelVisit',[t.id]),'记录旅行');
   }
-  var zone='<div class="travel-journal-zone">'+records.map(function(id){return renderTravelRecordCard(id,name,list);}).join('')+'</div>';
+  var zone='<div class="travel-journal-zone">'+records.map(function(id){return renderTravelRecordCard(id,name,list,id===t.id&&draft);}).join('')+'</div>';
   if(!single){
     var hasOld=list.length||records.some(function(id){return !!travelOtherFieldsHtml(travelRecordGet(id));});
     zone=hasOld?'<details class="travel-place-archive"><summary>以前的记录</summary>'+zone+'</details>':'';
   }
   return '<section class="travel-place" data-place-id="'+esc(t.id)+'"'+(single?' data-single-visit':'')+'>'+
-    travelPlaceHeading(t,name,back,addKind,action,single,recorded)+(children||'')+zone+'</section>';
+    travelPlaceHeading(t,name,back,addKind,action,single,recorded||!!draft)+(children||'')+zone+'</section>';
 }
 function renderTravelDetailView(id,back){
   var t=travelRecordGet(id);
